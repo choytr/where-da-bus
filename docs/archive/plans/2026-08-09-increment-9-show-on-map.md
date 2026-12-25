@@ -1,6 +1,6 @@
 # Increment 9 — plan
 
-Spec: `docs/superpowers/specs/2026-08-09-increment-9-show-on-map.md`.
+Spec: `docs/archive/specs/2026-08-09-increment-9-show-on-map.md`.
 
 **Contracts, not code.** Files touched, exported signatures, test names, and
 decisions already settled.
@@ -55,7 +55,7 @@ housekeeping.
 
 **Also in this task, and easy to forget:** retire the "leave old generations up
 forever" rule from `CLAUDE.md` and
-`docs/superpowers/specs/2026-08-03-increment-5-self-refreshing-data.md`, and
+`docs/archive/specs/2026-08-03-increment-5-self-refreshing-data.md`, and
 note the rebuilt-floor exception to *"do not run `npm run build:gtfs` and commit
 the result"*. Before merge, `gh workflow run gtfs-data.yml` with `force` so a v3
 generation exists.

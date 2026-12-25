@@ -28,7 +28,7 @@ and it changes what the map must hold. See `docs/api/README.md`.
 > `position`, so showing the bus behind *one arrival on one board* needs no
 > parser and no second request. Live vehicles stay deferred, but the reason
 > above is bigger than the one that applies. See
-> `docs/superpowers/logs/2026-08-05-field-notes-map-and-live-buses.md`.
+> `docs/archive/logs/2026-08-05-field-notes-map-and-live-buses.md`.
 
 **Route polylines are not in scope either**, and were cut from the vehicle work
 as decoration next to a moving dot. Still cut as of 2026-08-05: nothing in the
@@ -136,7 +136,7 @@ Truman's find: flip `AppShell.tsx`'s `DatabaseGate` initial state to
 
 Round 1 landed before this spec was written: 15 screenshots, dark theme,
 including two airplane-mode failure states. Findings are in
-`docs/superpowers/logs/2026-08-04-increment-6-ui.md`, each marked *observed* or
+`docs/archive/logs/2026-08-04-increment-6-ui.md`, each marked *observed* or
 *inferred*. Light theme is unseen and deprioritised by Truman — "honestly light
 is not that important rn."
 

@@ -70,7 +70,7 @@ will not reach full height" produce the same symptom under a thumb, and they are
 different bugs with different fixes.
 
 This is exactly the split section 1 of
-`docs/superpowers/logs/2026-08-09-increment-7-device-round.md` was written to
+`docs/archive/logs/2026-08-09-increment-7-device-round.md` was written to
 catch, and its caveat — that the device round was recorded only collectively —
 is what made it survivable. **Six of that section's seven lines were changed on
 the strength of one report and confirmed on none.**

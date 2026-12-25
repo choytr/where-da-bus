@@ -1,10 +1,10 @@
 # Increment 6 — plan for the correctness half
 
-Spec: `docs/superpowers/specs/2026-08-04-increment-6-correctness-and-ui.md`.
+Spec: `docs/archive/specs/2026-08-04-increment-6-correctness-and-ui.md`.
 
 **Contracts, not code.** Files touched, exported signatures, test names, and
 decisions already settled. The UI half has no plan by design — see the spec, and
-`docs/superpowers/logs/2026-08-04-increment-6-ui.md`.
+`docs/archive/logs/2026-08-04-increment-6-ui.md`.
 
 **Order matters in one place only:** Task 3 must be committed, built and
 published as one step. The rest are independent.

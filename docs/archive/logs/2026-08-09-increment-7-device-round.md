@@ -4,7 +4,7 @@ Built from `dev` at `4e50f0c`. Run with
 `gh workflow run ios-ipa.yml --ref dev`, then sideload per `docs/sideloading.md`.
 
 **Mark each line `observed` or `inferred`, and say which.** That distinction is
-the whole value of this file — see `docs/superpowers/logs/2026-08-04-increment-6-ui.md`
+the whole value of this file — see `docs/archive/logs/2026-08-04-increment-6-ui.md`
 for the shape. Anything not written down here dies with the context window.
 
 Ordered by risk, not by feature. **Section 1 is the part most likely to be

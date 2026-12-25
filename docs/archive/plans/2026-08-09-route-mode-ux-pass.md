@@ -1,6 +1,6 @@
 # Plan — route mode UX pass
 
-Spec: `docs/superpowers/specs/2026-08-09-route-mode-ux-pass.md`. Every decision
+Spec: `docs/archive/specs/2026-08-09-route-mode-ux-pass.md`. Every decision
 is settled there; this is the breakdown, not a second place to argue.
 
 Executed inline, in order. Tasks 1–3 are the zoom tier and depend on each other;

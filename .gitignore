@@ -41,18 +41,13 @@ yarn-error.*
 /ios
 /android
 
-# GTFS download cache — inputs to scripts/build-gtfs, not app assets
+# The downloaded GTFS feed
 .gtfs-cache/
 
-# Subagent worktrees. These are checkouts of this repo living inside it, so
-# every tool that crawls the tree finds a second copy of the whole project:
-# `git add -A` sees an embedded repository, Jest collected each suite twice
-# (see the jest config in package.json), and tsc pulled a WIP branch into the
-# root program (see tsconfig.json's exclude).
+# Copies of the project that Claude works in
 .claude/worktrees/
 
-# Editor swap and backup files. A `git add -A` swept one of these into
-# 18de45f on 2026-08-09.
+# Editor swap and backup files
 *.swp
 *.swo
 *~

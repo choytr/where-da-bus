@@ -1,6 +1,6 @@
 # Increment 8 — plan
 
-Spec: `docs/superpowers/specs/2026-08-09-increment-8-routes-on-the-map.md`.
+Spec: `docs/archive/specs/2026-08-09-increment-8-routes-on-the-map.md`.
 
 **Contracts, not code.** Files touched, exported signatures, test names, and
 decisions already settled.

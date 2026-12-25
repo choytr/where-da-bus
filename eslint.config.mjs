@@ -5,6 +5,29 @@ import reactHooks from "eslint-plugin-react-hooks"
 import globals from "globals"
 import tseslint from "typescript-eslint"
 
+/** Each folder can only import from the ones after it. See ARCHITECTURE.md. */
+const LAYERS = ["app", "features", "components", "data", "lib"]
+
+const layerRules = LAYERS.slice(1).map((layer, index) => ({
+  files: [`${layer}/**/*.{ts,tsx}`],
+  ignores: ["**/__{tests,mocks}__/**"],
+  rules: {
+    "no-restricted-imports": [
+      "error",
+      {
+        patterns: [
+          {
+            group: ["testing", ...LAYERS.slice(0, index + 1)].flatMap(
+              folder => [`@/${folder}/**`, `../**/${folder}/**`],
+            ),
+            message: `${layer}/ can't use this. See ARCHITECTURE.md.`,
+          },
+        ],
+      },
+    ],
+  },
+}))
+
 export default defineConfig(
   globalIgnores([".claude/", ".expo/", "dist/", "android/", "ios/"]),
   {
@@ -46,11 +69,5 @@ export default defineConfig(
       "expo/no-env-var-destructuring": "error",
     },
   },
-  {
-    files: ["**/*.test.{ts,tsx}"],
-    rules: {
-      // `jest.mock` factories are hoisted above imports, so they need `require`.
-      "@typescript-eslint/no-require-imports": "off",
-    },
-  },
+  ...layerRules,
 )

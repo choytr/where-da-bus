@@ -1,6 +1,6 @@
 # Increment 7 — plan
 
-Spec: `docs/superpowers/specs/2026-08-09-increment-7-peek-and-search.md`.
+Spec: `docs/archive/specs/2026-08-09-increment-7-peek-and-search.md`.
 
 **Contracts, not code.** Files touched, exported signatures, test names, and
 decisions already settled.

@@ -11,7 +11,7 @@ requested feature."* Plus a bug: *"on first render of the route view, the bus
 icons don't show automatically. If I zoom in and then out they show and persist
 when I zoom out."*
 
-The shots are transcribed in `docs/superpowers/logs/2026-08-09-route-mode-ux.md`
+The shots are transcribed in `docs/archive/logs/2026-08-09-route-mode-ux.md`
 and that log is their permanent home. **Do not re-derive its observations** —
 there is no device on this side, and every claim in it is a reading of a picture
 that no longer exists in context.

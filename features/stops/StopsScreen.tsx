@@ -17,7 +17,7 @@ import {
   type SearchFilter,
   type SearchResult,
 } from "@/features/search/useSearch"
-import { openRoute, openStop } from "@/lib/navigation"
+import { openRoute, openStop } from "@/features/navigation"
 import { useTheme } from "@/lib/theme"
 import { useQuery } from "@/lib/useQuery"
 import { StopRow } from "./StopRow"
