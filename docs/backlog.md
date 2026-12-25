@@ -6,10 +6,13 @@ a guess, so check it first.
 
 ## Bugs
 
-- **An update of the stop data can hide favorites.** They are saved by stop id, and
-  the feed sometimes changes that: `55` became `55_merge` in the data of December
-  2026, along with 7 other stops. The code of a stop stayed the same each time,
-  and every stop has its own, so that is what to save or to look up.
+- **Stops that closed still look open.** The feed can hold two schedules, the last
+  one and the next. A stop that is only in the last one gets an id that ends in
+  `_merge`. Once that schedule is over, the app still shows the stop with its
+  routes, and says "No buses are due". In the feed of November 2026 these are 55
+  and 4780 to 4783, without service since December 6.
+- **A favorite disappears without a word when its stop closes.** Favorites are
+  saved by stop id, and that is when the id changes: `55` became `55_merge`.
 - **The map crashes sometimes.** [docs/map.md](map.md#the-crash-still-happens-sometimes)
   has everything known about it. Truman decided not to look into it for now.
 - **A number as an address finds something unrelated.** "2469" gives a street

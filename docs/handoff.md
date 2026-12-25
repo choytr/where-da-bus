@@ -28,7 +28,8 @@ The stop data is up to date again: version 3 was published from
 2. Merge `claude/refactor` into `dev`, and later `dev` into `main`. **Until `main`
    has it, the weekly schedule only publishes version 2**, which this app can't
    read, and GitHub can turn the schedule off again.
-3. Fix the favorites that an update can lose. See the [backlog](backlog.md).
+3. Decide what the app should do with stops that closed. See the
+   [backlog](backlog.md).
 
 ## Knobs for Truman
 
