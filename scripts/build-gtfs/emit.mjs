@@ -306,7 +306,7 @@ export function emitDatabase(
       stopRoutesOrphaned += 1
       continue
     }
-    const key = `${stopId} ${pair.route_id}`
+    const key = `${stopId}\0${pair.route_id}`
     if (insertedPairs.has(key)) {
       stopRoutesDeduplicated += 1
       continue

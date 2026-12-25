@@ -28,6 +28,17 @@ export default defineConfig(
     },
     rules: {
       "@typescript-eslint/no-import-type-side-effects": "error",
+      // A leading underscore marks an argument a signature needs but a body doesn't.
+      "@typescript-eslint/no-unused-vars": [
+        "error",
+        {
+          argsIgnorePattern: "^_",
+          varsIgnorePattern: "^_",
+          ignoreRestSiblings: true,
+        },
+      ],
+      // Metro turns a `require` of an asset into its id.
+      "@typescript-eslint/no-require-imports": ["error", { allow: ["\\.db$"] }],
       // React Native Testing Library's `render` and `fireEvent` return promises,
       // and a test that forgets to await one fails somewhere unrelated.
       "@typescript-eslint/no-floating-promises": "error",

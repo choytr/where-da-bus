@@ -74,6 +74,7 @@ async function extract(zipPath) {
         "Missing prerequisite: the `unzip` command was not found on PATH. " +
           "Install it (e.g. `apt install unzip` on WSL/Debian, `choco install unzip` " +
           "on Windows, preinstalled on macOS) and re-run `npm run build:gtfs`.",
+        { cause: error },
       )
     }
     throw error

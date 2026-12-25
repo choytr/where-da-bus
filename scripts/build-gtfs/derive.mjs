@@ -56,7 +56,7 @@ export function parseCsv(text) {
   if (rows.length === 0) return []
 
   const header = rows[0].map((name, index) =>
-    index === 0 ? name.replace(/^﻿/, "") : name,
+    index === 0 ? name.replace(/^\uFEFF/, "") : name,
   )
 
   return rows

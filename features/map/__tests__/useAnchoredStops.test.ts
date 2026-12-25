@@ -199,7 +199,7 @@ describe("useAnchoredStops", () => {
     expect(result.current.source).toBe("chosen")
 
     await act(async () => {
-      result.current.recenter()
+      await result.current.recenter()
     })
 
     expect(result.current.anchor).toEqual(WAIKIKI)
@@ -210,7 +210,7 @@ describe("useAnchoredStops", () => {
     const { result } = await renderHook(() => useAnchoredStops())
 
     await act(async () => {
-      result.current.recenter()
+      await result.current.recenter()
     })
 
     expect(mockLocation.request).toHaveBeenCalledTimes(1)
