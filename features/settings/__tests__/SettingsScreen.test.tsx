@@ -1,12 +1,13 @@
 import { Alert } from "react-native"
 import AsyncStorage from "@react-native-async-storage/async-storage"
-import { act, fireEvent, screen } from "@testing-library/react-native"
+import { act, cleanup, fireEvent, screen } from "@testing-library/react-native"
 import { useOpenDatabase } from "@/data/gtfs/GtfsProvider"
 import { saveLastChecked } from "@/data/gtfs/update/installed"
 import { updateStopData } from "@/data/gtfs/update/update"
 import { TheBusProvider } from "@/data/thebus"
 import { SettingsScreen } from "@/features/settings/SettingsScreen"
 import { ATTRIBUTION, DISCLAIMER } from "@/lib/legal"
+import { mockAppState } from "@/testing/appState"
 import { deferred } from "@/testing/deferred"
 import { queries } from "@/testing/gtfs"
 import { API_KEY, memoryKeyStorage } from "@/testing/keyStorage"
@@ -104,6 +105,25 @@ describe("the stop data", () => {
     await show()
     await fireEvent.press(screen.getByText("Check now"))
     screen.getByText(/Last checked just now/)
+  })
+
+  it("notices a check in the background, and that time passes", async () => {
+    const setAppState = mockAppState()
+    await show()
+    screen.getByText(/Not checked/)
+
+    await saveLastChecked(new Date())
+    await setAppState("active")
+    screen.getByText(/Last checked just now/)
+
+    jest.useFakeTimers({
+      now: Date.now() + 3 * 60 * 60 * 1000,
+      doNotFake: ["setImmediate", "queueMicrotask", "nextTick"],
+    })
+    await setAppState("active")
+    screen.getByText(/Last checked 3 hours ago/)
+    await cleanup()
+    jest.useRealTimers()
   })
 
   it("checks once at a time", async () => {

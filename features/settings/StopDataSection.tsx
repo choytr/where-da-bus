@@ -12,6 +12,7 @@ import { useGtfsQueries } from "@/data/gtfs/queries"
 import { loadLastChecked } from "@/data/gtfs/update/installed"
 import { updateStopData } from "@/data/gtfs/update/update"
 import { useTheme } from "@/lib/theme"
+import { useNow } from "@/lib/useNow"
 import { useQuery } from "@/lib/useQuery"
 
 type Check = "idle" | "checking" | "up-to-date" | "installed" | "failed"
@@ -33,7 +34,12 @@ export function StopDataSection() {
   const { feedEndDate } = useGtfsQueries()
   const { data: feedEnd = null } = useQuery("feed", feedEndDate)
   const openDatabase = useOpenDatabase()
-  const { data: lastChecked = null, reload } = useQuery("last", loadLastChecked)
+  const now = useNow(60_000)
+  // Asks again each time, because the app also checks in the background.
+  const { latest: lastChecked = null, reload } = useQuery(
+    `${now.getTime()}`,
+    loadLastChecked,
+  )
   const [check, setCheck] = useState<Check>("idle")
 
   const checkNow = async () => {
@@ -42,7 +48,6 @@ export function StopDataSection() {
     reload()
   }
 
-  const now = new Date()
   const copy =
     openDatabase === null
       ? "Using the copy that came with the app."
