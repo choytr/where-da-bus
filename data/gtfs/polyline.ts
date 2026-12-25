@@ -80,13 +80,28 @@ export function encodePolyline(points: readonly Coords[]): string {
   return out
 }
 
+/** One decoded value and where the next one starts. Null if the text ends mid-value. */
+function decodeValue(
+  encoded: string,
+  start: number,
+): { value: number; next: number } | null {
+  let zigzag = 0
+  let shift = 0
+  for (let index = start; index < encoded.length; index += 1) {
+    const chunk = encoded.charCodeAt(index) - ASCII_OFFSET
+    zigzag |= (chunk & CHUNK_MASK) << shift
+    shift += CHUNK_BITS
+    if (chunk < CONTINUATION) {
+      const value = zigzag & 1 ? ~(zigzag >> 1) : zigzag >> 1
+      return { value, next: index + 1 }
+    }
+  }
+  return null
+}
+
 /**
- * An encoded polyline back to points.
- *
- * Trailing or malformed bytes yield the points read so far rather than
- * throwing: this decodes data that arrived over the network in a published
- * database, and a route that draws short is a better failure at a bus stop
- * than a screen that does not draw.
+ * An encoded polyline back to points. Truncated text yields the points before
+ * the break: a route that draws short beats a screen that doesn't draw.
  */
 export function decodePolyline(encoded: string): Coords[] {
   const points: Coords[] = []
@@ -95,31 +110,13 @@ export function decodePolyline(encoded: string): Coords[] {
   let lon = 0
 
   while (index < encoded.length) {
-    let shift = 0
-    let result = 0
-    let byte = 0
+    const latStep = decodeValue(encoded, index)
+    const lonStep = latStep && decodeValue(encoded, latStep.next)
+    if (!latStep || !lonStep) break
 
-    do {
-      byte = encoded.charCodeAt(index) - ASCII_OFFSET
-      index += 1
-      result |= (byte & CHUNK_MASK) << shift
-      shift += CHUNK_BITS
-    } while (byte >= CONTINUATION && index < encoded.length)
-    lat += result & 1 ? ~(result >> 1) : result >> 1
-
-    // A value whose companion is missing is a truncated pair, not a point.
-    if (index >= encoded.length) break
-
-    shift = 0
-    result = 0
-    do {
-      byte = encoded.charCodeAt(index) - ASCII_OFFSET
-      index += 1
-      result |= (byte & CHUNK_MASK) << shift
-      shift += CHUNK_BITS
-    } while (byte >= CONTINUATION && index < encoded.length)
-    lon += result & 1 ? ~(result >> 1) : result >> 1
-
+    lat += latStep.value
+    lon += lonStep.value
+    index = lonStep.next
     points.push({ lat: lat / PRECISION, lon: lon / PRECISION })
   }
 

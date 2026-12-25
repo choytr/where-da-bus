@@ -62,19 +62,18 @@ describe("polyline", () => {
     expect(Math.abs(last.lon - expected.lon)).toBeLessThan(0.00001)
   })
 
-  /**
-   * This decodes bytes that arrived over the network in a published database.
-   * A route that draws short is a better outcome at a bus stop than a screen
-   * that throws.
-   */
-  test("a truncated polyline yields the points it could read", () => {
-    const whole = encodePolyline([
+  test("a truncated polyline keeps only the points before the break", () => {
+    const points = [
       { lat: 21.3, lon: -157.85 },
       { lat: 21.31, lon: -157.86 },
-    ])
-    expect(
-      decodePolyline(whole.slice(0, whole.length - 1)).length,
-    ).toBeLessThanOrEqual(2)
-    expect(() => decodePolyline(whole.slice(0, 3))).not.toThrow()
+    ]
+    const whole = encodePolyline(points)
+
+    // A value cut in half must not become a point off the route.
+    for (let length = whole.length - 1; length > 0; length -= 1) {
+      const decoded = decodePolyline(whole.slice(0, length))
+      expect(points.slice(0, decoded.length)).toEqual(decoded)
+      expect(decoded.length).toBeLessThan(points.length)
+    }
   })
 })
