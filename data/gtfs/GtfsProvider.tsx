@@ -18,6 +18,12 @@ import {
 /** Leaves the network to the map and the first arrivals while the app starts. */
 const UPDATE_DELAY_MS = 2_000
 
+/**
+ * One object for good: `SQLiteProvider` opens the database again whenever it
+ * gets another one, and creating it while rendering makes that go on forever.
+ */
+const BUNDLED_SOURCE = { assetId: bundledDatabase, forceOverwrite: true }
+
 const OpenDatabaseContext = createContext<InstalledDatabase | null>(null)
 
 /** The downloaded database in use, or null for the one that came with the app. */
@@ -81,11 +87,7 @@ export function GtfsProvider({
       <SQLiteProvider
         databaseName={chosen?.file ?? BUNDLED_FILE}
         // Only for the bundled file, or it would overwrite the downloaded one.
-        assetSource={
-          chosen === null
-            ? { assetId: bundledDatabase, forceOverwrite: true }
-            : undefined
-        }
+        assetSource={chosen === null ? BUNDLED_SOURCE : undefined}
         onInit={makeReadOnly}
         useSuspense
       >
