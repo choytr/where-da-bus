@@ -1,9 +1,9 @@
 import { Pressable, StyleSheet, Text, View } from "react-native"
 import type { Arrival, Vehicle } from "@/data/thebus"
 import { hawaiiClock } from "@/lib/hawaiiTime"
-import { showRowMenu } from "@/lib/rowMenu"
 import { showOnMap } from "@/lib/showOnMap"
 import { useTheme } from "@/lib/theme"
+import { useRowMenu } from "@/lib/useRowMenu"
 import { countdown, isOutOfDate, type BoardClock } from "./format"
 import { canShowBus } from "./useReportingVehicles"
 
@@ -30,7 +30,7 @@ export function ArrivalRow({
   selected = false,
   busMissing = false,
 }: ArrivalRowProps) {
-  const { palette, scheme } = useTheme()
+  const { palette } = useTheme()
   const hasBus = stopId !== null && canShowBus(arrival, vehicles)
   const outOfDate = isOutOfDate(arrival, clock)
   const isTracked = arrival.estimate === "live" && !busMissing && !outOfDate
@@ -54,14 +54,10 @@ export function ArrivalRow({
     else showRoute()
   }
 
-  const openMenu = () =>
-    showRowMenu(
-      [
-        ...(hasBus ? [{ label: "Show live bus on map", run: showBus }] : []),
-        { label: "Show route on map", run: showRoute },
-      ],
-      scheme,
-    )
+  const menuProps = useRowMenu([
+    ...(hasBus ? [{ label: "Show live bus on map", run: showBus }] : []),
+    { label: "Show route on map", run: showRoute },
+  ])
 
   const label = [
     `Route ${arrival.route} to ${arrival.headsign}`,
@@ -87,7 +83,7 @@ export function ArrivalRow({
       accessibilityHint={onSelect === undefined ? hint : undefined}
       accessibilityState={onSelect === undefined ? undefined : { selected }}
       onPress={press}
-      onLongPress={openMenu}
+      {...menuProps}
       style={[
         styles.row,
         { borderBottomColor: palette.border },

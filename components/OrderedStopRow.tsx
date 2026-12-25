@@ -2,6 +2,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native"
 import { stopCode } from "@/data/gtfs/names"
 import type { Stop } from "@/data/gtfs/types"
 import { useTheme } from "@/lib/theme"
+import { useRowMenu, type RowAction } from "@/lib/useRowMenu"
 
 /** A stop on a route, with its place in the order the bus serves them. */
 export function OrderedStopRow({
@@ -9,21 +10,22 @@ export function OrderedStopRow({
   position,
   accessibilityLabel,
   onPress,
-  onLongPress,
+  menu,
 }: {
   stop: Stop
   position: number
   accessibilityLabel: string
   onPress: () => void
-  onLongPress: () => void
+  menu: readonly RowAction[]
 }) {
   const { palette } = useTheme()
+  const menuProps = useRowMenu(menu)
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       onPress={onPress}
-      onLongPress={onLongPress}
+      {...menuProps}
       style={[styles.row, { borderBottomColor: palette.border }]}
     >
       <Text style={[styles.position, { color: palette.muted }]}>

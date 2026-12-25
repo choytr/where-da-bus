@@ -8,7 +8,6 @@ import { directionTitle, routeTitle } from "@/data/gtfs/names"
 import { useGtfsQueries } from "@/data/gtfs/queries"
 import type { RouteSummary, Stop } from "@/data/gtfs/types"
 import { openStop } from "@/features/navigation"
-import { showRowMenu } from "@/lib/rowMenu"
 import { showOnMap } from "@/lib/showOnMap"
 import { useTheme } from "@/lib/theme"
 import { useQuery } from "@/lib/useQuery"
@@ -22,7 +21,7 @@ export const NOTICES = {
 
 /** A route's stops in both directions, from the bundled data. */
 export function RouteScreen({ routeId }: { routeId: string }) {
-  const { palette, scheme } = useTheme()
+  const { palette } = useTheme()
   const insets = useSafeAreaInsets()
   const { routeById, routeDirections } = useGtfsQueries()
   const { status, data, reload } = useQuery(routeId, () =>
@@ -35,10 +34,12 @@ export function RouteScreen({ routeId }: { routeId: string }) {
   if (data === undefined) return <LoadingScreen text={NOTICES.loading} />
 
   const [route, directions] = data
-  const openMenu = (stop: Stop) => {
-    const showStop = () => showOnMap({ kind: "stop", stopId: stop.stop_id })
-    showRowMenu([{ label: "Show stop on map", run: showStop }], scheme)
-  }
+  const menuFor = ({ stop_id }: Stop) => [
+    {
+      label: "Show stop on map",
+      run: () => showOnMap({ kind: "stop", stopId: stop_id }),
+    },
+  ]
 
   return (
     <View style={[styles.fill, { backgroundColor: palette.background }]}>
@@ -65,7 +66,7 @@ export function RouteScreen({ routeId }: { routeId: string }) {
             position={index + 1}
             accessibilityLabel={`Arrivals at ${item.stop_name}`}
             onPress={() => openStop(item)}
-            onLongPress={() => openMenu(item)}
+            menu={menuFor(item)}
           />
         )}
         ListEmptyComponent={

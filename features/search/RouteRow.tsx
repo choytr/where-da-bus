@@ -1,9 +1,9 @@
 import { Pressable, StyleSheet, Text, View } from "react-native"
 import { routeTitle } from "@/data/gtfs/names"
 import type { RouteSummary } from "@/data/gtfs/types"
-import { showRowMenu } from "@/lib/rowMenu"
 import { showOnMap } from "@/lib/showOnMap"
 import { useTheme } from "@/lib/theme"
+import { useRowMenu } from "@/lib/useRowMenu"
 
 export function RouteRow({
   route,
@@ -12,17 +12,20 @@ export function RouteRow({
   route: RouteSummary
   onPress: (route: RouteSummary) => void
 }) {
-  const { palette, scheme } = useTheme()
-  const showRoute = () => showOnMap({ kind: "route", routeId: route.route_id })
+  const { palette } = useTheme()
+  const menuProps = useRowMenu([
+    {
+      label: "Show route on map",
+      run: () => showOnMap({ kind: "route", routeId: route.route_id }),
+    },
+  ])
 
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={routeTitle(route)}
       onPress={() => onPress(route)}
-      onLongPress={() =>
-        showRowMenu([{ label: "Show route on map", run: showRoute }], scheme)
-      }
+      {...menuProps}
       style={[styles.row, { borderBottomColor: palette.border }]}
     >
       {route.short_name === "" ? null : (

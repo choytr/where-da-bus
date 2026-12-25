@@ -4,9 +4,9 @@ import { StarButton } from "@/components/StarButton"
 import { stopCode } from "@/data/gtfs/names"
 import type { RouteSummary, Stop } from "@/data/gtfs/types"
 import { formatDistance } from "@/lib/distance"
-import { showRowMenu } from "@/lib/rowMenu"
 import { showOnMap } from "@/lib/showOnMap"
 import { useTheme } from "@/lib/theme"
+import { useRowMenu } from "@/lib/useRowMenu"
 
 export type StopRowProps = {
   stop: Stop
@@ -30,20 +30,20 @@ export function StopRow({
   onPressRoute,
   canShowOnMap = true,
 }: StopRowProps) {
-  const { palette, scheme } = useTheme()
+  const { palette } = useTheme()
   const code = stopCode(stop)
 
-  const openMenu = () => {
-    const showStop = {
-      label: "Show stop on map",
-      run: () => showOnMap({ kind: "stop", stopId: stop.stop_id }),
-    }
-    const toggleStar = {
+  const showStop = {
+    label: "Show stop on map",
+    run: () => showOnMap({ kind: "stop", stopId: stop.stop_id }),
+  }
+  const { onLongPress, ...voiceOverActions } = useRowMenu([
+    ...(canShowOnMap ? [showStop] : []),
+    {
       label: starred ? "Remove from favorites" : "Add to favorites",
       run: () => onToggleStar(stop.stop_id),
-    }
-    showRowMenu([...(canShowOnMap ? [showStop] : []), toggleStar], scheme)
-  }
+    },
+  ])
 
   return (
     <View style={[styles.row, { borderBottomColor: palette.border }]}>
@@ -52,7 +52,7 @@ export function StopRow({
       <Pressable
         accessible={false}
         onPress={onPress}
-        onLongPress={openMenu}
+        onLongPress={onLongPress}
         style={styles.main}
       >
         <View
@@ -60,6 +60,7 @@ export function StopRow({
           accessibilityRole="button"
           accessibilityLabel={`Arrivals at ${stop.stop_name}, stop ${code}`}
           onAccessibilityTap={onPress}
+          {...voiceOverActions}
         >
           <Text style={[styles.name, { color: palette.text }]}>
             {stop.stop_name}

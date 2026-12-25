@@ -6,7 +6,6 @@ import { directionTitle, routeTitle } from "@/data/gtfs/names"
 import type { Stop } from "@/data/gtfs/types"
 import { toggleFavorite, useFavorites } from "@/features/favorites/useFavorites"
 import { openStop } from "@/features/navigation"
-import { showRowMenu } from "@/lib/rowMenu"
 import { useTheme } from "@/lib/theme"
 import type { RouteLayer } from "../route/useRouteLayer"
 import { Band, headingStyle } from "./Band"
@@ -30,22 +29,18 @@ export function RouteStops({
   onFlip: () => void
   onLeave: () => void
 }) {
-  const { palette, scheme } = useTheme()
+  const { palette } = useTheme()
   const { ids: starredIds } = useFavorites()
 
-  const openMenu = (stop: Stop) => {
-    const starred = starredIds.includes(stop.stop_id)
-    showRowMenu(
-      [
-        { label: "Open arrivals", run: () => openStop(stop) },
-        {
-          label: starred ? "Remove from favorites" : "Add to favorites",
-          run: () => toggleFavorite(stop.stop_id),
-        },
-      ],
-      scheme,
-    )
-  }
+  const menuFor = (stop: Stop) => [
+    { label: "Open arrivals", run: () => openStop(stop) },
+    {
+      label: starredIds.includes(stop.stop_id)
+        ? "Remove from favorites"
+        : "Add to favorites",
+      run: () => toggleFavorite(stop.stop_id),
+    },
+  ]
 
   return (
     <>
@@ -63,7 +58,7 @@ export function RouteStops({
             position={index + 1}
             accessibilityLabel={`Stop ${index + 1}, ${item.stop_name}`}
             onPress={() => onSelect(item)}
-            onLongPress={() => openMenu(item)}
+            menu={menuFor(item)}
           />
         )}
         ListEmptyComponent={

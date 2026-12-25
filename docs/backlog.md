@@ -15,11 +15,6 @@ a guess, so check it first.
   the same headsign both ways: 6, 7, 8, 14, 51, 52, 53, 54, 123, 444, 521 and 535
   (these are ids). The nearest line could tell them apart.
 
-## Accessibility
-
-- With VoiceOver, there is no way to open the menu that a long press opens.
-  `accessibilityActions` would add one.
-
 ## Could be better
 
 - **"On time" is said of a bus that is up to five minutes late.** That was fine
