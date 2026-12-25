@@ -1,6 +1,7 @@
 import { withCache } from "@/data/thebus/cache"
 import type { TheBusClient } from "@/data/thebus/client"
 import type { ArrivalBoard, Result } from "@/data/thebus/types"
+import { aFleet } from "@/testing/thebus"
 
 function board(stopCode: string): Result<ArrivalBoard> {
   return {
@@ -206,6 +207,25 @@ describe("withCache", () => {
 
     void cached.arrivals("596")
     expect(calls).toHaveLength(2)
+  })
+
+  it("shares the list of buses in the same way", async () => {
+    const fleet = { ok: true, data: aFleet() } as const
+    const vehicles = jest.fn(async () => fleet)
+    let clock = 1_000
+    const cached = withCache(
+      { arrivals: jest.fn(), vehicles },
+      { keepMs: 30_000, now: () => clock },
+    )
+
+    await Promise.all([cached.vehicles(), cached.vehicles()])
+    clock += 29_000
+    expect(await cached.vehicles()).toBe(fleet)
+    expect(vehicles).toHaveBeenCalledTimes(1)
+
+    clock += 1_000
+    await cached.vehicles()
+    expect(vehicles).toHaveBeenCalledTimes(2)
   })
 
   it("starts a new request after the previous one has settled", async () => {
