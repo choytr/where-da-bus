@@ -43,6 +43,10 @@ export type FetchManifest = (
   url: string,
 ) => Promise<{ ok: boolean; status: number; json: () => Promise<unknown> }>
 
+// iOS keeps the reply and gives it again for days, without asking GitHub. So
+// every request needs an address of its own.
+let requests = 0
+
 /**
  * The published database, if it was built after `builtAt`. Rejects if the check
  * itself failed, so that "couldn't check" never looks like "up to date".
@@ -51,7 +55,10 @@ export async function findNewer(
   builtAt: string,
   fetchManifest: FetchManifest,
 ): Promise<Manifest | null> {
-  const response = await fetchManifest(MANIFEST_URL)
+  requests += 1
+  const response = await fetchManifest(
+    `${MANIFEST_URL}?t=${Date.now()}-${requests}`,
+  )
   if (!response.ok) {
     throw new Error(
       `Could not read the stop data manifest: HTTP ${response.status}`,
