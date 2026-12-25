@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react-native"
 import TabsLayout from "@/app/(tabs)/_layout"
-import { TestTheme } from "@/lib/testing/theme"
+import { TestTheme } from "@/testing/theme"
 
 /**
  * A test for a route file, kept *outside* `app/`. Every file under `app/` is a

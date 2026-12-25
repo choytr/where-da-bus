@@ -1,48 +1,23 @@
 import type { Coords } from "@/lib/distance"
 
 /**
- * Google's encoded-polyline format, at precision 5 (~1.1 m).
+ * Google's encoded polyline format: about 5 bytes a point instead of 40.
+ * https://developers.google.com/maps/documentation/utilities/polylinealgorithm
  *
- * A route shape is a few thousand coordinate pairs, and stored as JSON that is
- * roughly 40 bytes a point. Encoded it is 4–6, because consecutive points on a
- * road differ in their fifth decimal place and the format stores only the
- * difference. That is the whole reason all 532 shape variants fit in ~152 KiB
- * rather than the 9.8 MB `shapes.txt` they come from.
- *
- * **This file is shared, and that is deliberate.** `scripts/build-gtfs/emit.mjs`
- * imports `encodePolyline` from here the same way it imports `SCHEMA_VERSION`
- * from `sql.ts` — Node strips the types and loads it directly, which
- * `data/gtfs/package.json`'s three bytes of `{"type":"module"}` are what make
- * possible. An encoder in the build and a decoder in the app that were written
- * twice could disagree, and the failure would be a route drawn through the sea.
- *
- * `Coords` arrives through `import type`, which type stripping erases, so
- * importing it costs the build script nothing at runtime. Do not declare a
- * second coordinate type here to avoid it.
+ * The build script encodes with this file and the app decodes with it, so the
+ * two can't disagree. Node runs it directly, so it can only import types.
  */
 
-/** Five decimal places. Changing this changes every stored polyline. */
+/** Five decimal places, about a meter. Every stored shape depends on this. */
 const PRECISION = 1e5
 
-/**
- * Five-bit chunks, ASCII-shifted by 63 so every byte is printable.
- *
- * 0x20 is the continuation bit: it is set on every chunk except the last of a
- * value, which is what lets a reader find the boundary without a separator.
- */
 const CHUNK_BITS = 5
 const CHUNK_MASK = 0x1f
+/** Set on every chunk of a value except its last. */
 const CONTINUATION = 0x20
 const ASCII_OFFSET = 63
 
-/**
- * One signed value, zigzagged so that small negatives cost one byte rather
- * than six.
- *
- * The left shift is the zigzag; the conditional inversion is what maps −1 to 1
- * and 1 to 2, keeping the magnitude of the *encoded* number proportional to the
- * magnitude of the original rather than to its sign.
- */
+/** Zigzag encoded (0, -1, 1, -2...), so that small negatives stay short. */
 function encodeValue(value: number): string {
   let zigzag = value < 0 ? ~(value << 1) : value << 1
   let out = ""
@@ -56,12 +31,8 @@ function encodeValue(value: number): string {
 }
 
 /**
- * Points to an encoded polyline.
- *
- * **Deltas are taken between the *rounded* values, never between the raw ones.**
- * Rounding after subtracting lets a half-unit of error accumulate across a few
- * thousand points, and the shape drifts steadily off the road it describes —
- * a failure that looks like bad source data rather than like arithmetic.
+ * Rounds each point before subtracting. The other way around, the rounding
+ * errors add up and the line drifts off the road.
  */
 export function encodePolyline(points: readonly Coords[]): string {
   let previousLat = 0
@@ -80,7 +51,7 @@ export function encodePolyline(points: readonly Coords[]): string {
   return out
 }
 
-/** One decoded value and where the next one starts. Null if the text ends mid-value. */
+/** Null if the text ends partway through a value. */
 function decodeValue(
   encoded: string,
   start: number,
@@ -99,10 +70,7 @@ function decodeValue(
   return null
 }
 
-/**
- * An encoded polyline back to points. Truncated text yields the points before
- * the break: a route that draws short beats a screen that doesn't draw.
- */
+/** Truncated text gives the points before the break. */
 export function decodePolyline(encoded: string): Coords[] {
   const points: Coords[] = []
   let index = 0

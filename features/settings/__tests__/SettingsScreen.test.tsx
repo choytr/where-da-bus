@@ -1,424 +1,182 @@
 import { Alert } from "react-native"
 import AsyncStorage from "@react-native-async-storage/async-storage"
-import {
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-} from "@testing-library/react-native"
-import { SafeAreaProvider, type Metrics } from "react-native-safe-area-context"
+import { act, fireEvent, screen } from "@testing-library/react-native"
+import { useOpenDatabase } from "@/data/gtfs/GtfsProvider"
+import { saveLastChecked } from "@/data/gtfs/update/installed"
+import { updateStopData } from "@/data/gtfs/update/update"
+import { TheBusProvider } from "@/data/thebus"
 import { SettingsScreen } from "@/features/settings/SettingsScreen"
-import {
-  ThemeProvider,
-  type ThemePreference,
-  type ThemeStorage,
-} from "@/lib/theme"
 import { ATTRIBUTION, DISCLAIMER } from "@/lib/legal"
-import { TheBusProvider, type ApiKeyStorage } from "@/data/thebus"
-import type { RefreshResult } from "@/data/gtfs/dataRefresh"
+import { deferred } from "@/testing/deferred"
+import { queries } from "@/testing/gtfs"
+import { API_KEY, memoryKeyStorage } from "@/testing/keyStorage"
+import { renderScreen } from "@/testing/screen"
 
-const KEY = "3f7c1e92-8a4b-4d16-9f03-c5e28b71da40"
-const OTHER = "9b2d4f60-1c3a-4e57-8d09-2a6f4b8c1e35"
+jest.mock("@/data/gtfs/queries")
+jest.mock("@/data/gtfs/GtfsProvider", () => ({ useOpenDatabase: jest.fn() }))
+jest.mock("@/data/gtfs/update/update", () => ({ updateStopData: jest.fn() }))
 
-let feedEnd: string | null = null
+const NEW_KEY = "9b2d4f60-1c3a-4e57-8d09-2a6f4b8c1e35"
 
-const mockQueries = {
-  nearby: jest.fn(async () => []),
-  searchByName: jest.fn(async () => []),
-  searchByCode: jest.fn(async () => null),
-  routesForStops: jest.fn(async () => new Map()),
-  stopsByIds: jest.fn(async () => []),
-  feedEndDate: jest.fn(async () => feedEnd),
-  routeById: jest.fn(async () => null),
-  routeStops: jest.fn(async () => []),
-}
+const update = jest.mocked(updateStopData)
+let keys: ReturnType<typeof memoryKeyStorage>
 
-jest.mock("@/data/gtfs/db", () => ({ useStopQueries: () => mockQueries }))
-
-jest.mock("@react-native-async-storage/async-storage", () =>
-  require("@react-native-async-storage/async-storage/jest/async-storage-mock"),
-)
-
-/**
- * The refresh, doubled. Two reasons, and either alone would be enough: the real
- * one reaches GitHub, and importing it at all pulls in `expo-sqlite`, which
- * does not load off a device (`hooks.js` requires `expo-asset`, which npm nests
- * under `node_modules/expo/`). What this suite owns is the *reporting* — that
- * each outcome reaches the screen as something different — not the refresh.
- */
-// Typed against the real `RefreshResult` union rather than inferred from the
-// default, or `mockResolvedValue({ state: 'installed', builtAt })` widens to
-// `{ state: string }` and the `installed` branch cannot be reached at all.
-const mockRefresh = jest.fn(
-  async (..._args: unknown[]): Promise<RefreshResult> => ({
-    state: "up-to-date",
-  }),
-)
-jest.mock("@/data/gtfs/dataRefresh", () => ({
-  refreshStopData: (...args: unknown[]) => mockRefresh(...args),
-}))
-
-const METRICS: Metrics = {
-  frame: { x: 0, y: 0, width: 393, height: 852 },
-  insets: { top: 59, left: 0, right: 0, bottom: 34 },
-}
-
-/**
- * The real ThemeProvider rather than TestTheme, because the persistence is
- * half of what this screen is for — a preference that applies and does not
- * survive relaunch is a bug the screen itself cannot show.
- */
-let saved: ThemePreference[] = []
-let storage: ThemeStorage
-let keyStorage: ApiKeyStorage & { stored: () => string | null }
-
-function fakeKeyStorage(
-  initial: string | null,
-): ApiKeyStorage & { stored: () => string | null } {
-  let value = initial
-  return {
-    load: async () => value,
-    save: async next => {
-      value = next
-    },
-    clear: async () => {
-      value = null
-    },
-    stored: () => value,
-  }
-}
-
-function show() {
-  return render(
-    <SafeAreaProvider initialMetrics={METRICS}>
-      <ThemeProvider storage={storage}>
-        <TheBusProvider storage={keyStorage}>
-          <SettingsScreen />
-        </TheBusProvider>
-      </ThemeProvider>
-    </SafeAreaProvider>,
+const show = () =>
+  renderScreen(
+    <TheBusProvider storage={keys}>
+      <SettingsScreen />
+    </TheBusProvider>,
   )
-}
 
-/**
- * Confirmation runs through `Alert.alert`, which is a native call Jest cannot
- * present. This captures the buttons it was given so a test can press the
- * destructive one, which is the only way to reach the clear from here.
- */
-function pressAlertButton(label: string) {
-  const alert = jest.mocked(Alert.alert)
-  const call = alert.mock.calls.at(-1)
-  if (call === undefined) throw new Error("nothing asked for confirmation")
-  const [, , buttons] = call
-  const button = buttons?.find(b => b.text === label)
-  if (button === undefined)
-    throw new Error(`no "${label}" button in the confirmation`)
-  button.onPress?.()
-}
+beforeEach(async () => {
+  keys = memoryKeyStorage()
+  jest.mocked(useOpenDatabase).mockReturnValue(null)
+  update.mockReset().mockResolvedValue("up-to-date")
+  await AsyncStorage.clear()
+})
 
-describe("SettingsScreen", () => {
-  beforeEach(async () => {
-    feedEnd = null
-    saved = []
-    keyStorage = fakeKeyStorage(KEY)
-    jest.spyOn(Alert, "alert").mockImplementation(() => {})
-    mockRefresh.mockReset()
-    mockRefresh.mockResolvedValue({ state: "up-to-date" })
-    await AsyncStorage.clear()
-    storage = {
-      load: async () => "automatic",
-      save: async p => {
-        saved.push(p)
-      },
-    }
-  })
+it("carries the attribution and the disclaimer", async () => {
+  await show()
+  screen.getByText(ATTRIBUTION)
+  screen.getByText(DISCLAIMER)
+})
 
-  it("carries the required attribution above everything else", async () => {
+it("changes the appearance, and marks it with more than a color", async () => {
+  await show()
+  expect(screen.getByRole("radio", { name: "Automatic" })).toBeSelected()
+
+  await fireEvent.press(screen.getByRole("radio", { name: "Dark" }))
+  expect(screen.getByRole("radio", { name: "Dark" })).toBeSelected()
+  expect(screen.getByRole("radio", { name: "Automatic" })).not.toBeSelected()
+  expect(screen.getAllByText("✓")).toHaveLength(1)
+})
+
+describe("the stop data", () => {
+  it.each([
+    ["20200101", /through 1 January 2020\. A few .* may have changed/],
+    ["21000101", "Published for service through 1 January 2100."],
+    [null, "This copy does not state how long it was published for."],
+  ])("describes a feed that ends on %s", async (endDate, text) => {
+    queries.feedEndDate.mockResolvedValue(endDate)
     await show()
-    screen.getByText(ATTRIBUTION)
+    screen.getByText(text)
   })
 
-  it("states it is not affiliated with the agency", async () => {
+  it("came with the app, and was never checked", async () => {
     await show()
-    screen.getByText(DISCLAIMER)
+    screen.getByText(/the copy that came with the app. Not checked/)
   })
 
-  it("offers all three appearance options", async () => {
-    await show()
-    screen.getByText("Light")
-    screen.getByText("Dark")
-    screen.getByText("Automatic")
-  })
-
-  it("persists the appearance it is given", async () => {
-    await show()
-    await fireEvent.press(screen.getByText("Dark"))
-
-    await waitFor(() => {
-      expect(saved).toEqual(["dark"])
-    })
-  })
-
-  it("marks the selected appearance without relying on colour", async () => {
-    await show()
-    await fireEvent.press(screen.getByText("Dark"))
-
-    await waitFor(() => {
-      expect(
-        screen.getByLabelText("Dark").props.accessibilityState.selected,
-      ).toBe(true)
-    })
-    expect(
-      screen.getByLabelText("Light").props.accessibilityState.selected,
-    ).toBe(false)
-    // The checkmark is the non-colour signal, and there must be exactly one.
-    expect(screen.getAllByText("✓")).toHaveLength(1)
-  })
-
-  it("reports an expired feed as old data rather than as a fault", async () => {
-    feedEnd = "20200101"
-    await show()
-
-    await waitFor(() => {
-      screen.getByText(/Published for service through 1 January 2020/)
-    })
-    screen.getByText(/may have changed since/)
-  })
-
-  it("reports a current feed without the changed-since caveat", async () => {
-    feedEnd = "21000101"
-    await show()
-
-    await waitFor(() => {
-      screen.getByText("Published for service through 1 January 2100.")
-    })
-    expect(screen.queryByText(/may have changed since/)).toBeNull()
-  })
-
-  it("does not render an unknown feed date as current", async () => {
-    feedEnd = null
-    await show()
-
-    await waitFor(() => {
-      screen.getByText(
-        "This copy does not state how long it was published for.",
-      )
-    })
-    expect(screen.queryByText(/Published for service through/)).toBeNull()
-  })
-
-  it("says arrival times never come from the bundled copy", async () => {
-    await show()
-    screen.getByText(/Arrival times always come from the live service/)
-  })
-
-  describe("the stop-data refresh", () => {
-    const pointAt = (builtAt: string) =>
-      AsyncStorage.setItem(
-        "gtfs.current.v1",
-        JSON.stringify({ file: "gtfs-v1-20260810T120000Z.db", builtAt }),
-      )
-
-    it("says the data came with the app until something has been downloaded", async () => {
-      await show()
-      await waitFor(() =>
-        screen.getByText(/Using the copy that came with the app/),
-      )
-      screen.getByText(/Not checked for updates yet/)
-    })
-
-    it("names the published date of the build it is using", async () => {
-      await pointAt("2026-08-10T12:00:00.000Z")
-      await show()
-
-      await waitFor(() =>
-        screen.getByText(/Using the copy published 10 August 2026/),
-      )
-    })
-
-    it("says when it last looked", async () => {
-      await AsyncStorage.setItem(
-        "gtfs.lastChecked.v1",
-        new Date(Date.now() - 7200_000).toISOString(),
-      )
-      await show()
-
-      await waitFor(() => screen.getByText(/Last checked 2 hours ago/))
-    })
-
-    it("checks on demand and says when there was nothing newer", async () => {
-      await show()
-
-      await waitFor(() => screen.getByText("Check now"))
-      await fireEvent.press(screen.getByText("Check now"))
-
-      await waitFor(() => screen.getByText(/the latest published/))
-      expect(mockRefresh).toHaveBeenCalled()
-    })
-
-    /**
-     * Not "up to date". The pointer is read once at launch, so a build fetched
-     * now is opened next time the app starts — and saying otherwise would make
-     * the next launch's changed stop names look like a glitch.
-     */
-    it("says a downloaded build takes effect next launch, rather than now", async () => {
-      mockRefresh.mockResolvedValue({
-        state: "installed",
-        builtAt: "2026-08-10T12:00:00.000Z",
+  it("says how old a downloaded copy is, and when it last looked", async () => {
+    jest
+      .mocked(useOpenDatabase)
+      .mockReturnValue({
+        file: "gtfs-v3-20260810T120000Z.db",
+        builtAt: "2026-08-10T12:00:00Z",
       })
-      await show()
-
-      await waitFor(() => screen.getByText("Check now"))
-      await fireEvent.press(screen.getByText("Check now"))
-
-      await waitFor(() => screen.getByText(/next time you open the app/))
-      expect(screen.queryByText(/the latest published/)).toBeNull()
-    })
-
-    /**
-     * §4, in the one place this screen can breach it: a refresh that could not
-     * reach the service must not read like one that succeeded, and it must say
-     * that nothing on the device changed — which is the question someone reads
-     * this to answer.
-     */
-    it("reports a failed check as a failure, and says the data is unchanged", async () => {
-      mockRefresh.mockRejectedValue(new Error("offline"))
-      await show()
-
-      await waitFor(() => screen.getByText("Check now"))
-      await fireEvent.press(screen.getByText("Check now"))
-
-      await waitFor(() =>
-        screen.getByText(/Could not reach the stop-data service/),
-      )
-      screen.getByText(/data on this device is unchanged/)
-      expect(screen.queryByText(/the latest published/)).toBeNull()
-    })
-
-    it("disables the control while a check is running", async () => {
-      let release = () => {}
-      mockRefresh.mockImplementation(
-        () =>
-          new Promise(resolve => {
-            release = () => resolve({ state: "up-to-date" })
-          }),
-      )
-      await show()
-
-      await waitFor(() => screen.getByText("Check now"))
-      await fireEvent.press(screen.getByText("Check now"))
-
-      const button = await waitFor(() => screen.getByText("Checking…"))
-      expect(button).toBeTruthy()
-
-      release()
-      await waitFor(() => screen.getByText("Check now"))
-    })
+    await saveLastChecked(new Date(Date.now() - 2 * 60 * 60 * 1000))
+    await show()
+    screen.getByText(/published 10 August 2026. Last checked 2 hours ago/)
   })
 
-  it("masks the stored key", async () => {
+  it.each([
+    ["up-to-date", /the latest published/],
+    ["installed", /the next time you open the app/],
+  ] as const)("says that a check ended %s", async (result, text) => {
+    update.mockResolvedValue(result)
     await show()
-
-    await waitFor(() => screen.getByText(/da40$/))
-    // The whole key is a credential. Enough of it shows to tell one key from
-    // another; the rest does not go on a screen someone can be shoulder-surfing.
-    expect(screen.queryByText(KEY)).toBeNull()
+    await fireEvent.press(screen.getByText("Check now"))
+    screen.getByText(text)
   })
 
-  it("reveals the key on request", async () => {
+  it("says that a check failed, and that nothing changed", async () => {
+    update.mockRejectedValue(new Error("offline"))
     await show()
+    await fireEvent.press(screen.getByText("Check now"))
+    screen.getByText(/Could not reach the stop-data service.*unchanged/)
+  })
 
-    await waitFor(() => screen.getByLabelText("Show key"))
+  it("shows the new time of the check afterwards", async () => {
+    update.mockImplementation(async () => {
+      await saveLastChecked(new Date())
+      return "up-to-date"
+    })
+    await show()
+    await fireEvent.press(screen.getByText("Check now"))
+    screen.getByText(/Last checked just now/)
+  })
+
+  it("checks once at a time", async () => {
+    const check = deferred<"up-to-date">()
+    update.mockReturnValue(check.promise)
+    await show()
+    await fireEvent.press(screen.getByText("Check now"))
+    expect(screen.getByRole("button", { name: "Checking…" })).toBeDisabled()
+
+    await act(async () => check.resolve("up-to-date"))
+    expect(screen.getByRole("button", { name: "Check now" })).toBeEnabled()
+  })
+})
+
+describe("the API key", () => {
+  const field = () => screen.getByLabelText("Replacement API key")
+  const replaceWith = async (key: string) => {
+    await fireEvent.changeText(field(), key)
+    await fireEvent.press(screen.getByText("Save key"))
+  }
+  const removeAndConfirm = async () => {
+    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {})
+    await fireEvent.press(screen.getByText("Remove key"))
+    expect(keys.clear).not.toHaveBeenCalled()
+    const buttons = alert.mock.lastCall?.[2]
+    const remove = buttons?.find(button => button.text === "Remove")
+    await act(async () => remove?.onPress?.())
+  }
+
+  it("is hidden except for its end, until asked to show it", async () => {
+    await show()
+    screen.getByText("••••••••••••da40")
+    expect(field()).toHaveProp("secureTextEntry", true)
+
     await fireEvent.press(screen.getByLabelText("Show key"))
+    screen.getByText(API_KEY)
+    expect(field()).toHaveProp("secureTextEntry", false)
 
-    await screen.findByText(KEY)
-  })
-
-  it("hides the key again", async () => {
-    await show()
-
-    await waitFor(() => screen.getByLabelText("Show key"))
-    await fireEvent.press(screen.getByLabelText("Show key"))
     await fireEvent.press(screen.getByLabelText("Hide key"))
-
-    expect(screen.queryByText(KEY)).toBeNull()
+    expect(screen.queryByText(API_KEY)).toBeNull()
   })
 
-  it("masks the replacement field too", async () => {
-    // The stored key was masked from the first version of this screen and the
-    // field it is replaced through was not, so a key pasted in public went on
-    // screen in the clear directly beneath its own bullets. Observed on a
-    // device, 2026-08-08.
+  it("can be replaced, without the spaces around the new one", async () => {
     await show()
-
-    expect(
-      (await screen.findByLabelText("Replacement API key")).props
-        .secureTextEntry,
-    ).toBe(true)
+    await replaceWith(`  ${NEW_KEY}\n`)
+    expect(keys.stored()).toBe(NEW_KEY)
+    expect(field()).toHaveProp("value", "")
   })
 
-  it("reveals the replacement field on the same toggle as the stored key", async () => {
+  it("says so if the new one can't be saved, and keeps it to retry", async () => {
+    keys.save.mockRejectedValue(new Error("keychain unavailable"))
     await show()
-
-    await waitFor(() => screen.getByLabelText("Show key"))
-    await fireEvent.press(screen.getByLabelText("Show key"))
-
-    expect(
-      screen.getByLabelText("Replacement API key").props.secureTextEntry,
-    ).toBe(false)
+    await replaceWith(NEW_KEY)
+    screen.getByText(/could not be saved/)
+    expect(field()).toHaveProp("value", NEW_KEY)
   })
 
-  it("replaces the key with a pasted one", async () => {
+  it("is only removed after confirming", async () => {
     await show()
-
-    await fireEvent.changeText(
-      await screen.findByLabelText("Replacement API key"),
-      OTHER,
-    )
-    await fireEvent.press(screen.getByText("Save key"))
-
-    await waitFor(() => expect(keyStorage.stored()).toBe(OTHER))
+    await removeAndConfirm()
+    expect(keys.stored()).toBeNull()
   })
 
-  it("trims a pasted replacement", async () => {
+  it("says so if it can't be removed", async () => {
+    keys.clear.mockRejectedValue(new Error("keychain unavailable"))
     await show()
-
-    await fireEvent.changeText(
-      await screen.findByLabelText("Replacement API key"),
-      `  ${OTHER}\n`,
-    )
-    await fireEvent.press(screen.getByText("Save key"))
-
-    await waitFor(() => expect(keyStorage.stored()).toBe(OTHER))
+    await removeAndConfirm()
+    screen.getByText(/could not be removed/)
   })
 
-  it("asks before clearing the key, rather than clearing it outright", async () => {
+  it("explains that unused keys are deleted, and how to get another", async () => {
     await show()
-
-    await fireEvent.press(await screen.findByText("Remove key"))
-
-    expect(Alert.alert).toHaveBeenCalled()
-    // Nothing gone yet. Clearing drops the user back to onboarding, so it is
-    // not something a mis-tap should be able to do.
-    expect(keyStorage.stored()).toBe(KEY)
-  })
-
-  it("clears the key once the confirmation is accepted", async () => {
-    await show()
-
-    await fireEvent.press(await screen.findByText("Remove key"))
-    pressAlertButton("Remove")
-
-    await waitFor(() => expect(keyStorage.stored()).toBeNull())
-  })
-
-  it("states the six-month inactivity deletion", async () => {
-    await show()
-    await screen.findByText(/six months/i)
-  })
-
-  it("says where to register a replacement", async () => {
-    await show()
-    await screen.findByText("https://api.thebus.org/NewAccount/")
+    screen.getByText(/six months/)
+    screen.getByText("https://api.thebus.org/NewAccount/")
   })
 })

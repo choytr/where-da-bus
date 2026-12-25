@@ -1,95 +1,43 @@
-import { ActionSheetIOS } from "react-native"
 import { showRowMenu } from "@/lib/rowMenu"
+import { mockRowMenu } from "@/testing/rowMenu"
 
-/**
- * `ActionSheetIOS` is React Native core, so this is a real module with a native
- * side rather than a library — under Jest it is stubbed, and what these tests
- * own is the arithmetic between an index and an action, which is the only thing
- * here that can be silently wrong.
- */
-const showActionSheetWithOptions = jest.spyOn(
-  ActionSheetIOS,
-  "showActionSheetWithOptions",
-)
+const first = jest.fn()
+const second = jest.fn()
+const actions = [
+  { label: "First", run: first },
+  { label: "Second", run: second },
+]
 
-/** Presents the sheet and immediately picks `index`, as the native side would. */
-function choosing(index: number) {
-  showActionSheetWithOptions.mockImplementation((_options, callback) => {
-    callback(index)
+beforeEach(() => jest.clearAllMocks())
+
+it("offers every action and a way out, in the app's own colors", () => {
+  const menu = mockRowMenu()
+  showRowMenu(actions, "dark")
+  expect(menu.open.mock.lastCall?.[0]).toEqual({
+    options: ["First", "Second", "Cancel"],
+    cancelButtonIndex: 2,
+    userInterfaceStyle: "dark",
   })
-}
-
-beforeEach(() => {
-  showActionSheetWithOptions.mockReset()
 })
 
-describe("showRowMenu", () => {
-  it("offers every action, in order, with a way out", async () => {
-    choosing(2)
+it("runs only the chosen action", () => {
+  const menu = mockRowMenu()
+  showRowMenu(actions, "light")
+  menu.choose("Second")
+  expect(second).toHaveBeenCalled()
+  expect(first).not.toHaveBeenCalled()
+})
 
-    await showRowMenu([
-      { label: "Show stop on map", run: () => {} },
-      { label: "Add to favorites", run: () => {} },
-    ])
+it("runs nothing when cancelled", () => {
+  const menu = mockRowMenu()
+  showRowMenu(actions, "light")
+  menu.choose("Cancel")
+  expect(first).not.toHaveBeenCalled()
+  expect(second).not.toHaveBeenCalled()
+})
 
-    const [options] = showActionSheetWithOptions.mock.calls[0] ?? []
-    expect(options?.options).toEqual([
-      "Show stop on map",
-      "Add to favorites",
-      "Cancel",
-    ])
-    expect(options?.cancelButtonIndex).toBe(2)
-  })
-
-  it("runs the action that was chosen", async () => {
-    const first = jest.fn()
-    const second = jest.fn()
-    choosing(1)
-
-    await showRowMenu([
-      { label: "first", run: first },
-      { label: "second", run: second },
-    ])
-
-    expect(second).toHaveBeenCalled()
-    expect(first).not.toHaveBeenCalled()
-  })
-
-  /** Cancel indexes past the end, which is why this is a lookup and not a test. */
-  it("runs nothing when the sheet is cancelled", async () => {
-    const run = jest.fn()
-    choosing(1)
-
-    await showRowMenu([{ label: "only", run }])
-
-    expect(run).not.toHaveBeenCalled()
-  })
-
-  it("runs nothing when the sheet is dismissed out of range", async () => {
-    const run = jest.fn()
-    choosing(99)
-
-    await showRowMenu([{ label: "only", run }])
-
-    expect(run).not.toHaveBeenCalled()
-  })
-
-  /**
-   * A row whose actions are all conditional — an arrival with no reporting bus,
-   * for instance — degrades to a plain row rather than to a sheet with nothing
-   * in it but Cancel.
-   */
-  it("opens nothing at all when there is nothing to offer", async () => {
-    await showRowMenu([])
-
-    expect(showActionSheetWithOptions).not.toHaveBeenCalled()
-  })
-
-  it("resolves once the sheet has closed", async () => {
-    choosing(0)
-
-    await expect(
-      showRowMenu([{ label: "only", run: () => {} }]),
-    ).resolves.toBeUndefined()
-  })
+it("doesn't open an empty menu", () => {
+  const menu = mockRowMenu()
+  showRowMenu([], "light")
+  expect(menu.open).not.toHaveBeenCalled()
 })

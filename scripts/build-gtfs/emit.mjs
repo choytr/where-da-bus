@@ -11,7 +11,7 @@ import { requireField, requireNumberField } from "./derive.mjs"
 // directory ESM so Node can load the .ts directly (type stripping); the same
 // route `data/gtfs/__tests__/sql.test.mjs` already takes. A published database
 // and the binary that reads it agree on this number or the handshake is a lie.
-import { SCHEMA_VERSION } from "../../data/gtfs/sql.ts"
+import { SCHEMA_VERSION } from "../../data/gtfs/schema.ts"
 
 const SCHEMA_SQL = `
   PRAGMA journal_mode = DELETE;
@@ -62,7 +62,6 @@ const SCHEMA_SQL = `
     schema_version  INTEGER NOT NULL
   );
   CREATE INDEX idx_stops_lat_lon ON stops(lat, lon);
-  CREATE INDEX idx_stop_routes_stop ON stop_routes(stop_id);
   CREATE VIRTUAL TABLE stops_fts USING fts5(stop_name, content='stops', content_rowid='rowid');
 `
 

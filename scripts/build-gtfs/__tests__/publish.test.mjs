@@ -11,7 +11,7 @@ import {
   SCHEMA_VERSION,
   FLOOR_COUNTS,
   meetsFloor,
-} from "../../../data/gtfs/sql.ts"
+} from "../../../data/gtfs/schema.ts"
 
 /**
  * The dual publish exists for one reason: a binary already on a phone has
@@ -50,7 +50,18 @@ const shapes = Array.from({ length: 401 }, (_, i) => ({
   polyline: "_p~iF~ps|U_ulLnnqC",
 }))
 
-const routeShapes = [{ route_id: "1", direction_id: "0", shape_id: "s1" }]
+const routeShapes = Array.from({ length: 151 }, (_, i) => ({
+  route_id: String(i % 101),
+  direction_id: String(Math.floor(i / 101)),
+  shape_id: `s${i}`,
+}))
+
+const routeStops = Array.from({ length: 5001 }, (_, i) => ({
+  route_id: String(i % 101),
+  direction_id: "0",
+  seq: i,
+  stop_id: String(i % 3801),
+}))
 
 const routeDirections = Array.from({ length: 301 }, (_, i) => ({
   route_id: String(i % 101),
@@ -70,7 +81,7 @@ before(async () => {
     stops,
     routes,
     stopRoutes,
-    routeStops: [{ route_id: "1", direction_id: "0", seq: 0, stop_id: "1" }],
+    routeStops,
     shapes,
     routeShapes,
     routeDirections,
@@ -150,7 +161,7 @@ describe("downgradeToV1", () => {
     assert.equal(counts.stops, 3801)
     assert.equal(counts.routes, 101)
     assert.equal(counts.stopRoutes > 0, true)
-    assert.equal(counts.routeStops, 1)
+    assert.equal(counts.routeStops, 5001)
     assert.equal(counts.fts, 3801)
   })
 

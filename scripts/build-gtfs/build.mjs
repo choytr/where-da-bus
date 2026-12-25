@@ -7,7 +7,7 @@
  * Output is roughly 1 MB.
  */
 import { DatabaseSync } from "node:sqlite"
-import { mkdir, rm, writeFile, readFile } from "node:fs/promises"
+import { mkdir, rename, rm, writeFile, readFile } from "node:fs/promises"
 import { existsSync } from "node:fs"
 import { execFile } from "node:child_process"
 import { promisify } from "node:util"
@@ -22,7 +22,7 @@ import {
   representativeTrips,
 } from "./derive.mjs"
 import { emitDatabase } from "./emit.mjs"
-import { FLOOR_COUNTS, meetsFloor } from "../../data/gtfs/sql.ts"
+import { FLOOR_COUNTS, meetsFloor } from "../../data/gtfs/schema.ts"
 
 /**
  * How far a point may be dropped from the line that replaces it.
@@ -120,9 +120,11 @@ async function main() {
   )
 
   await mkdir(path.dirname(OUT), { recursive: true })
-  await rm(OUT, { force: true })
+  // Only replaces the committed database once the new one passes its checks.
+  const building = `${OUT}.new`
+  await rm(building, { force: true })
 
-  const db = new DatabaseSync(OUT)
+  const db = new DatabaseSync(building)
   const counts = emitDatabase(db, {
     stops: feed.stops,
     routes: feed.routes,
@@ -146,6 +148,9 @@ async function main() {
    * rather than a week later in the Action.
    */
   const floorCounts = db.prepare(FLOOR_COUNTS).get()
+  const { generated_at: builtAt } = db
+    .prepare("SELECT generated_at FROM meta")
+    .get()
   db.close()
   if (!meetsFloor(floorCounts)) {
     throw new Error(
@@ -153,6 +158,12 @@ async function main() {
         "Either the upstream feed is truncated or this script stopped deriving something.",
     )
   }
+
+  await rename(building, OUT)
+  await writeFile(
+    path.join(path.dirname(OUT), "gtfs.json"),
+    `{ "builtAt": "${builtAt}" }\n`,
+  )
 
   console.log("--- built ---")
   // Silence when there is nothing to say, so the line that appears means

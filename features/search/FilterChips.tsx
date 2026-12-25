@@ -1,18 +1,8 @@
 import { Pressable, StyleSheet, Text, View } from "react-native"
-import { FILTER_LABELS } from "./nudge"
 import { useTheme } from "@/lib/theme"
+import { FILTER_LABELS } from "./nudge"
 import type { SearchFilter } from "./useSearch"
 
-/**
- * Address / Stops / Routes, one selected at a time.
- *
- * They exist because inference is impossible, not because filtering is nicer
- * than being clever — see `useSearch`. The host decides which of the three it
- * offers: the map has all three and opens on Address, the Stops tab has two and
- * opens on Stops.
- *
- * Styling is provisional until a device round.
- */
 export type FilterChipsProps = {
   filters: readonly SearchFilter[]
   selected: SearchFilter

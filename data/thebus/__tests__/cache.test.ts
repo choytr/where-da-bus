@@ -1,55 +1,41 @@
 import { withCache } from "@/data/thebus/cache"
 import type { TheBusClient } from "@/data/thebus/client"
-import type { ArrivalsResult } from "@/data/thebus/types"
+import type { ArrivalBoard, Result } from "@/data/thebus/types"
 
-function board(stopCode: string): ArrivalsResult {
+function board(stopCode: string): Result<ArrivalBoard> {
   return {
     ok: true,
-    board: {
+    data: {
       stopCode,
       serverTime: new Date("2026-08-02T22:00:00Z"),
+      receivedAt: new Date("2026-08-02T22:00:01Z"),
       arrivals: [],
     },
   }
 }
 
-const unreachable: ArrivalsResult = {
+const unreachable: Result<ArrivalBoard> = {
   ok: false,
   failure: { kind: "unreachable" },
 }
 
-/**
- * An inner client whose every call is settled by hand, so a test can hold two
- * callers inside one in-flight request and observe what the wrapper did.
- */
 function controllable() {
   const calls: {
     stopCode: string
     signal: AbortSignal | undefined
-    settle: (result: ArrivalsResult) => void
+    settle: (result: Result<ArrivalBoard>) => void
   }[] = []
 
   const client: TheBusClient = {
     arrivals: (stopCode, options) =>
-      new Promise<ArrivalsResult>(resolve => {
+      new Promise<Result<ArrivalBoard>>(resolve => {
         calls.push({ stopCode, signal: options?.signal, settle: resolve })
       }),
-    // This stub is about coalescing arrival requests and nothing else. Throwing
-    // says so, where a no-op stub would let a future test quietly assert
-    // nothing about a call it thought it was making.
     vehicles: () => {
       throw new Error("controllable() does not serve the fleet endpoint")
     },
   }
 
-  /**
-   * The nth call, or a thrown error naming what was missing.
-   *
-   * **Not `calls[n]?.settle(…)`.** These tests are largely *about* how many
-   * requests reached the inner client, so a call that never happened has to
-   * fail the test rather than resolve to `undefined` and skip silently — which
-   * is exactly the weakening that optional chaining would introduce here.
-   */
   const call = (index: number) => {
     const found = calls[index]
     if (found === undefined) {
@@ -89,7 +75,7 @@ describe("withCache", () => {
   it("serves a second caller from cache within the TTL", async () => {
     const { client, calls, call } = controllable()
     let clock = 1_000
-    const cached = withCache(client, { ttlMs: 30_000, now: () => clock })
+    const cached = withCache(client, { keepMs: 30_000, now: () => clock })
 
     const first = cached.arrivals("596")
     call(0).settle(board("596"))
@@ -104,7 +90,7 @@ describe("withCache", () => {
   it("requests again once the TTL has passed", async () => {
     const { client, calls, call } = controllable()
     let clock = 1_000
-    const cached = withCache(client, { ttlMs: 30_000, now: () => clock })
+    const cached = withCache(client, { keepMs: 30_000, now: () => clock })
 
     const first = cached.arrivals("596")
     call(0).settle(board("596"))
@@ -118,20 +104,19 @@ describe("withCache", () => {
 
   it("never caches a failure", async () => {
     const { client, calls, call } = controllable()
-    const cached = withCache(client, { ttlMs: 30_000, now: () => 1_000 })
+    const cached = withCache(client, { keepMs: 30_000, now: () => 1_000 })
 
     const first = cached.arrivals("596")
     call(0).settle(unreachable)
     expect(await first).toEqual(unreachable)
 
-    // Same instant, so a cached *success* would have been served here.
     void cached.arrivals("596")
     expect(calls).toHaveLength(2)
   })
 
   it("bypasses the cache when the caller asks for fresh data", async () => {
     const { client, calls, call } = controllable()
-    const cached = withCache(client, { ttlMs: 30_000, now: () => 1_000 })
+    const cached = withCache(client, { keepMs: 30_000, now: () => 1_000 })
 
     const first = cached.arrivals("596")
     call(0).settle(board("596"))
@@ -143,7 +128,7 @@ describe("withCache", () => {
 
   it("drops the cached copy for everyone when one caller asks for fresh data", async () => {
     const { client, calls, call } = controllable()
-    const cached = withCache(client, { ttlMs: 30_000, now: () => 1_000 })
+    const cached = withCache(client, { keepMs: 30_000, now: () => 1_000 })
 
     const first = cached.arrivals("596")
     call(0).settle(board("596"))
@@ -153,8 +138,6 @@ describe("withCache", () => {
     call(1).settle(board("596"))
     await refreshed
 
-    // A third caller must not be handed the copy the pull-to-refresh declared
-    // stale — it was stale for every screen, not just the one that pulled.
     void cached.arrivals("596")
     expect(calls).toHaveLength(2)
   })
@@ -192,11 +175,6 @@ describe("withCache", () => {
   })
 
   it("does not hand a new caller the failure of a request everyone else abandoned", async () => {
-    // Found at Increment 3's boundary review. The abort guard above protects
-    // callers already waiting, but a caller arriving in the window between the
-    // abort and the promise settling used to join the dead request and receive
-    // its `unreachable` as though it were an answer. On the map that window is
-    // one tap wide: select a pin, select another, select the first again.
     const { client, calls, call } = controllable()
     const cached = withCache(client)
 
@@ -215,9 +193,24 @@ describe("withCache", () => {
     await abandoned
   })
 
+  it("keeps sharing the new request when an abandoned one ends late", async () => {
+    const { client, calls, call } = controllable()
+    const cached = withCache(client)
+
+    const leaving = new AbortController()
+    const abandoned = cached.arrivals("596", { signal: leaving.signal })
+    leaving.abort()
+    void cached.arrivals("596")
+    call(0).settle(unreachable)
+    await abandoned
+
+    void cached.arrivals("596")
+    expect(calls).toHaveLength(2)
+  })
+
   it("starts a new request after the previous one has settled", async () => {
     const { client, calls, call } = controllable()
-    const cached = withCache(client, { ttlMs: 0, now: () => 1_000 })
+    const cached = withCache(client, { keepMs: 0, now: () => 1_000 })
 
     const first = cached.arrivals("596")
     call(0).settle(board("596"))

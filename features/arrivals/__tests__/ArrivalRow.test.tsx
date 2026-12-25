@@ -1,136 +1,113 @@
-import { fireEvent, render, screen } from "@testing-library/react-native"
-import { ArrivalRow } from "@/features/arrivals/ArrivalRow"
-import { TestTheme } from "@/lib/testing/theme"
-import type { Arrival } from "@/data/thebus"
+import { fireEvent, screen } from "@testing-library/react-native"
+import { ActionSheetIOS } from "react-native"
+import {
+  ArrivalRow,
+  type ArrivalRowProps,
+} from "@/features/arrivals/ArrivalRow"
+import { showOnMap } from "@/lib/showOnMap"
+import { renderScreen } from "@/testing/screen"
+import {
+  SERVER_TIME,
+  aVehicle,
+  anArrival,
+  minutesLater,
+} from "@/testing/thebus"
 
-/**
- * The row itself, and specifically the one thing about it that differs between
- * its two hosts: on the map an arrival can be tapped to highlight the bus drawn
- * behind the sheet, and on `/stop/[code]` there is no map to point at.
- */
+jest.mock("@/lib/showOnMap", () => ({ showOnMap: jest.fn() }))
 
-const NOW = new Date("2026-08-02T22:00:00Z")
+const show = (props: Partial<ArrivalRowProps> = {}) =>
+  renderScreen(
+    <ArrivalRow
+      arrival={anArrival()}
+      clock={{ now: SERVER_TIME, sentAt: SERVER_TIME }}
+      stopId="596"
+      vehicles={null}
+      {...props}
+    />,
+  )
 
-const live: Arrival = {
-  id: "a-1",
-  tripId: "trip-1",
-  route: "2",
-  headsign: "WAIKIKI",
-  direction: "Westbound",
-  arrivesAt: new Date("2026-08-02T22:08:00Z"),
-  estimate: "live",
-  vehicle: "240",
-  position: { lat: 21.3, lon: -157.85 },
-  shape: "s-out",
-  canceled: false,
-}
+const row = () => screen.getByRole("button", { name: /Route 32 to WAIKIKI/ })
 
-const row = () => screen.getByLabelText(/Route 2 to WAIKIKI/)
+beforeEach(() => jest.clearAllMocks())
 
-describe("ArrivalRow", () => {
-  it("leads with the countdown, which is the question being asked", async () => {
-    await render(
-      <TestTheme>
-        <ArrivalRow stopId="1" arrival={live} now={NOW} />
-      </TestTheme>,
-    )
-
-    expect(screen.getByText("8 min")).toBeTruthy()
+describe("the status", () => {
+  it("says that a time comes from a bus's GPS, and which bus", async () => {
+    await show()
+    screen.getByText("8 min")
+    screen.getByText("● Live · Bus 252")
   })
 
-  it("says in words whether the time is measured or guessed", async () => {
-    await render(
-      <TestTheme>
-        <ArrivalRow stopId="1" arrival={live} now={NOW} />
-      </TestTheme>,
-    )
-
-    // The glyph and the words are one Text node, so the match is on the
-    // composed string rather than on the wording alone.
-    expect(screen.getByText(/Live .* Bus 240/)).toBeTruthy()
+  it("says that a time is only scheduled", async () => {
+    await show({ arrival: anArrival({ estimate: "scheduled", vehicle: null }) })
+    screen.getByText("○ Scheduled · no GPS")
   })
 
-  /**
-   * **A bus gone dark must not keep the live dot.** The vendor still calls this
-   * arrival live, so `isLive` is true while the map has no bus for it — and the
-   * filled green dot is exactly where a rider reads "tracked", right beside
-   * words saying the opposite. Truman's screenshot of 2026-08-21 caught it
-   * saying both at once.
-   */
-  it("drops the live dot when the map has no bus for the row", async () => {
-    await render(
-      <TestTheme>
-        <ArrivalRow stopId="1" arrival={live} now={NOW} busMissing />
-      </TestTheme>,
-    )
-
-    expect(screen.getByText(/○ .*Bus 240 stopped reporting/)).toBeTruthy()
-    expect(screen.queryByText(/● /)).toBeNull()
+  it("says when the map couldn't find the bus", async () => {
+    await show({ busMissing: true })
+    screen.getByText("○ Bus 252 stopped reporting")
   })
 
-  it("says it is tracked when it is", async () => {
-    await render(
-      <TestTheme>
-        <ArrivalRow stopId="1" arrival={live} now={NOW} />
-      </TestTheme>,
-    )
-
-    expect(screen.getByText(/● .*Live/)).toBeTruthy()
+  it("isn't live any more when the time has passed on an old board", async () => {
+    await show({ clock: { now: minutesLater(20), sentAt: SERVER_TIME } })
+    screen.getByText("Was due")
+    screen.getByText("○ No recent update")
   })
 
-  /**
-   * **Every row is a button now.** It used to be plain text on the arrivals
-   * screen, on the grounds that there was no map behind it to point at — but
-   * since 2026-08-10 a tap there *takes* the rider to the map, so announcing a
-   * button is announcing something true. Truman: *"directly tapping an arrival
-   * row should show live bus on map, not just the long-press menu."*
-   */
-  it("is a button wherever it appears", async () => {
-    await render(
-      <TestTheme>
-        <ArrivalRow stopId="1" arrival={live} now={NOW} />
-      </TestTheme>,
-    )
+  it("marks a canceled trip", async () => {
+    await show({ arrival: anArrival({ canceled: true }) })
+    screen.getByText("Canceled")
+  })
+})
 
-    expect(row().props.accessibilityRole).toBe("button")
+describe("a tap", () => {
+  it("shows the bus on the map", async () => {
+    await show({ vehicles: [aVehicle()] })
+    await fireEvent.press(row())
+    expect(showOnMap).toHaveBeenCalledWith({
+      kind: "arrival",
+      routeName: "32",
+      headsign: "WAIKIKI",
+      stopId: "596",
+      tripId: "trip-1",
+    })
   })
 
-  it("is a button when the map can highlight its bus", async () => {
-    await render(
-      <TestTheme>
-        <ArrivalRow stopId="1" arrival={live} now={NOW} onPress={jest.fn()} />
-      </TestTheme>,
+  it.each<[string, Partial<ArrivalRowProps>]>([
+    ["the bus isn't reporting", { vehicles: [] }],
+    ["no bus is assigned", { arrival: anArrival({ vehicle: null }) }],
+    [
+      "the time is scheduled",
+      { arrival: anArrival({ estimate: "scheduled" }) },
+    ],
+    ["the stop is unknown", { stopId: null }],
+  ])("only shows the route if %s", async (_, props) => {
+    await show(props)
+    await fireEvent.press(row())
+    expect(showOnMap).toHaveBeenCalledWith(
+      expect.objectContaining({ tripId: null }),
     )
-
-    expect(row().props.accessibilityRole).toBe("button")
   })
 
-  it("hands back the arrival it was tapped on", async () => {
-    const onPress = jest.fn()
-    await render(
-      <TestTheme>
-        <ArrivalRow stopId="1" arrival={live} now={NOW} onPress={onPress} />
-      </TestTheme>,
-    )
+  it("selects the row instead, on the map's own card", async () => {
+    const onSelect = jest.fn()
+    await show({ onSelect, selected: true })
+    expect(row()).toBeSelected()
 
     await fireEvent.press(row())
-
-    expect(onPress).toHaveBeenCalledWith(live)
+    expect(onSelect).toHaveBeenCalledWith(anArrival())
+    expect(showOnMap).not.toHaveBeenCalled()
   })
+})
 
-  it("reports its selected state to VoiceOver", async () => {
-    await render(
-      <TestTheme>
-        <ArrivalRow
-          stopId="1"
-          arrival={live}
-          now={NOW}
-          onPress={jest.fn()}
-          selected
-        />
-      </TestTheme>,
-    )
-
-    expect(row().props.accessibilityState.selected).toBe(true)
-  })
+it("offers both the bus and the route in its menu", async () => {
+  const menu = jest
+    .spyOn(ActionSheetIOS, "showActionSheetWithOptions")
+    .mockImplementation(() => {})
+  await show({ vehicles: [aVehicle()] })
+  await fireEvent(row(), "longPress")
+  expect(menu.mock.calls[0]?.[0].options).toEqual([
+    "Show live bus on map",
+    "Show route on map",
+    "Cancel",
+  ])
 })

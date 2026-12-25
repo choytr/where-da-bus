@@ -2,15 +2,6 @@ import { readFileSync } from "node:fs"
 import { join } from "node:path"
 import { createTheBusClient, type HttpResponse } from "@/data/thebus/client"
 
-/**
- * The network half of the boundary: URL construction, the fact that errors
- * arrive as HTTP 200, and the failures that have nothing to do with the
- * vendor's JSON at all — a 404 HTML page, a dropped connection, a timeout.
- *
- * `fetch` is injected rather than mocked globally, so these tests describe the
- * client's contract instead of a mocking framework's.
- */
-
 const APP_ID = "test-app-id-0000"
 
 const json = (body: unknown, status = 200): HttpResponse => ({
@@ -23,12 +14,6 @@ const json = (body: unknown, status = 200): HttpResponse => ({
   text: async () => JSON.stringify(body),
 })
 
-/**
- * The real IIS error page, captured from a live 404 rather than approximated.
- * It is what `/vehicleJSON/` and every unknown path return, and the point of
- * using the genuine article is that it is 1,245 bytes of HTML with an
- * unhelpful `text/html` content-type — exactly what `res.json()` chokes on.
- */
 const NOT_FOUND_BODY = readFileSync(
   join(__dirname, "fixtures/not-found.html"),
   "utf8",
@@ -79,8 +64,6 @@ describe("createTheBusClient", () => {
     await client.arrivals("45")
 
     expect(calls).toHaveLength(1)
-    // https, not the http:// the vendor documents — iOS App Transport
-    // Security blocks cleartext, and the TLS host works.
     expect(calls[0]).toMatch(/^https:\/\/api\.thebus\.org\/arrivalsJSON\/\?/)
     expect(calls[0]).toContain(`key=${APP_ID}`)
     expect(calls[0]).toContain("stop=45")
@@ -101,6 +84,25 @@ describe("createTheBusClient", () => {
     expect(calls[0]).toContain("stop=4%205%26key%3Dother")
   })
 
+  it("retries when the connection drops halfway through a reply", async () => {
+    let attempts = 0
+    const client = createTheBusClient({
+      appId: APP_ID,
+      retryDelayMs: 0,
+      fetch: async () => {
+        attempts += 1
+        if (attempts > 1) return json(board)
+        return {
+          ...json(board),
+          text: () => Promise.reject(new Error("connection lost")),
+        }
+      },
+    })
+
+    expect(await client.arrivals("45")).toMatchObject({ ok: true })
+    expect(attempts).toBe(2)
+  })
+
   it("returns a parsed board on success", async () => {
     const client = createTheBusClient({
       appId: APP_ID,
@@ -111,15 +113,12 @@ describe("createTheBusClient", () => {
 
     expect(result.ok).toBe(true)
     if (!result.ok) return
-    expect(result.board.stopCode).toBe("45")
-    expect(result.board.arrivals).toHaveLength(1)
-    expect(result.board.arrivals[0]?.estimate).toBe("live")
+    expect(result.data.stopCode).toBe("45")
+    expect(result.data.arrivals).toHaveLength(1)
+    expect(result.data.arrivals[0]?.estimate).toBe("live")
   })
 
   it("reads an error body even though it arrives as HTTP 200", async () => {
-    // The status line carries no signal at all on this API, which is the whole
-    // point of this test. A stop-shaped error keeps it about that rather than
-    // about the key: the key case is its own kind now, asserted below.
     const client = createTheBusClient({
       appId: APP_ID,
       fetch: async () =>
@@ -162,9 +161,6 @@ describe("createTheBusClient", () => {
   })
 
   it("treats a 404 HTML page as unreachable rather than crashing on the parse", async () => {
-    // Unknown paths return a 1,245-byte IIS error page. Calling res.json() on
-    // it throws a SyntaxError, which would surface as a crash rather than as
-    // the outage it actually is.
     let attempts = 0
     const client = createTheBusClient({
       appId: APP_ID,
@@ -178,8 +174,6 @@ describe("createTheBusClient", () => {
     const result = await client.arrivals("45")
 
     expect(result).toEqual({ ok: false, failure: { kind: "unreachable" } })
-    // A 404 is settled. Asking again returns the same page and spends another
-    // request against a quota shared by every install.
     expect(attempts).toBe(1)
   })
 
@@ -202,8 +196,6 @@ describe("createTheBusClient", () => {
   })
 
   it("treats a JSON 200 that is not a board as malformed, not as an outage", async () => {
-    // A vendor-side format change must be distinguishable from the network
-    // being down, or it gets misdiagnosed for as long as it lasts.
     const client = createTheBusClient({
       appId: APP_ID,
       fetch: async () => json({ unexpected: true }),
@@ -216,8 +208,6 @@ describe("createTheBusClient", () => {
   })
 
   it("retries a dropped request once, and succeeds on the retry", async () => {
-    // Roughly one request in sixty simply never answers. On a 60-second poll
-    // that is visible to a rider, so one retry is worth its cost.
     let attempts = 0
     const client = createTheBusClient({
       appId: APP_ID,
@@ -253,8 +243,6 @@ describe("createTheBusClient", () => {
   })
 
   it("stops immediately when the caller aborts, without retrying", async () => {
-    // The poll is cancelled on unmount and on backgrounding. Retrying after
-    // the caller has walked away wastes a request against a shared quota.
     const controller = new AbortController()
     let attempts = 0
     const client = createTheBusClient({
@@ -274,8 +262,6 @@ describe("createTheBusClient", () => {
   })
 
   it("never puts the key in a failure it hands back", async () => {
-    // Failures reach the screen and the logs. The AppID is shared across every
-    // install and rate-limited as one, so it does not belong in either.
     const client = createTheBusClient({
       appId: APP_ID,
       retryDelayMs: 0,
@@ -329,12 +315,6 @@ describe("createTheBusClient.vehicles", () => {
     text: async () => body,
   })
 
-  /**
-   * No `route=`, and that is deliberate rather than an omission. Verified live:
-   * `?route=1` returns the identical 1,184 vehicles, so a route parameter would
-   * spend a request to receive the whole fleet anyway while implying a
-   * narrowing the server never performed.
-   */
   it("asks for the whole fleet, with the key and nothing else", async () => {
     const calls: string[] = []
     const client = createTheBusClient({
@@ -359,13 +339,9 @@ describe("createTheBusClient.vehicles", () => {
     const result = await client.vehicles()
 
     expect(result.ok).toBe(true)
-    if (result.ok) expect(result.fleet.vehicles.length).toBeGreaterThan(0)
+    if (result.ok) expect(result.data.vehicles.length).toBeGreaterThan(0)
   })
 
-  /**
-   * The same rule `arrivals` follows, and it matters more here: this endpoint
-   * answers a rejected key with HTTP 200 too.
-   */
   it("reads a rejected key out of the body of a 200", async () => {
     const client = createTheBusClient({
       appId: APP_ID,

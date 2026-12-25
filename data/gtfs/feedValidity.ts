@@ -1,21 +1,4 @@
-/**
- * How long the bundled reference data claims to be good for.
- *
- * The GTFS feed states a last day of validity (`feed_info.txt`'s
- * `feed_end_date`, carried into the `meta` table by the build). Past that day
- * the stop names, codes and coordinates on the device are simply old — not
- * broken, not an error, just no longer the publisher's current answer. Saying
- * so is the whole job here; refreshing the feed is Increment 3's.
- *
- * Pure and clock-injected: every function takes the `now` it should compare
- * against, so the tests do not go stale on the day the shipped feed does.
- */
-
-/**
- * The three things the screen can honestly say. `unknown` is deliberately not
- * folded into `current` — "the feed never said when it expires" is not the
- * same fact as "it has not expired yet", and only the second one is a promise.
- */
+/** Whether the stop data is past the last day its publisher vouched for. */
 export type FeedValidity =
   | { state: "unknown" }
   | { state: "current"; endsOn: Date }
@@ -37,15 +20,8 @@ const MONTHS = [
 ]
 
 /**
- * Parses GTFS's `YYYYMMDD` into the final instant of that day, local time.
- *
- * End of day rather than midnight because `feed_end_date` names the last day
- * the data is valid *through*, so a feed ending 20260822 is still current all
- * day on the 22nd. Local time because that is the clock the rider is standing
- * under; the feed's dates carry no zone of their own.
- *
- * Returns null for anything that is not eight digits naming a real date —
- * `Date` would otherwise happily roll `20260231` forward into March.
+ * Reads GTFS's YYYYMMDD as the end of that day, because the feed is still
+ * valid on it. Null for a date that doesn't exist, which `Date` would roll over.
  */
 export function parseFeedDate(value: string): Date | null {
   const match = /^(\d{4})(\d{2})(\d{2})$/.exec(value.trim())
@@ -69,7 +45,6 @@ export function parseFeedDate(value: string): Date | null {
   return rolledOver ? null : parsed
 }
 
-/** Whether the bundled data is still within the period the feed published it for. */
 export function feedValidity(
   feedEndDate: string | null,
   now: Date,
@@ -82,25 +57,11 @@ export function feedValidity(
     : { state: "current", endsOn }
 }
 
-/**
- * A date a rider can read: "22 August 2026". Spelled out rather than numeric
- * so it cannot be misread day-first or month-first, and built by hand rather
- * than through `toLocaleDateString` so it renders identically on a device with
- * a trimmed-down ICU build.
- */
+/** Avoids `toLocaleDateString`, whose output varies between devices. */
 export function formatFeedDate(date: Date): string {
   return `${date.getDate()} ${MONTHS[date.getMonth()]} ${date.getFullYear()}`
 }
 
-/**
- * How long ago something happened, in words.
- *
- * Coarser than `ageLabel` on the arrival board, and deliberately so: that one
- * measures seconds because a rider is deciding whether to run for a bus, and
- * this one measures days because a weekly refresh that last succeeded three
- * days ago is perfectly healthy. Rounding down throughout, so it never claims
- * something happened more recently than it did.
- */
 export function timeAgo(then: Date, now: Date): string {
   const seconds = Math.max(
     0,

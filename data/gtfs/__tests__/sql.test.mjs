@@ -2,7 +2,7 @@ import { test, describe, before } from "node:test"
 import assert from "node:assert/strict"
 import { DatabaseSync } from "node:sqlite"
 import path from "node:path"
-import { existsSync } from "node:fs"
+import { existsSync, readFileSync } from "node:fs"
 import {
   FEED_END_DATE,
   ROUTE_BY_ID,
@@ -14,15 +14,11 @@ import {
   SHAPE_BY_ID,
   DIRECTION_HEADSIGNS,
   NEARBY_IN_BOX,
-  boundingBox,
   routesForStopsSql,
   stopsByIdsSql,
-  toFtsQuery,
-  toLikeQuery,
-  FLOOR,
-  FLOOR_COUNTS,
-  meetsFloor,
 } from "../sql.ts"
+import { COUNTED, FLOOR, FLOOR_COUNTS, meetsFloor } from "../schema.ts"
+import { toFtsQuery, toLikeQuery } from "../searchTerms.ts"
 import { decodePolyline } from "../polyline.ts"
 
 const DB = path.resolve(import.meta.dirname, "../../../assets/db/gtfs.db")
@@ -154,10 +150,14 @@ describe("gtfs sql", () => {
     // Any real stop is trivially "near" its own coordinates, so this needs
     // no knowledge of what the feed actually contains.
     const stop = db.prepare("SELECT stop_id, lat, lon FROM stops LIMIT 1").get()
-    const box = boundingBox({ lat: stop.lat, lon: stop.lon }, 500)
     const rows = db
       .prepare(NEARBY_IN_BOX)
-      .all(box.minLat, box.maxLat, box.minLon, box.maxLon)
+      .all(
+        stop.lat - 0.005,
+        stop.lat + 0.005,
+        stop.lon - 0.005,
+        stop.lon + 0.005,
+      )
     assert.ok(rows.some(r => r.stop_id === stop.stop_id))
   })
 
@@ -267,6 +267,18 @@ describe("gtfs sql", () => {
   })
 })
 
+describe("the bundled database", () => {
+  test("was built when gtfs.json says it was", () => {
+    const db = new DatabaseSync(DB, { readOnly: true })
+    const { generated_at } = db.prepare("SELECT generated_at FROM meta").get()
+    db.close()
+    const { builtAt } = JSON.parse(
+      readFileSync(path.join(path.dirname(DB), "gtfs.json"), "utf8"),
+    )
+    assert.equal(builtAt, generated_at)
+  })
+})
+
 describe("the floor", () => {
   /**
    * The floor is only useful if the real thing clears it by a wide margin. A
@@ -294,21 +306,16 @@ describe("the floor", () => {
       stops: 3800,
       routes: 120,
       stopRoutes: 18000,
+      routeStops: 9200,
       shapes: 532,
+      routeShapes: 236,
       routeDirections: 333,
+      searchable: 2200,
     }
     assert.equal(meetsFloor(ample), true)
-    // A truncated upstream zip is the case this exists for: a perfectly valid,
-    // perfectly hashed database with forty stops in it.
-    assert.equal(meetsFloor({ ...ample, stops: 40 }), false)
-    assert.equal(meetsFloor({ ...ample, routes: 4 }), false)
-    assert.equal(meetsFloor({ ...ample, stopRoutes: 200 }), false)
-    // A build that derived no shapes draws no route lines at all, while every
-    // other count still looks perfectly healthy.
-    assert.equal(meetsFloor({ ...ample, shapes: 0 }), false)
-    // And one that derived no headsigns cannot tell the two directions of a
-    // route apart, so the map draws every bus on both.
-    assert.equal(meetsFloor({ ...ample, routeDirections: 0 }), false)
+    for (const name of COUNTED) {
+      assert.equal(meetsFloor({ ...ample, [name]: 40 }), false, name)
+    }
   })
 })
 
@@ -324,14 +331,14 @@ describe("toFtsQuery", () => {
   })
 
   test("quotes and wildcards each term", () => {
-    assert.deepEqual(toFtsQuery("foo bar"), { match: '"foo"* "bar"*' })
+    assert.deepEqual(toFtsQuery("foo bar"), { match: '"foo"* AND "bar"*' })
   })
 
   test("strips embedded quotes and asterisks before quoting", () => {
     assert.deepEqual(toFtsQuery('kalihi"quote'), {
-      match: '"kalihi"* "quote"*',
+      match: '"kalihi"* AND "quote"*',
     })
-    assert.deepEqual(toFtsQuery("wild*card"), { match: '"wild"* "card"*' })
+    assert.deepEqual(toFtsQuery("wild*card"), { match: '"wild"* AND "card"*' })
   })
 
   test("wraps the match text so it cannot be bound to SQLite directly", () => {
@@ -454,6 +461,68 @@ describe("route search", () => {
   })
 })
 
+describe("Hawaiian spelling", () => {
+  let db
+
+  before(() => {
+    db = new DatabaseSync(DB, { readOnly: true })
+  })
+
+  const stopNames = input =>
+    db
+      .prepare(SEARCH_BY_NAME)
+      .all(toFtsQuery(input).match, 500)
+      .map(row => row.stop_name)
+      .sort()
+
+  const routeNames = input => {
+    const like = toLikeQuery(input)
+    return db
+      .prepare(SEARCH_ROUTES)
+      .all(like.anywhere, like.anywhere, like.exact, like.prefix, 500)
+      .map(row => row.long_name)
+      .sort()
+  }
+
+  test("finds stops the feed spells without okinas or macrons", () => {
+    for (const [typed, plain] of [
+      ["Kāneʻohe", "kaneohe"],
+      ["Kapiʻolani", "kapiolani"],
+      ["Kapi’olani", "kapiolani"],
+      ["Kapi'olani bl", "kapiolani bl"],
+    ]) {
+      const expected = stopNames(plain)
+      assert.ok(expected.length > 0, plain)
+      assert.deepEqual(stopNames(typed), expected, typed)
+    }
+  })
+
+  test("finds stops the feed spells with an apostrophe", () => {
+    for (const typed of ["Hoʻopili", "Ho'opili", "Ho’opili"]) {
+      assert.ok(
+        stopNames(typed).some(name => name.includes("HO'OPILI")),
+        typed,
+      )
+    }
+  })
+
+  test("finds routes the feed spells without okinas or macrons", () => {
+    for (const [typed, plain] of [
+      ["Kāneʻohe", "kaneohe"],
+      ["Waikīkī", "waikiki"],
+    ]) {
+      const expected = routeNames(plain)
+      assert.ok(expected.length > 0, plain)
+      assert.deepEqual(routeNames(typed), expected, typed)
+    }
+  })
+
+  test("ignores a word that is only punctuation", () => {
+    assert.deepEqual(stopNames("king + punchbowl"), stopNames("king punchbowl"))
+    assert.equal(toFtsQuery("+ ʻ"), null)
+  })
+})
+
 describe("toLikeQuery", () => {
   test("returns null when there is nothing to search for", () => {
     assert.equal(toLikeQuery(""), null)
@@ -475,21 +544,6 @@ describe("toLikeQuery", () => {
       prefix: "A LINE%",
       exact: "A LINE",
     })
-  })
-})
-
-describe("boundingBox", () => {
-  test("grows with radius", () => {
-    const small = boundingBox({ lat: 21.3, lon: -157.9 }, 100)
-    const large = boundingBox({ lat: 21.3, lon: -157.9 }, 1000)
-    assert.ok(large.maxLat > small.maxLat)
-    assert.ok(large.minLon < small.minLon)
-  })
-
-  test("brackets the center point", () => {
-    const box = boundingBox({ lat: 21.3, lon: -157.9 }, 500)
-    assert.ok(box.minLat < 21.3 && box.maxLat > 21.3)
-    assert.ok(box.minLon < -157.9 && box.maxLon > -157.9)
   })
 })
 

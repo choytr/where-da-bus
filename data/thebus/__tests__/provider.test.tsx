@@ -6,11 +6,6 @@ import {
   type ApiKeyStorage,
 } from "@/data/thebus/provider"
 
-/**
- * The provider takes its storage as a prop, so this is the whole of it — no
- * keychain, no native module, nothing to reset between files. The real
- * implementation is data/storage/apiKey.ts and is tested on its own.
- */
 function fakeStorage(
   initial: string | null = null,
 ): ApiKeyStorage & { stored: () => string | null } {
@@ -50,10 +45,6 @@ describe("TheBusProvider", () => {
   })
 
   it("builds no client before a key is loaded", async () => {
-    // The load has to be genuinely pending to be observed. `await renderHook`
-    // flushes microtasks, so a storage that resolves immediately has already
-    // finished loading by the time the first assertion runs — which is why
-    // this holds the promise open rather than seeding a value.
     let release = (_key: string | null) => {}
     storage = {
       ...fakeStorage(),
@@ -112,10 +103,6 @@ describe("TheBusProvider", () => {
       await result.current.setKey(OTHER)
     })
 
-    // Identity is the assertion, and it is the mechanism rather than a proxy
-    // for it: withCache holds its cache in a closure over one client, so a new
-    // client is a new cache. That is what stops the thirty seconds after a key
-    // change from being served results fetched with the old one.
     expect(result.current.client).not.toBe(first)
     expect(result.current.client).not.toBeNull()
   })
@@ -154,10 +141,6 @@ describe("TheBusProvider", () => {
   })
 
   it("does not report a key it failed to persist", async () => {
-    // A credential is not a preference. The theme provider applies optimistically
-    // and persists in the background because losing a theme costs nothing; a key
-    // the app reports as saved and did not save strands the user at onboarding
-    // on the next launch with no explanation.
     const { result } = await mounted()
     storage.save = async () => {
       throw new Error("keychain unavailable")
@@ -172,9 +155,6 @@ describe("TheBusProvider", () => {
   })
 
   it("throws when used outside a provider, rather than answering with no client", async () => {
-    // Same guard as useTheme. A null-object default would make a missing
-    // provider look exactly like a user who has not set a key yet, which is a
-    // state the app now renders a whole screen for.
     const Bare = () => {
       useTheBus()
       return <Text>unreachable</Text>

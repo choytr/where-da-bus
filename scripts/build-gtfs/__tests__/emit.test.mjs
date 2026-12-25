@@ -6,7 +6,10 @@ import {
   emitDatabase,
   withoutMergedDuplicateStops,
 } from "../emit.mjs"
-import { SCHEMA_VERSION, SCHEMA_VERSION_SQL } from "../../../data/gtfs/sql.ts"
+import {
+  SCHEMA_VERSION,
+  SCHEMA_VERSION_SQL,
+} from "../../../data/gtfs/schema.ts"
 
 const stops = [
   {
@@ -93,10 +96,7 @@ describe("emitDatabase", () => {
       "stops_fts_docsize",
       "stops_fts_idx",
     ])
-    assert.deepEqual(indexNames(db), [
-      "idx_stop_routes_stop",
-      "idx_stops_lat_lon",
-    ])
+    assert.deepEqual(indexNames(db), ["idx_stops_lat_lon"])
     db.close()
   })
 

@@ -33,7 +33,7 @@ import {
   SCHEMA_VERSION,
   FLOOR_COUNTS,
   meetsFloor,
-} from "../../data/gtfs/sql.ts"
+} from "../../data/gtfs/schema.ts"
 
 const FEED_URL =
   "https://www.thebus.org/transitdata/production/google_transit.zip"

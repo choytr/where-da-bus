@@ -1,196 +1,93 @@
-import { StyleSheet } from "react-native"
-import {
-  cleanup,
-  fireEvent,
-  render,
-  screen,
-} from "@testing-library/react-native"
-import { SafeAreaProvider, type Metrics } from "react-native-safe-area-context"
-import {
-  NOTICES,
-  RouteScreen,
-  SHOW_ON_MAP_LABEL,
-} from "@/features/routes/RouteScreen"
-import { showOnMap } from "@/features/map/showOnMap"
-import { showRowMenu, type RowAction } from "@/lib/rowMenu"
-import type { RouteDirection } from "@/data/gtfs/db"
-import type { RouteSummary, Stop } from "@/data/gtfs/types"
-import { TestTheme } from "@/lib/testing/theme"
+import { fireEvent, screen } from "@testing-library/react-native"
+import { router } from "expo-router"
+import { NOTICES, RouteScreen } from "@/features/routes/RouteScreen"
+import { ATTRIBUTION } from "@/lib/legal"
+import { showOnMap } from "@/lib/showOnMap"
+import { SKYLINE, aDirection, aRoute, aStop, queries } from "@/testing/gtfs"
+import { mockRowMenu } from "@/testing/rowMenu"
+import { nthByLabel, pressNth, renderScreen } from "@/testing/screen"
 
-const stop = (id: string, name: string): Stop => ({
-  stop_id: id,
-  stop_code: id,
-  stop_name: name,
-  lat: 21.3,
-  lon: -157.8,
+jest.mock("@/data/gtfs/queries")
+jest.mock("@/lib/showOnMap", () => ({ showOnMap: jest.fn() }))
+
+const kalihi = aStop("3152", { stop_name: "KALIHI TRANSIT CENTER" })
+const dillingham = aStop("3223", { stop_name: "DILLINGHAM BL" })
+
+const show = () => renderScreen(<RouteScreen routeId="31" />)
+
+beforeEach(() => {
+  jest.clearAllMocks()
+  queries.routeById.mockResolvedValue(aRoute("1", { route_id: "31" }))
+  queries.routeDirections.mockResolvedValue([
+    aDirection({ stops: [kalihi, dillingham] }),
+    aDirection({ directionId: "1", stops: [dillingham, kalihi] }),
+  ])
 })
 
-const mockQueries = {
-  nearby: jest.fn(async () => []),
-  searchByName: jest.fn(async () => []),
-  searchByCode: jest.fn(async () => null),
-  routesForStops: jest.fn(async () => new Map()),
-  stopsByIds: jest.fn(async () => []),
-  feedEndDate: jest.fn(async () => null),
-  routeById: jest.fn(async (): Promise<RouteSummary | null> => ({
-    route_id: "1",
-    short_name: "1",
-    long_name: "KALIHI - WAIKIKI",
-  })),
-  routeStops: jest.fn(async (): Promise<RouteDirection[]> => [
-    {
-      directionId: "0",
-      // RouteScreen draws no line — the shape is the map's business. It is here
-      // because the query returns it, not because this screen reads it.
-      shapeId: "s-out",
-      headsigns: ["DILLINGHAM BLVD"],
-      stops: [
-        stop("3152", "KALIHI TRANSIT CENTER"),
-        stop("3223", "DILLINGHAM BLVD"),
-      ],
-    },
-    {
-      directionId: "1",
-      shapeId: "s-back",
-      headsigns: ["KALIHI TRANSIT CENTER"],
-      stops: [
-        stop("3223", "DILLINGHAM BLVD"),
-        stop("3152", "KALIHI TRANSIT CENTER"),
-      ],
-    },
-  ]),
-}
-
-jest.mock("@/features/map/showOnMap", () => ({ showOnMap: jest.fn() }))
-jest.mock("@/lib/rowMenu", () => ({ showRowMenu: jest.fn(async () => {}) }))
-
-const asked = jest.mocked(showOnMap)
-const menu = jest.mocked(showRowMenu)
-
-jest.mock("@/data/gtfs/db", () => ({ useStopQueries: () => mockQueries }))
-
-const METRICS: Metrics = {
-  frame: { x: 0, y: 0, width: 393, height: 852 },
-  insets: { top: 59, left: 0, right: 0, bottom: 34 },
-}
-
-const show = (routeId = "1") =>
-  render(
-    <SafeAreaProvider initialMetrics={METRICS}>
-      <TestTheme>
-        <RouteScreen routeId={routeId} />
-      </TestTheme>
-    </SafeAreaProvider>,
-  )
-
-describe("RouteScreen", () => {
-  afterEach(async () => {
-    await cleanup()
-    jest.clearAllMocks()
-  })
-
-  it("names the route", async () => {
-    await show()
-    screen.getByText("Route 1")
-    screen.getByText("KALIHI - WAIKIKI")
-  })
-
-  /** See `StopCard`'s equivalent. A long route is exactly the list that needs
-   *  to scroll and exactly the one that would not. */
-  it("gives the stop list room to scroll in", async () => {
-    await show()
-
-    expect(
-      StyleSheet.flatten(screen.getByTestId("route-stops").props.style).flex,
-    ).toBe(1)
-  })
-
-  it("carries the required attribution", async () => {
-    await show()
-    screen.getByText(/provided by permission of Oahu Transit Services, Inc/)
-  })
-
-  it("lists the stops in the order the route serves them", async () => {
-    await show()
-    // Position, not just presence: the sequence is what makes this a route
-    // rather than a set of stops, and stop names carry no order themselves.
-    const numbered = screen.getAllByText(/^[12]$/)
-    expect(numbered.length).toBeGreaterThan(0)
-    screen.getAllByText("KALIHI TRANSIT CENTER")
-    screen.getAllByText("DILLINGHAM BLVD")
-  })
-
-  it("labels each direction by where it ends up, not by the feed’s 0 and 1", async () => {
-    // "Direction 0" tells a rider nothing; GTFS never says which is which.
-    await show()
-    screen.getByText("Toward DILLINGHAM BLVD")
-    screen.getByText("Toward KALIHI TRANSIT CENTER")
-    expect(screen.queryByText(/Direction 0/)).toBeNull()
-  })
-
-  it("says so when the bundled data has no such route", async () => {
-    mockQueries.routeById.mockResolvedValueOnce(null)
-    mockQueries.routeStops.mockResolvedValueOnce([])
-
-    await show("nope")
-
-    screen.getByText(NOTICES.unknownRoute)
-  })
-
-  it("says so when a real route has no stops recorded", async () => {
-    // Distinct from the unknown-route case: the route exists, the ordering
-    // data does not, and those are different problems with the build.
-    mockQueries.routeStops.mockResolvedValueOnce([])
-
-    await show()
-
-    screen.getByText(NOTICES.noStops)
-    expect(screen.queryByText(NOTICES.unknownRoute)).toBeNull()
-  })
+it("shows the route and the attribution", async () => {
+  await show()
+  screen.getByText("Route 1")
+  screen.getByText("ROUTE 1 LONG NAME")
+  screen.getByText(ATTRIBUTION)
 })
 
-/**
- * This screen is a list of names and a sequence; the map is where a route has a
- * shape. Until 2026-08-10 the only way across was the route *search's*
- * long-press menu, which is a strange place to go back to when you are already
- * looking at the route.
- */
-describe("RouteScreen’s ways onto the map", () => {
-  beforeEach(() => {
-    asked.mockClear()
-    menu.mockClear()
-  })
+it("shows a route without a number by its name, once", async () => {
+  queries.routeById.mockResolvedValue(SKYLINE)
+  await show()
+  screen.getByText("SKYLINE")
+})
 
-  it("offers to draw the whole route on the map", async () => {
-    await show()
+it("lists the stops of each direction in order, and opens one", async () => {
+  await show()
+  const stops = screen.getAllByLabelText(/^Arrivals at/)
+  expect(stops.map(stop => stop.props.accessibilityLabel)).toEqual([
+    "Arrivals at KALIHI TRANSIT CENTER",
+    "Arrivals at DILLINGHAM BL",
+    "Arrivals at DILLINGHAM BL",
+    "Arrivals at KALIHI TRANSIT CENTER",
+  ])
+  screen.getByText("Toward DILLINGHAM BL")
 
-    await fireEvent.press(await screen.findByLabelText(SHOW_ON_MAP_LABEL))
+  await pressNth("Arrivals at DILLINGHAM BL", 0)
+  expect(router.push).toHaveBeenCalledWith("/stop/3223")
+})
 
-    expect(asked).toHaveBeenCalledWith({ kind: "route", routeId: "1" })
-  })
+it("shows the route or one of its stops on the map", async () => {
+  await show()
+  await fireEvent.press(screen.getByText("Show route on map"))
+  expect(showOnMap).toHaveBeenCalledWith({ kind: "route", routeId: "31" })
 
-  it("offers no such control for a route the asset does not carry", async () => {
-    mockQueries.routeById.mockResolvedValueOnce(null)
-    await show()
+  const menu = mockRowMenu()
+  await fireEvent(nthByLabel("Arrivals at DILLINGHAM BL", 0), "longPress")
+  menu.choose("Show stop on map")
+  expect(showOnMap).toHaveBeenCalledWith({ kind: "stop", stopId: "3223" })
+})
 
-    await screen.findByText(NOTICES.unknownRoute)
-    expect(screen.queryByLabelText(SHOW_ON_MAP_LABEL)).toBeNull()
-  })
+it("says that it is loading", async () => {
+  queries.routeById.mockReturnValue(new Promise(() => {}))
+  await show()
+  screen.getByText(NOTICES.loading)
+})
 
-  /** A tap opens arrivals, so the map is what the long press is for. */
-  it("offers a stop on the map from a long press", async () => {
-    await show()
+it("can try again if the data can't be read", async () => {
+  queries.routeDirections.mockRejectedValueOnce(new Error("database is locked"))
+  await show()
+  screen.getByText(NOTICES.failed)
+  await fireEvent.press(screen.getByText("Try again"))
+  screen.getByText("Route 1")
+})
 
-    // The route calls at this stop in both directions, so there are two rows.
-    const [row] = await screen.findAllByLabelText(
-      "Arrivals at KALIHI TRANSIT CENTER",
-    )
-    await fireEvent(row!, "longPress")
+it("says so if there is no such route", async () => {
+  queries.routeById.mockResolvedValue(null)
+  queries.routeDirections.mockResolvedValue([])
+  await show()
+  screen.getByText(NOTICES.unknownRoute)
+  expect(screen.queryByText(NOTICES.noStops)).toBeNull()
+  expect(screen.queryByText("Show route on map")).toBeNull()
+})
 
-    const actions: readonly RowAction[] = menu.mock.calls.at(-1)?.[0] ?? []
-    expect(actions.map(a => a.label)).toEqual(["Show stop on map"])
-
-    actions[0]?.run()
-    expect(asked).toHaveBeenCalledWith({ kind: "stop", stopId: "3152" })
-  })
+it("says so if the route has no stops", async () => {
+  queries.routeDirections.mockResolvedValue([])
+  await show()
+  screen.getByText(NOTICES.noStops)
 })
