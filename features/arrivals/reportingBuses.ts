@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react"
-import { FRESH_MS, ageOf } from "../map/useVehicles"
-import type { Arrival, Fleet, TheBusClient } from "../../data/thebus"
+import { FRESH_MS, ageOf } from "@/features/map/useVehicles"
+import type { Arrival, Fleet, TheBusClient } from "@/data/thebus"
 
 /**
  * Which arrivals actually have a bus the **map** can draw.

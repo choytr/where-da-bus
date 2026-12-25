@@ -4,9 +4,9 @@ import {
   scaleOf,
   stopUnderBus,
   type LabelledBus,
-} from "../labels"
-import type { Region } from "../region"
-import type { StopWithDistance } from "../../../data/gtfs/types"
+} from "@/features/map/labels"
+import type { Region } from "@/features/map/region"
+import type { StopWithDistance } from "@/data/gtfs/types"
 
 /**
  * Label culling as arithmetic. The rule it enforces came off a device:

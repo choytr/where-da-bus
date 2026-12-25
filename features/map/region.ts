@@ -1,4 +1,4 @@
-import { metersBetween, type Coords } from "../../lib/distance"
+import { metersBetween, type Coords } from "@/lib/distance"
 
 /**
  * How far the camera should be pulled back, derived from how far the query

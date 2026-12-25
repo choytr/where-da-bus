@@ -1,6 +1,6 @@
-import { distanceAlong, isOnLine, nextStopAlong } from "../nextStop"
-import type { Coords } from "../../../lib/distance"
-import type { Stop } from "../../../data/gtfs/types"
+import { distanceAlong, isOnLine, nextStopAlong } from "@/features/map/nextStop"
+import type { Coords } from "@/lib/distance"
+import type { Stop } from "@/data/gtfs/types"
 
 /**
  * Which stop a bus is heading for, derived — neither feed carries it.

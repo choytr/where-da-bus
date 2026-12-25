@@ -1,9 +1,9 @@
 import { memo, useCallback, useEffect, useState } from "react"
 import { StyleSheet, Text, View } from "react-native"
 import { Marker, type MarkerPressEvent } from "react-native-maps"
-import { schedule } from "../../lib/schedule"
-import { useTheme } from "../../lib/theme"
-import type { StopWithDistance } from "../../data/gtfs/types"
+import { schedule } from "@/lib/schedule"
+import { useTheme } from "@/lib/theme"
+import type { StopWithDistance } from "@/data/gtfs/types"
 import { Z } from "./layers"
 import type { LabelPlacement, MapScale } from "./labels"
 

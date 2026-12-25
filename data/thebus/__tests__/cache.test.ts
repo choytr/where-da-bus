@@ -1,6 +1,6 @@
-import { withCache } from "../cache"
-import type { TheBusClient } from "../client"
-import type { ArrivalsResult } from "../types"
+import { withCache } from "@/data/thebus/cache"
+import type { TheBusClient } from "@/data/thebus/client"
+import type { ArrivalsResult } from "@/data/thebus/types"
 
 function board(stopCode: string): ArrivalsResult {
   return {

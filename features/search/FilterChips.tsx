@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from "react-native"
 import { FILTER_LABELS } from "./nudge"
-import { useTheme } from "../../lib/theme"
+import { useTheme } from "@/lib/theme"
 import type { SearchFilter } from "./useSearch"
 
 /**

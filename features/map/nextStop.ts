@@ -1,5 +1,5 @@
-import { metersBetween, type Coords } from "../../lib/distance"
-import type { Stop } from "../../data/gtfs/types"
+import { metersBetween, type Coords } from "@/lib/distance"
+import type { Stop } from "@/data/gtfs/types"
 
 /**
  * Which stop a bus is heading for next.

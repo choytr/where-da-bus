@@ -1,4 +1,4 @@
-import type { RouteDirection } from "../../data/gtfs/db"
+import type { RouteDirection } from "@/data/gtfs/db"
 
 /**
  * Which of a route's directions a bus signed `headsign` is running.

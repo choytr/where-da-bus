@@ -1,8 +1,8 @@
 import { Pressable, StyleSheet, Text, View } from "react-native"
-import type { RouteSummary, Stop } from "../../data/gtfs/types"
-import { useTheme } from "../../lib/theme"
-import { showRowMenu } from "../../lib/rowMenu"
-import { showOnMap } from "../map/showOnMap"
+import type { RouteSummary, Stop } from "@/data/gtfs/types"
+import { useTheme } from "@/lib/theme"
+import { showRowMenu } from "@/lib/rowMenu"
+import { showOnMap } from "@/features/map/showOnMap"
 
 export type StopRowProps = {
   stop: Stop

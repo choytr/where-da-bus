@@ -12,39 +12,35 @@ import {
   MapScreen,
   COMPASS_LAYOUT_OFFSET,
   SEARCH_AREA_LABEL,
-} from "../MapScreen"
+} from "@/features/map/MapScreen"
 import {
   MEDIUM_DETENT,
   PEEK_DETENT,
   detentsFor,
   tabBarOverlapOf,
   visibleAbove,
-} from "../StopSheet"
-import { centeredOn } from "../region"
-import { SEARCH_PLACEHOLDER } from "../SearchBar"
-import { PILL } from "../pill"
-import { ARROW_COUNT } from "../RouteArrows"
-import { leaveRouteMode } from "../routeMode"
-import { clearMapRequest, showOnMap } from "../showOnMap"
-import type { Place } from "../address"
-import { TestTheme } from "../../../lib/testing/theme"
-import { ATTRIBUTION } from "../../../lib/legal"
-import { NOTICES } from "../../arrivals/board"
-import type {
-  RouteSummary,
-  Stop,
-  StopWithDistance,
-} from "../../../data/gtfs/types"
-import type { RouteDirection } from "../../../data/gtfs/db"
+} from "@/features/map/StopSheet"
+import { centeredOn } from "@/features/map/region"
+import { SEARCH_PLACEHOLDER } from "@/features/map/SearchBar"
+import { PILL } from "@/features/map/pill"
+import { ARROW_COUNT } from "@/features/map/RouteArrows"
+import { leaveRouteMode } from "@/features/map/routeMode"
+import { clearMapRequest, showOnMap } from "@/features/map/showOnMap"
+import type { Place } from "@/features/map/address"
+import { TestTheme } from "@/lib/testing/theme"
+import { ATTRIBUTION } from "@/lib/legal"
+import { NOTICES } from "@/features/arrivals/board"
+import type { RouteSummary, Stop, StopWithDistance } from "@/data/gtfs/types"
+import type { RouteDirection } from "@/data/gtfs/db"
 import type {
   Arrival,
   ArrivalsResult,
   FleetResult,
   Vehicle,
-} from "../../../data/thebus/types"
-import type { TheBusClient } from "../../../data/thebus"
-import type { LocationState } from "../../stops/useLocation"
-import type { Coords } from "../../../lib/distance"
+} from "@/data/thebus/types"
+import type { TheBusClient } from "@/data/thebus"
+import type { LocationState } from "@/features/stops/useLocation"
+import type { Coords } from "@/lib/distance"
 
 /**
  * `react-native-maps` and `@gorhom/bottom-sheet` are both doubled, for opposite
@@ -368,7 +364,7 @@ const mockQueries = {
   ]),
 }
 
-jest.mock("../../../data/gtfs/db", () => ({
+jest.mock("@/data/gtfs/db", () => ({
   useStopQueries: () => mockQueries,
   NEARBY_RADIUS_METERS: 1500,
 }))
@@ -422,7 +418,7 @@ const mockLocation: LocationState = {
   requestIfAllowed: mockRequest,
 }
 
-jest.mock("../../stops/useLocation", () => ({
+jest.mock("@/features/stops/useLocation", () => ({
   useLocation: () => mockLocation,
 }))
 
@@ -431,7 +427,7 @@ const mockOpenSettings = jest.fn(async () => {})
 
 jest.mock("expo-linking", () => ({ openSettings: () => mockOpenSettings() }))
 
-jest.mock("../../../data/storage/favorites", () => ({
+jest.mock("@/data/storage/favorites", () => ({
   loadFavorites: jest.fn(async () => []),
   addFavorite: jest.fn(async (id: string) => [id]),
   removeFavorite: jest.fn(async () => []),

@@ -1,4 +1,4 @@
-import type { Coords } from "../../lib/distance"
+import type { Coords } from "@/lib/distance"
 
 const STOP_COLUMNS = "stop_id, stop_code, stop_name, lat, lon"
 

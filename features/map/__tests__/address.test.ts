@@ -1,4 +1,4 @@
-import { addressLabel, lookUpAddress, type Place } from "../address"
+import { addressLabel, lookUpAddress, type Place } from "@/features/map/address"
 
 /**
  * The address lookup with both network calls injected, so the whole state

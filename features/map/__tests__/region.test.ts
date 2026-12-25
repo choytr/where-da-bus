@@ -6,8 +6,8 @@ import {
   visibleCenter,
   visibleWidthMetres,
   type Region,
-} from "../region"
-import { metersBetween } from "../../../lib/distance"
+} from "@/features/map/region"
+import { metersBetween } from "@/lib/distance"
 
 const HONOLULU = { lat: 21.3069, lon: -157.8583 }
 

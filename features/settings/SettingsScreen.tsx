@@ -10,25 +10,14 @@ import {
   View,
 } from "react-native"
 import { SafeAreaView } from "react-native-safe-area-context"
-import {
-  useTheme,
-  THEME_PREFERENCES,
-  type ThemePreference,
-} from "../../lib/theme"
-import { useStopQueries } from "../../data/gtfs/db"
-import {
-  feedValidity,
-  formatFeedDate,
-  timeAgo,
-} from "../../data/gtfs/feedValidity"
-import { refreshStopData } from "../../data/gtfs/dataRefresh"
-import {
-  loadCurrentDatabase,
-  loadLastChecked,
-} from "../../data/storage/database"
-import { ATTRIBUTION, DISCLAIMER } from "../../lib/legal"
-import { useTheBus } from "../../data/thebus"
-import { REGISTRATION_URL } from "../onboarding/KeyGate"
+import { useTheme, THEME_PREFERENCES, type ThemePreference } from "@/lib/theme"
+import { useStopQueries } from "@/data/gtfs/db"
+import { feedValidity, formatFeedDate, timeAgo } from "@/data/gtfs/feedValidity"
+import { refreshStopData } from "@/data/gtfs/dataRefresh"
+import { loadCurrentDatabase, loadLastChecked } from "@/data/storage/database"
+import { ATTRIBUTION, DISCLAIMER } from "@/lib/legal"
+import { useTheBus } from "@/data/thebus"
+import { REGISTRATION_URL } from "@/features/onboarding/KeyGate"
 
 /**
  * Appearance, what the bundled data says about its own age, and the small

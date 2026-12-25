@@ -6,12 +6,16 @@ import {
   screen,
 } from "@testing-library/react-native"
 import { SafeAreaProvider, type Metrics } from "react-native-safe-area-context"
-import { NOTICES, RouteScreen, SHOW_ON_MAP_LABEL } from "../RouteScreen"
-import { showOnMap } from "../../map/showOnMap"
-import { showRowMenu, type RowAction } from "../../../lib/rowMenu"
-import type { RouteDirection } from "../../../data/gtfs/db"
-import type { RouteSummary, Stop } from "../../../data/gtfs/types"
-import { TestTheme } from "../../../lib/testing/theme"
+import {
+  NOTICES,
+  RouteScreen,
+  SHOW_ON_MAP_LABEL,
+} from "@/features/routes/RouteScreen"
+import { showOnMap } from "@/features/map/showOnMap"
+import { showRowMenu, type RowAction } from "@/lib/rowMenu"
+import type { RouteDirection } from "@/data/gtfs/db"
+import type { RouteSummary, Stop } from "@/data/gtfs/types"
+import { TestTheme } from "@/lib/testing/theme"
 
 const stop = (id: string, name: string): Stop => ({
   stop_id: id,
@@ -57,17 +61,13 @@ const mockQueries = {
   ]),
 }
 
-jest.mock("../../map/showOnMap", () => ({ showOnMap: jest.fn() }))
-jest.mock("../../../lib/rowMenu", () => ({
-  showRowMenu: jest.fn(async () => {}),
-}))
+jest.mock("@/features/map/showOnMap", () => ({ showOnMap: jest.fn() }))
+jest.mock("@/lib/rowMenu", () => ({ showRowMenu: jest.fn(async () => {}) }))
 
 const asked = jest.mocked(showOnMap)
 const menu = jest.mocked(showRowMenu)
 
-jest.mock("../../../data/gtfs/db", () => ({
-  useStopQueries: () => mockQueries,
-}))
+jest.mock("@/data/gtfs/db", () => ({ useStopQueries: () => mockQueries }))
 
 const METRICS: Metrics = {
   frame: { x: 0, y: 0, width: 393, height: 852 },

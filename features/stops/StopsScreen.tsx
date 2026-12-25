@@ -10,27 +10,27 @@ import {
 } from "react-native"
 import { SafeAreaView } from "react-native-safe-area-context"
 import { router } from "expo-router"
-import { useStopQueries } from "../../data/gtfs/db"
-import { feedValidity, formatFeedDate } from "../../data/gtfs/feedValidity"
+import { useStopQueries } from "@/data/gtfs/db"
+import { feedValidity, formatFeedDate } from "@/data/gtfs/feedValidity"
 import {
   addFavorite,
   isFavorite,
   readFavorites,
   removeFavorite,
-} from "../../data/storage/favorites"
+} from "@/data/storage/favorites"
 import { StopRow } from "./StopRow"
-import { FilterChips } from "../search/FilterChips"
-import { RouteRow } from "../search/RouteRow"
-import { SearchNudge } from "../search/SearchNudge"
-import { nudgeFor } from "../search/nudge"
+import { FilterChips } from "@/features/search/FilterChips"
+import { RouteRow } from "@/features/search/RouteRow"
+import { SearchNudge } from "@/features/search/SearchNudge"
+import { nudgeFor } from "@/features/search/nudge"
 import {
   useSearch,
   type SearchFilter,
   type SearchState,
-} from "../search/useSearch"
-import type { RouteSummary, Stop } from "../../data/gtfs/types"
-import { Attribution } from "../../lib/Attribution"
-import { useTheme } from "../../lib/theme"
+} from "@/features/search/useSearch"
+import type { RouteSummary, Stop } from "@/data/gtfs/types"
+import { Attribution } from "@/lib/Attribution"
+import { useTheme } from "@/lib/theme"
 
 /**
  * The Stops tab: a search field over the bundled stop list, with saved

@@ -1,11 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 import { AppState } from "react-native"
-import { repeat } from "../../lib/schedule"
-import type {
-  ArrivalBoard,
-  ArrivalsFailure,
-  TheBusClient,
-} from "../../data/thebus"
+import { repeat } from "@/lib/schedule"
+import type { ArrivalBoard, ArrivalsFailure, TheBusClient } from "@/data/thebus"
 
 /**
  * Live arrivals for one stop, polled.

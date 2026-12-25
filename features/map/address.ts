@@ -1,5 +1,5 @@
-import { findOnOahu, type GeocodeFn } from "../../data/geocode/oahu"
-import type { Coords } from "../../lib/distance"
+import { findOnOahu, type GeocodeFn } from "@/data/geocode/oahu"
+import type { Coords } from "@/lib/distance"
 
 /**
  * Turning a typed address into a point the map can be moved to, and a line a

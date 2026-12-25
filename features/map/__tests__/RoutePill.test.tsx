@@ -1,9 +1,9 @@
 import { StyleSheet } from "react-native"
 import { fireEvent, render, screen } from "@testing-library/react-native"
-import { RoutePill } from "../RoutePill"
-import { PILL } from "../pill"
-import { TestTheme } from "../../../lib/testing/theme"
-import { ATTRIBUTION } from "../../../lib/legal"
+import { RoutePill } from "@/features/map/RoutePill"
+import { PILL } from "@/features/map/pill"
+import { TestTheme } from "@/lib/testing/theme"
+import { ATTRIBUTION } from "@/lib/legal"
 
 /**
  * What the map is showing, said on the map. The sheet's band says it too, and

@@ -1,4 +1,4 @@
-import type { Coords } from "../../lib/distance"
+import type { Coords } from "@/lib/distance"
 
 /**
  * Turning what someone typed into a point on Oahu, or admitting it is not one.

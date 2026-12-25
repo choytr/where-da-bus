@@ -1,5 +1,5 @@
 import { ActionSheetIOS } from "react-native"
-import { showRowMenu } from "../rowMenu"
+import { showRowMenu } from "@/lib/rowMenu"
 
 /**
  * `ActionSheetIOS` is React Native core, so this is a real module with a native

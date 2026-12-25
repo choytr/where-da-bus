@@ -5,7 +5,7 @@ import {
   addFavorite,
   removeFavorite,
   isFavorite,
-} from "../favorites"
+} from "@/data/storage/favorites"
 
 jest.mock("@react-native-async-storage/async-storage", () => {
   let store: Record<string, string> = {}

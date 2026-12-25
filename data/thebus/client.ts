@@ -1,4 +1,4 @@
-import { schedule } from "../../lib/schedule"
+import { schedule } from "@/lib/schedule"
 import { parseArrivals } from "./parse"
 import { parseVehicles } from "./vehicles"
 import type { ArrivalsResult, FleetResult } from "./types"

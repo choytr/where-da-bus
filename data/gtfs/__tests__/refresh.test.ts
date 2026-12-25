@@ -7,9 +7,9 @@ import {
   staleGenerations,
   type FetchManifest,
   type Manifest,
-} from "../refresh"
-import type { DatabaseFacts, DatabaseFiles } from "../files"
-import { SCHEMA_VERSION } from "../sql"
+} from "@/data/gtfs/refresh"
+import type { DatabaseFacts, DatabaseFiles } from "@/data/gtfs/files"
+import { SCHEMA_VERSION } from "@/data/gtfs/sql"
 
 const published = {
   schemaVersion: SCHEMA_VERSION,

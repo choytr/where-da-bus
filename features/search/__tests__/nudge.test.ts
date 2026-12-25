@@ -1,5 +1,5 @@
-import { nudgeFor, type NudgeInput } from "../nudge"
-import type { SearchFilter, SearchState } from "../useSearch"
+import { nudgeFor, type NudgeInput } from "@/features/search/nudge"
+import type { SearchFilter, SearchState } from "@/features/search/useSearch"
 
 /**
  * The wording, tested as arithmetic. What it has to get right is that a rider

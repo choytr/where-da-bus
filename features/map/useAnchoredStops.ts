@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from "react"
-import { useStopQueries, NEARBY_RADIUS_METERS } from "../../data/gtfs/db"
-import { useLocation, type LocationStatus } from "../stops/useLocation"
+import { useStopQueries, NEARBY_RADIUS_METERS } from "@/data/gtfs/db"
+import { useLocation, type LocationStatus } from "@/features/stops/useLocation"
 import { regionAround, type Region } from "./region"
-import type { Coords } from "../../lib/distance"
-import type { StopWithDistance } from "../../data/gtfs/types"
+import type { Coords } from "@/lib/distance"
+import type { StopWithDistance } from "@/data/gtfs/types"
 
 /**
  * The stops the map is showing, and the point they are measured from.

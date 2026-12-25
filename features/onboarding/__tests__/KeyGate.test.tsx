@@ -5,10 +5,10 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react-native"
-import { KeyGate, REGISTRATION_URL } from "../KeyGate"
-import { TheBusProvider, type ApiKeyStorage } from "../../../data/thebus"
-import { TestTheme } from "../../../lib/testing/theme"
-import { ATTRIBUTION } from "../../../lib/legal"
+import { KeyGate, REGISTRATION_URL } from "@/features/onboarding/KeyGate"
+import { TheBusProvider, type ApiKeyStorage } from "@/data/thebus"
+import { TestTheme } from "@/lib/testing/theme"
+import { ATTRIBUTION } from "@/lib/legal"
 
 const KEY = "3f7c1e92-8a4b-4d16-9f03-c5e28b71da40"
 

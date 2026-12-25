@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react"
-import { useStopQueries } from "../../data/gtfs/db"
-import { schedule } from "../../lib/schedule"
-import type { RouteSummary, Stop } from "../../data/gtfs/types"
+import { useStopQueries } from "@/data/gtfs/db"
+import { schedule } from "@/lib/schedule"
+import type { RouteSummary, Stop } from "@/data/gtfs/types"
 
 /**
  * One query engine, two hosts.

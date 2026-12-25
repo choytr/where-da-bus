@@ -5,10 +5,10 @@ import {
   screen,
   within,
 } from "@testing-library/react-native"
-import { BusMarker } from "../BusMarker"
-import { adherenceOf } from "../adherence"
-import { TestTheme } from "../../../lib/testing/theme"
-import type { BusOnMap } from "../useVehicles"
+import { BusMarker } from "@/features/map/BusMarker"
+import { adherenceOf } from "@/features/map/adherence"
+import { TestTheme } from "@/lib/testing/theme"
+import type { BusOnMap } from "@/features/map/useVehicles"
 
 jest.mock("react-native-maps", () => {
   const { View } = require("react-native")

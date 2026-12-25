@@ -1,6 +1,6 @@
 import { StyleSheet, Text, View } from "react-native"
-import { useTheme } from "../../lib/theme"
-import type { ArrivalsFailure } from "../../data/thebus"
+import { useTheme } from "@/lib/theme"
+import type { ArrivalsFailure } from "@/data/thebus"
 import { NOTICES, describe } from "./board"
 import { ageLabel } from "./format"
 

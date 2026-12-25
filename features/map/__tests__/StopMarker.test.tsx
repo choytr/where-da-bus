@@ -1,8 +1,8 @@
 import { StyleSheet } from "react-native"
 import { render, screen } from "@testing-library/react-native"
-import { StopMarker } from "../StopMarker"
-import { TestTheme } from "../../../lib/testing/theme"
-import type { StopWithDistance } from "../../../data/gtfs/types"
+import { StopMarker } from "@/features/map/StopMarker"
+import { TestTheme } from "@/lib/testing/theme"
+import type { StopWithDistance } from "@/data/gtfs/types"
 
 /**
  * The marker's *geometry* rather than its looks, because looks are not testable

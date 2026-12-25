@@ -1,6 +1,6 @@
 import { renderHook, waitFor } from "@testing-library/react-native"
-import { useSearch } from "../useSearch"
-import type { RouteSummary, Stop } from "../../../data/gtfs/types"
+import { useSearch } from "@/features/search/useSearch"
+import type { RouteSummary, Stop } from "@/data/gtfs/types"
 
 /**
  * The engine both hosts share, driven directly.
@@ -19,7 +19,7 @@ const mockSearchByCode = jest.fn(async (): Promise<Stop | null> => null)
 const mockSearchByName = jest.fn(async (): Promise<Stop[]> => [])
 const mockSearchRoutes = jest.fn(async (): Promise<RouteSummary[]> => [])
 
-jest.mock("../../../data/gtfs/db", () => ({
+jest.mock("@/data/gtfs/db", () => ({
   useStopQueries: () => ({
     searchByCode: mockSearchByCode,
     searchByName: mockSearchByName,

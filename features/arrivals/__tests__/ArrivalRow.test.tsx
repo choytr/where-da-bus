@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react-native"
-import { ArrivalRow } from "../ArrivalRow"
-import { TestTheme } from "../../../lib/testing/theme"
-import type { Arrival } from "../../../data/thebus"
+import { ArrivalRow } from "@/features/arrivals/ArrivalRow"
+import { TestTheme } from "@/lib/testing/theme"
+import type { Arrival } from "@/data/thebus"
 
 /**
  * The row itself, and specifically the one thing about it that differs between

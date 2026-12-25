@@ -7,15 +7,15 @@ import {
   waitFor,
 } from "@testing-library/react-native"
 import { SafeAreaProvider, type Metrics } from "react-native-safe-area-context"
-import { SettingsScreen } from "../SettingsScreen"
+import { SettingsScreen } from "@/features/settings/SettingsScreen"
 import {
   ThemeProvider,
   type ThemePreference,
   type ThemeStorage,
-} from "../../../lib/theme"
-import { ATTRIBUTION, DISCLAIMER } from "../../../lib/legal"
-import { TheBusProvider, type ApiKeyStorage } from "../../../data/thebus"
-import type { RefreshResult } from "../../../data/gtfs/dataRefresh"
+} from "@/lib/theme"
+import { ATTRIBUTION, DISCLAIMER } from "@/lib/legal"
+import { TheBusProvider, type ApiKeyStorage } from "@/data/thebus"
+import type { RefreshResult } from "@/data/gtfs/dataRefresh"
 
 const KEY = "3f7c1e92-8a4b-4d16-9f03-c5e28b71da40"
 const OTHER = "9b2d4f60-1c3a-4e57-8d09-2a6f4b8c1e35"
@@ -33,9 +33,7 @@ const mockQueries = {
   routeStops: jest.fn(async () => []),
 }
 
-jest.mock("../../../data/gtfs/db", () => ({
-  useStopQueries: () => mockQueries,
-}))
+jest.mock("@/data/gtfs/db", () => ({ useStopQueries: () => mockQueries }))
 
 jest.mock("@react-native-async-storage/async-storage", () =>
   require("@react-native-async-storage/async-storage/jest/async-storage-mock"),
@@ -56,7 +54,7 @@ const mockRefresh = jest.fn(
     state: "up-to-date",
   }),
 )
-jest.mock("../../../data/gtfs/dataRefresh", () => ({
+jest.mock("@/data/gtfs/dataRefresh", () => ({
   refreshStopData: (...args: unknown[]) => mockRefresh(...args),
 }))
 

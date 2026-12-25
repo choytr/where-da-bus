@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react"
-import { repeat } from "../../lib/schedule"
+import { repeat } from "@/lib/schedule"
 
 /**
  * A clock that re-renders on an interval.

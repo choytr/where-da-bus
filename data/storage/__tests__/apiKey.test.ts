@@ -1,5 +1,10 @@
 import * as SecureStore from "expo-secure-store"
-import { apiKeyStorage, clearApiKey, loadApiKey, saveApiKey } from "../apiKey"
+import {
+  apiKeyStorage,
+  clearApiKey,
+  loadApiKey,
+  saveApiKey,
+} from "@/data/storage/apiKey"
 
 /**
  * A real keychain is not available under Jest, so this substitutes a plain

@@ -9,12 +9,12 @@ import {
 } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { router } from "expo-router"
-import { useStopQueries, type RouteDirection } from "../../data/gtfs/db"
-import type { RouteSummary, Stop } from "../../data/gtfs/types"
-import { Attribution, LEGEND_GAP } from "../../lib/Attribution"
-import { showRowMenu } from "../../lib/rowMenu"
-import { showOnMap } from "../map/showOnMap"
-import { useTheme } from "../../lib/theme"
+import { useStopQueries, type RouteDirection } from "@/data/gtfs/db"
+import type { RouteSummary, Stop } from "@/data/gtfs/types"
+import { Attribution, LEGEND_GAP } from "@/lib/Attribution"
+import { showRowMenu } from "@/lib/rowMenu"
+import { showOnMap } from "@/features/map/showOnMap"
+import { useTheme } from "@/lib/theme"
 
 /**
  * One route, and every stop it serves in order.

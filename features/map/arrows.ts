@@ -1,4 +1,4 @@
-import { metersBetween, type Coords } from "../../lib/distance"
+import { metersBetween, type Coords } from "@/lib/distance"
 
 /**
  * Where to put the arrowheads that say which way the route line runs.

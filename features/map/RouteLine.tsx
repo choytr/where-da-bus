@@ -1,7 +1,7 @@
 import { memo } from "react"
 import { Polyline } from "react-native-maps"
-import { useTheme } from "../../lib/theme"
-import type { Coords } from "../../lib/distance"
+import { useTheme } from "@/lib/theme"
+import type { Coords } from "@/lib/distance"
 
 /**
  * The road a route actually runs on, drawn from the feed's own shape.

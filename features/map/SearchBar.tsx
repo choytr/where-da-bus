@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet, Text } from "react-native"
-import { useTheme } from "../../lib/theme"
+import { useTheme } from "@/lib/theme"
 
 /**
  * The map's persistent search bar: a control that *looks* like a field and

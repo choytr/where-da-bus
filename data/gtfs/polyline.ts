@@ -1,4 +1,4 @@
-import type { Coords } from "../../lib/distance"
+import type { Coords } from "@/lib/distance"
 
 /**
  * Google's encoded-polyline format, at precision 5 (~1.1 m).

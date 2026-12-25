@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react-native"
-import { FilterChips } from "../FilterChips"
-import { TestTheme } from "../../../lib/testing/theme"
-import type { SearchFilter } from "../useSearch"
+import { FilterChips } from "@/features/search/FilterChips"
+import { TestTheme } from "@/lib/testing/theme"
+import type { SearchFilter } from "@/features/search/useSearch"
 
 const show = (
   filters: readonly SearchFilter[],

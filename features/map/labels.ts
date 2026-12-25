@@ -1,5 +1,5 @@
 import type { Region } from "./region"
-import type { StopWithDistance } from "../../data/gtfs/types"
+import type { StopWithDistance } from "@/data/gtfs/types"
 
 /**
  * Which things on the map get a name written against them, and which are a bare

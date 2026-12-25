@@ -3,7 +3,7 @@ import {
   ThemeProvider,
   type ThemePreference,
   type ThemeStorage,
-} from "../theme"
+} from "@/lib/theme"
 
 /**
  * Test-only helpers for mounting a themed tree. Deliberately *not* under a

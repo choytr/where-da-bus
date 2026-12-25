@@ -3,11 +3,11 @@ import {
   refreshStopData,
   sweepStaleGenerations,
   type RefreshDependencies,
-} from "../dataRefresh"
-import { MANIFEST_URL } from "../refresh"
-import type { DatabaseFacts, DatabaseFiles } from "../files"
-import { loadCurrentDatabase, loadLastChecked } from "../../storage/database"
-import { SCHEMA_VERSION } from "../sql"
+} from "@/data/gtfs/dataRefresh"
+import { MANIFEST_URL } from "@/data/gtfs/refresh"
+import type { DatabaseFacts, DatabaseFiles } from "@/data/gtfs/files"
+import { loadCurrentDatabase, loadLastChecked } from "@/data/storage/database"
+import { SCHEMA_VERSION } from "@/data/gtfs/sql"
 
 jest.mock("@react-native-async-storage/async-storage", () =>
   require("@react-native-async-storage/async-storage/jest/async-storage-mock"),

@@ -7,16 +7,16 @@ import {
   View,
 } from "react-native"
 import { BottomSheetSectionList } from "@gorhom/bottom-sheet"
-import { ArrivalRow } from "../arrivals/ArrivalRow"
-import { BoardHeader } from "../arrivals/BoardHeader"
-import { NOTICES, describe, useArrivalBoard } from "../arrivals/board"
-import { useReportingFleet } from "../arrivals/reportingBuses"
+import { ArrivalRow } from "@/features/arrivals/ArrivalRow"
+import { BoardHeader } from "@/features/arrivals/BoardHeader"
+import { NOTICES, describe, useArrivalBoard } from "@/features/arrivals/board"
+import { useReportingFleet } from "@/features/arrivals/reportingBuses"
 import { PEEK_BAND } from "./peek"
-import { formatDistance } from "../stops/StopRow"
-import { LEGEND_GAP } from "../../lib/Attribution"
-import { useTheme } from "../../lib/theme"
-import type { RouteSummary, Stop } from "../../data/gtfs/types"
-import type { Arrival, TheBusClient } from "../../data/thebus"
+import { formatDistance } from "@/features/stops/StopRow"
+import { LEGEND_GAP } from "@/lib/Attribution"
+import { useTheme } from "@/lib/theme"
+import type { RouteSummary, Stop } from "@/data/gtfs/types"
+import type { Arrival, TheBusClient } from "@/data/thebus"
 
 /**
  * One selected stop, filling the sheet: the **full** arrival board, not a

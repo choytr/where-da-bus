@@ -1,7 +1,7 @@
 import { Tabs } from "expo-router"
 import type { BottomTabNavigationOptions } from "expo-router/js-tabs"
 import Ionicons from "@expo/vector-icons/Ionicons"
-import { useTheme } from "../../lib/theme"
+import { useTheme } from "@/lib/theme"
 
 /**
  * The three tabs. `(tabs)` is a route *group* — the parentheses keep it out of

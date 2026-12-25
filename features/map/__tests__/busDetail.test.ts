@@ -1,5 +1,10 @@
-import { ageWords, busDetailLines, busLabel, latenessWords } from "../busDetail"
-import type { BusOnMap } from "../useVehicles"
+import {
+  ageWords,
+  busDetailLines,
+  busLabel,
+  latenessWords,
+} from "@/features/map/busDetail"
+import type { BusOnMap } from "@/features/map/useVehicles"
 
 const busOnMap = (ageMs: number, adherence: number | null = 4): BusOnMap => ({
   ageMs,

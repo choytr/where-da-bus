@@ -4,7 +4,7 @@ import {
   flipDirection,
   leaveRouteMode,
   useRouteMode,
-} from "../routeMode"
+} from "@/features/map/routeMode"
 
 /**
  * The store exists so that "leaving the tab and coming back does not drop route

@@ -1,13 +1,13 @@
 import { fireEvent, render, screen } from "@testing-library/react-native"
-import { showRowMenu, type RowAction } from "../../../lib/rowMenu"
-import { showOnMap } from "../showOnMap"
-import { StopRow } from "../../stops/StopRow"
-import { RouteRow } from "../../search/RouteRow"
-import { ArrivalRow } from "../../arrivals/ArrivalRow"
-import { RouteList } from "../RouteList"
-import { TestTheme } from "../../../lib/testing/theme"
-import type { Arrival } from "../../../data/thebus"
-import type { StopWithDistance } from "../../../data/gtfs/types"
+import { showRowMenu, type RowAction } from "@/lib/rowMenu"
+import { showOnMap } from "@/features/map/showOnMap"
+import { StopRow } from "@/features/stops/StopRow"
+import { RouteRow } from "@/features/search/RouteRow"
+import { ArrivalRow } from "@/features/arrivals/ArrivalRow"
+import { RouteList } from "@/features/map/RouteList"
+import { TestTheme } from "@/lib/testing/theme"
+import type { Arrival } from "@/data/thebus"
+import type { StopWithDistance } from "@/data/gtfs/types"
 
 /**
  * *Long-press anything, get it on the map* — the spine of Increment 9, and four
@@ -18,10 +18,8 @@ import type { StopWithDistance } from "../../../data/gtfs/types"
  * for**, and neither of those is observable through a real `ActionSheetIOS`
  * under Jest. `lib/__tests__/rowMenu.test.ts` owns the sheet.
  */
-jest.mock("../../../lib/rowMenu", () => ({
-  showRowMenu: jest.fn(async () => {}),
-}))
-jest.mock("../showOnMap", () => ({ showOnMap: jest.fn() }))
+jest.mock("@/lib/rowMenu", () => ({ showRowMenu: jest.fn(async () => {}) }))
+jest.mock("@/features/map/showOnMap", () => ({ showOnMap: jest.fn() }))
 
 /** `RouteList` scrolls inside the sheet, and its list throws outside one. */
 jest.mock("@gorhom/bottom-sheet", () => require("@gorhom/bottom-sheet/mock"))

@@ -11,7 +11,7 @@ import {
   saveCurrentDatabase,
   saveLastChecked,
   type CurrentDatabase,
-} from "../storage/database"
+} from "@/data/storage/database"
 
 /**
  * The whole refresh, end to end: is there a newer build, fetch it, prove it,

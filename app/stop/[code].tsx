@@ -1,6 +1,6 @@
 import { Stack, useLocalSearchParams } from "expo-router"
-import { ArrivalsScreen } from "../../features/arrivals/ArrivalsScreen"
-import { useTheBus } from "../../data/thebus"
+import { ArrivalsScreen } from "@/features/arrivals/ArrivalsScreen"
+import { useTheBus } from "@/data/thebus"
 
 /**
  * `/stop/596` — live arrivals for one stop.

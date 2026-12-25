@@ -1,5 +1,5 @@
-import { arrowPlacements, bearingBetween } from "../arrows"
-import { metersBetween, type Coords } from "../../../lib/distance"
+import { arrowPlacements, bearingBetween } from "@/features/map/arrows"
+import { metersBetween, type Coords } from "@/lib/distance"
 
 /**
  * Where the arrowheads that say which way the line runs go.

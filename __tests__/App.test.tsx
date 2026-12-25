@@ -6,11 +6,11 @@ import {
   waitFor,
 } from "@testing-library/react-native"
 import AsyncStorage from "@react-native-async-storage/async-storage"
-import { AppShell } from "../AppShell"
+import { AppShell } from "@/AppShell"
 import { Text } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
-import { useTheBus } from "../data/thebus"
-import { SCHEMA_VERSION } from "../data/gtfs/sql"
+import { useTheBus } from "@/data/thebus"
+import { SCHEMA_VERSION } from "@/data/gtfs/sql"
 
 /**
  * A generation name of *this* binary's schema. Written as a literal here once
@@ -61,7 +61,7 @@ jest.mock("@react-native-async-storage/async-storage", () =>
  * what this file owns is that the shell *starts* it, which is the part no other
  * suite can see.
  */
-jest.mock("../data/gtfs/dataRefresh", () => ({
+jest.mock("@/data/gtfs/dataRefresh", () => ({
   refreshStopData: jest.fn(async () => ({ state: "up-to-date" })),
   sweepStaleGenerations: jest.fn(async () => {}),
 }))
@@ -85,7 +85,7 @@ jest.mock("../data/gtfs/dataRefresh", () => ({
  */
 let mockDatabaseDirectory: string[] = ["gtfs.db"]
 let mockListFails = false
-jest.mock("../data/gtfs/files", () => ({
+jest.mock("@/data/gtfs/files", () => ({
   databaseFiles: {
     list: jest.fn(() => {
       if (mockListFails)
@@ -434,7 +434,7 @@ describe("AppShell", () => {
     // The distinguishing assertion: the directory was actually consulted,
     // rather than the name being taken on the pointer's word as before.
     expect(
-      jest.requireMock("../data/gtfs/files").databaseFiles.list,
+      jest.requireMock("@/data/gtfs/files").databaseFiles.list,
     ).toHaveBeenCalled()
   })
 
@@ -504,7 +504,7 @@ describe("AppShell", () => {
     jest.useFakeTimers({
       doNotFake: ["setImmediate", "queueMicrotask", "nextTick"],
     })
-    const refresh = jest.requireMock("../data/gtfs/dataRefresh")
+    const refresh = jest.requireMock("@/data/gtfs/dataRefresh")
 
     try {
       await render(
@@ -548,7 +548,7 @@ describe("AppShell", () => {
     jest.useFakeTimers({
       doNotFake: ["setImmediate", "queueMicrotask", "nextTick"],
     })
-    const refresh = jest.requireMock("../data/gtfs/dataRefresh")
+    const refresh = jest.requireMock("@/data/gtfs/dataRefresh")
 
     let sweepDone = () => {}
     refresh.sweepStaleGenerations.mockImplementation(

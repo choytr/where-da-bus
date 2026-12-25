@@ -6,15 +6,15 @@ import BottomSheet, {
   useBottomSheetSpringConfigs,
   type BottomSheetBackdropProps,
 } from "@gorhom/bottom-sheet"
-import { StopRow } from "../stops/StopRow"
+import { StopRow } from "@/features/stops/StopRow"
 import { StopCard } from "./StopCard"
 import { RouteList } from "./RouteList"
 import { PEEK_BAND, PEEK_ROW } from "./peek"
-import { useTheme } from "../../lib/theme"
-import { Attribution, LEGEND_GAP } from "../../lib/Attribution"
-import type { RouteSummary, StopWithDistance } from "../../data/gtfs/types"
-import type { RouteDirection } from "../../data/gtfs/db"
-import type { ApiFailure, Arrival, TheBusClient } from "../../data/thebus"
+import { useTheme } from "@/lib/theme"
+import { Attribution, LEGEND_GAP } from "@/lib/Attribution"
+import type { RouteSummary, StopWithDistance } from "@/data/gtfs/types"
+import type { RouteDirection } from "@/data/gtfs/db"
+import type { ApiFailure, Arrival, TheBusClient } from "@/data/thebus"
 import type { AnchoredStatus } from "./useAnchoredStops"
 
 /**

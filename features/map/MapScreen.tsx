@@ -15,7 +15,7 @@ import MapView, {
   type MarkerPressEvent,
 } from "react-native-maps"
 import type BottomSheet from "@gorhom/bottom-sheet"
-import { schedule } from "../../lib/schedule"
+import { schedule } from "@/lib/schedule"
 import { useAnchoredStops } from "./useAnchoredStops"
 import { StopMarker } from "./StopMarker"
 import { labelledMapIds, scaleOf } from "./labels"
@@ -59,20 +59,16 @@ import {
   useStopQueries,
   NEARBY_RADIUS_METERS,
   type RouteDirection,
-} from "../../data/gtfs/db"
+} from "@/data/gtfs/db"
 import {
   addFavorite,
   loadFavorites,
   removeFavorite,
-} from "../../data/storage/favorites"
-import type { Arrival, TheBusClient } from "../../data/thebus"
-import { useTheme } from "../../lib/theme"
-import type {
-  RouteSummary,
-  Stop,
-  StopWithDistance,
-} from "../../data/gtfs/types"
-import { metersBetween, type Coords } from "../../lib/distance"
+} from "@/data/storage/favorites"
+import type { Arrival, TheBusClient } from "@/data/thebus"
+import { useTheme } from "@/lib/theme"
+import type { RouteSummary, Stop, StopWithDistance } from "@/data/gtfs/types"
+import { metersBetween, type Coords } from "@/lib/distance"
 
 /**
  * The map tab: stops around one anchor, as pins and as a list, which are two

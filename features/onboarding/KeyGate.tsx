@@ -9,9 +9,9 @@ import {
   View,
 } from "react-native"
 import { SafeAreaView } from "react-native-safe-area-context"
-import { useTheme } from "../../lib/theme"
-import { DISCLAIMER } from "../../lib/legal"
-import { useTheBus } from "../../data/thebus"
+import { useTheme } from "@/lib/theme"
+import { DISCLAIMER } from "@/lib/legal"
+import { useTheBus } from "@/data/thebus"
 
 /**
  * No key, no app.

@@ -13,7 +13,8 @@
     // Cost: @types/node's ambient setTimeout/setInterval overloads (returning NodeJS.Timeout)
     // win over React Native's (returning number). Type RN timer handles as `number`, never
     // `NodeJS.Timeout` — see CLAUDE.md.
-    "types": ["jest", "node"]
+    "types": ["jest", "node"],
+    "paths": { "@/*": ["./*"] }
   },
   // Subagent worktrees are full checkouts of this repo living under .claude/,
   // and expo/tsconfig.base excludes only node_modules and the native folders.

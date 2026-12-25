@@ -1,4 +1,4 @@
-import { biasedQuery, findOnOahu, isOnOahu } from "../oahu"
+import { biasedQuery, findOnOahu, isOnOahu } from "@/data/geocode/oahu"
 
 /**
  * The cases here are the ones the device actually produced on 2026-08-08. The

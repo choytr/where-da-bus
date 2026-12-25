@@ -1,9 +1,9 @@
 import { Pressable, StyleSheet, Text, View } from "react-native"
-import type { Arrival } from "../../data/thebus"
+import type { Arrival } from "@/data/thebus"
 import { countdown, hawaiiClock } from "./format"
-import { useTheme } from "../../lib/theme"
-import { showRowMenu } from "../../lib/rowMenu"
-import { showOnMap } from "../map/showOnMap"
+import { useTheme } from "@/lib/theme"
+import { showRowMenu } from "@/lib/rowMenu"
+import { showOnMap } from "@/features/map/showOnMap"
 import { hasDrawableBus, type ReportingFleet } from "./reportingBuses"
 
 export type ArrivalRowProps = {

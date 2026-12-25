@@ -1,7 +1,7 @@
 import { act, cleanup, renderHook } from "@testing-library/react-native"
 import { AppState, type AppStateStatus } from "react-native"
-import { useArrivals } from "../useArrivals"
-import type { ArrivalsResult, TheBusClient } from "../../../data/thebus"
+import { useArrivals } from "@/features/arrivals/useArrivals"
+import type { ArrivalsResult, TheBusClient } from "@/data/thebus"
 
 /**
  * These suites are about the arrival board, and the fleet endpoint is no part

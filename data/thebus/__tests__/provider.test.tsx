@@ -1,6 +1,10 @@
 import { Text } from "react-native"
 import { act, render, renderHook, waitFor } from "@testing-library/react-native"
-import { TheBusProvider, useTheBus, type ApiKeyStorage } from "../provider"
+import {
+  TheBusProvider,
+  useTheBus,
+  type ApiKeyStorage,
+} from "@/data/thebus/provider"
 
 /**
  * The provider takes its storage as a prop, so this is the whole of it — no

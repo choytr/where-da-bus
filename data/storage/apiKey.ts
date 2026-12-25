@@ -1,5 +1,5 @@
 import * as SecureStore from "expo-secure-store"
-import type { ApiKeyStorage } from "../thebus/provider"
+import type { ApiKeyStorage } from "@/data/thebus/provider"
 
 /**
  * The user's own TheBus AppID.

@@ -1,10 +1,10 @@
 import { memo, useEffect, useMemo, useState } from "react"
 import { StyleSheet, View } from "react-native"
 import { Marker } from "react-native-maps"
-import { schedule } from "../../lib/schedule"
+import { schedule } from "@/lib/schedule"
 import { arrowPlacements } from "./arrows"
 import { Z } from "./layers"
-import type { Coords } from "../../lib/distance"
+import type { Coords } from "@/lib/distance"
 
 /**
  * Which way the route line runs, at a glance.

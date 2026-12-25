@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from "react-native"
-import { useTheme } from "../../lib/theme"
+import { useTheme } from "@/lib/theme"
 import { PILL } from "./pill"
 
 /**

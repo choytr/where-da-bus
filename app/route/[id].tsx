@@ -1,5 +1,5 @@
 import { Stack, useLocalSearchParams } from "expo-router"
-import { RouteScreen } from "../../features/routes/RouteScreen"
+import { RouteScreen } from "@/features/routes/RouteScreen"
 
 /** `/route/1L` — every stop the route serves, in order. */
 export default function RouteRoute() {

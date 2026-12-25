@@ -4,8 +4,8 @@ import {
   screen,
 } from "@testing-library/react-native"
 import type { ReactElement } from "react"
-import { StopRow } from "../StopRow"
-import { TestTheme } from "../../../lib/testing/theme"
+import { StopRow } from "@/features/stops/StopRow"
+import { TestTheme } from "@/lib/testing/theme"
 
 /** StopRow reads its colours from the theme, which throws without a provider. */
 const render = (ui: ReactElement) => rtlRender(<TestTheme>{ui}</TestTheme>)

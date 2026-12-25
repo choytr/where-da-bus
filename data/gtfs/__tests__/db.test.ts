@@ -1,7 +1,7 @@
 import { renderHook } from "@testing-library/react-native"
-import { useStopQueries } from "../db"
-import { boundingBox } from "../sql"
-import type { Stop } from "../types"
+import { useStopQueries } from "@/data/gtfs/db"
+import { boundingBox } from "@/data/gtfs/sql"
+import type { Stop } from "@/data/gtfs/types"
 
 /**
  * `expo-sqlite` is a native module — there is no in-Jest SQLite engine to run

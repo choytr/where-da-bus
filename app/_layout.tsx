@@ -1,6 +1,6 @@
 import { Stack } from "expo-router"
-import { AppShell } from "../AppShell"
-import { useTheme } from "../lib/theme"
+import { AppShell } from "@/AppShell"
+import { useTheme } from "@/lib/theme"
 
 /**
  * The root route. Everything structural lives in `AppShell` — the safe-area

@@ -3,7 +3,7 @@ import {
   formatFeedDate,
   parseFeedDate,
   timeAgo,
-} from "../feedValidity"
+} from "@/data/gtfs/feedValidity"
 
 /**
  * Every clock here is written out in full. The bundled feed expires on a real

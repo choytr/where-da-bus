@@ -1,4 +1,4 @@
-import { hawaiiDateTime, hawaiiTimestamp } from "../time"
+import { hawaiiDateTime, hawaiiTimestamp } from "@/data/thebus/time"
 
 /**
  * Every time the API emits is Hawaii local with no timezone marker, and

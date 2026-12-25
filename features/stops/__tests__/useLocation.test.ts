@@ -1,6 +1,6 @@
 import { renderHook, act, waitFor } from "@testing-library/react-native"
 import * as Location from "expo-location"
-import { useLocation } from "../useLocation"
+import { useLocation } from "@/features/stops/useLocation"
 
 jest.mock("expo-location", () => ({
   requestForegroundPermissionsAsync: jest.fn(),

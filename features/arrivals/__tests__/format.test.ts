@@ -1,4 +1,9 @@
-import { ageLabel, countdown, hawaiiClock, serverClockOffset } from "../format"
+import {
+  ageLabel,
+  countdown,
+  hawaiiClock,
+  serverClockOffset,
+} from "@/features/arrivals/format"
 
 describe("hawaiiClock", () => {
   it("renders an instant as the wall clock in Honolulu, not on the device", () => {

@@ -1,4 +1,4 @@
-import { metersBetween } from "../distance"
+import { metersBetween } from "@/lib/distance"
 
 describe("metersBetween", () => {
   const stop5 = { lat: 21.321687, lon: -157.907687 } // LAGOON DR + IOLANA PL

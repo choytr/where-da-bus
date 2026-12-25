@@ -1,14 +1,10 @@
 import { StyleSheet } from "react-native"
 import { act, cleanup, render, screen } from "@testing-library/react-native"
 import { SafeAreaProvider, type Metrics } from "react-native-safe-area-context"
-import { ArrivalsScreen, NOTICES } from "../ArrivalsScreen"
-import type {
-  Arrival,
-  ArrivalsResult,
-  TheBusClient,
-} from "../../../data/thebus"
-import type { RouteSummary, Stop } from "../../../data/gtfs/types"
-import { TestTheme } from "../../../lib/testing/theme"
+import { ArrivalsScreen, NOTICES } from "@/features/arrivals/ArrivalsScreen"
+import type { Arrival, ArrivalsResult, TheBusClient } from "@/data/thebus"
+import type { RouteSummary, Stop } from "@/data/gtfs/types"
+import { TestTheme } from "@/lib/testing/theme"
 
 /**
  * **This screen does ask for the fleet**, since 2026-08-10: a row must not
@@ -50,9 +46,7 @@ const mockQueries = {
   routeStops: jest.fn(async () => []),
 }
 
-jest.mock("../../../data/gtfs/db", () => ({
-  useStopQueries: () => mockQueries,
-}))
+jest.mock("@/data/gtfs/db", () => ({ useStopQueries: () => mockQueries }))
 
 /**
  * The screen reads a location only if one is already permitted — see
@@ -65,7 +59,7 @@ const mockRequestIfAllowed = jest.fn(
   async (): Promise<{ lat: number; lon: number } | null> => null,
 )
 
-jest.mock("../../stops/useLocation", () => ({
+jest.mock("@/features/stops/useLocation", () => ({
   useLocation: () => ({
     status: "idle",
     coords: null,

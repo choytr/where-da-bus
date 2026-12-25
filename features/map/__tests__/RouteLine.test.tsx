@@ -1,8 +1,8 @@
 import { render, screen } from "@testing-library/react-native"
-import { RouteLine } from "../RouteLine"
+import { RouteLine } from "@/features/map/RouteLine"
 import { Text } from "react-native"
-import { TestTheme } from "../../../lib/testing/theme"
-import { useTheme } from "../../../lib/theme"
+import { TestTheme } from "@/lib/testing/theme"
+import { useTheme } from "@/lib/theme"
 
 /**
  * Reports the two colours this file is about, from the real palette.

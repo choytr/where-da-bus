@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
-import { parseVehicles } from "../vehicles"
+import { parseVehicles } from "@/data/thebus/vehicles"
 
 /**
  * The fleet endpoint, whose shape is documented and measured in

@@ -10,8 +10,8 @@ import {
   VEHICLE_POLL_MS,
   drawsInDirection,
   useVehicles,
-} from "../useVehicles"
-import type { FleetResult, TheBusClient, Vehicle } from "../../../data/thebus"
+} from "@/features/map/useVehicles"
+import type { FleetResult, TheBusClient, Vehicle } from "@/data/thebus"
 
 /**
  * The freshness rule, which is the whole of this layer's correctness.

@@ -2,10 +2,10 @@ import { useCallback } from "react"
 import { Pressable, StyleSheet, Text, View } from "react-native"
 import { router } from "expo-router"
 import { BottomSheetFlatList } from "@gorhom/bottom-sheet"
-import { useTheme } from "../../lib/theme"
-import { showRowMenu } from "../../lib/rowMenu"
-import { LEGEND_GAP } from "../../lib/Attribution"
-import type { Stop, StopWithDistance } from "../../data/gtfs/types"
+import { useTheme } from "@/lib/theme"
+import { showRowMenu } from "@/lib/rowMenu"
+import { LEGEND_GAP } from "@/lib/Attribution"
+import type { Stop, StopWithDistance } from "@/data/gtfs/types"
 
 /**
  * The route's stops, in the order it serves them — the sheet's third mode,

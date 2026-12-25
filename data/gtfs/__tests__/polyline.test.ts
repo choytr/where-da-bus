@@ -1,4 +1,4 @@
-import { decodePolyline, encodePolyline } from "../polyline"
+import { decodePolyline, encodePolyline } from "@/data/gtfs/polyline"
 
 /**
  * The encoder runs in the build script and the decoder runs on the phone. They

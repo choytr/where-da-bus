@@ -1,4 +1,4 @@
-import { parseArrivals } from "../parse"
+import { parseArrivals } from "@/data/thebus/parse"
 
 import mixed from "./fixtures/arrivals-mixed.json"
 import empty from "./fixtures/arrivals-empty.json"

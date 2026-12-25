@@ -2,9 +2,9 @@ import { useEffect, useState } from "react"
 import { StyleSheet, Text, View } from "react-native"
 import { Marker, type MarkerPressEvent } from "react-native-maps"
 import { Z } from "./layers"
-import { schedule } from "../../lib/schedule"
-import { useTheme } from "../../lib/theme"
-import type { Coords } from "../../lib/distance"
+import { schedule } from "@/lib/schedule"
+import { useTheme } from "@/lib/theme"
+import type { Coords } from "@/lib/distance"
 
 /**
  * Where a long press landed, offering to search from there.

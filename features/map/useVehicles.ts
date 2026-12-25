@@ -1,13 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { AppState } from "react-native"
-import { repeat } from "../../lib/schedule"
+import { repeat } from "@/lib/schedule"
 import { adherenceOf } from "./adherence"
-import type {
-  ApiFailure,
-  Fleet,
-  TheBusClient,
-  Vehicle,
-} from "../../data/thebus"
+import type { ApiFailure, Fleet, TheBusClient, Vehicle } from "@/data/thebus"
 
 /**
  * The buses actually driving a route right now.

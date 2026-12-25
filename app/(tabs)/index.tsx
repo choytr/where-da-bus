@@ -1,6 +1,6 @@
 import { useBottomTabBarHeight } from "expo-router/js-tabs"
-import { MapScreen } from "../../features/map/MapScreen"
-import { useTheBus } from "../../data/thebus"
+import { MapScreen } from "@/features/map/MapScreen"
+import { useTheBus } from "@/data/thebus"
 
 /**
  * `/` — the map.

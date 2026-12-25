@@ -1,8 +1,11 @@
 import { act, renderHook, waitFor } from "@testing-library/react-native"
-import { useAnchoredStops, FALLBACK_ANCHOR } from "../useAnchoredStops"
-import type { LocationState } from "../../stops/useLocation"
-import type { StopWithDistance } from "../../../data/gtfs/types"
-import { metersBetween, type Coords } from "../../../lib/distance"
+import {
+  useAnchoredStops,
+  FALLBACK_ANCHOR,
+} from "@/features/map/useAnchoredStops"
+import type { LocationState } from "@/features/stops/useLocation"
+import type { StopWithDistance } from "@/data/gtfs/types"
+import { metersBetween, type Coords } from "@/lib/distance"
 
 const mockQueries = {
   nearby: jest.fn(
@@ -18,7 +21,7 @@ const mockQueries = {
   feedEndDate: jest.fn(async () => null),
 }
 
-jest.mock("../../../data/gtfs/db", () => ({
+jest.mock("@/data/gtfs/db", () => ({
   useStopQueries: () => mockQueries,
   NEARBY_RADIUS_METERS: 1500,
 }))
@@ -38,7 +41,7 @@ const mockLocation: LocationState & { granted: Coords | null } = {
   requestIfAllowed: mockRequest,
 }
 
-jest.mock("../../stops/useLocation", () => ({
+jest.mock("@/features/stops/useLocation", () => ({
   useLocation: () => mockLocation,
 }))
 

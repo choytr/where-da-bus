@@ -1,14 +1,14 @@
 import { memo, useCallback, useEffect, useState } from "react"
 import { StyleSheet, Text, View } from "react-native"
 import { Marker, type MarkerPressEvent } from "react-native-maps"
-import { schedule } from "../../lib/schedule"
-import { useTheme } from "../../lib/theme"
+import { schedule } from "@/lib/schedule"
+import { useTheme } from "@/lib/theme"
 import { adherenceOf } from "./adherence"
 import { busDetailLines, busLabel } from "./busDetail"
 import { Z } from "./layers"
 import type { LabelPlacement } from "./labels"
 import type { BusOnMap } from "./useVehicles"
-import type { Stop } from "../../data/gtfs/types"
+import type { Stop } from "@/data/gtfs/types"
 
 /**
  * One bus on the route: a dot, a fleet number, and — when it is the one a rider

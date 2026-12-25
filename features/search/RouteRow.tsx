@@ -1,8 +1,8 @@
 import { Pressable, StyleSheet, Text, View } from "react-native"
-import { useTheme } from "../../lib/theme"
-import { showRowMenu } from "../../lib/rowMenu"
-import { showOnMap } from "../map/showOnMap"
-import type { RouteSummary } from "../../data/gtfs/types"
+import { useTheme } from "@/lib/theme"
+import { showRowMenu } from "@/lib/rowMenu"
+import { showOnMap } from "@/features/map/showOnMap"
+import type { RouteSummary } from "@/data/gtfs/types"
 
 /**
  * One route in a result list: the number on the bus, and where it goes.

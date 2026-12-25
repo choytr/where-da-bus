@@ -9,14 +9,14 @@ import {
 } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import * as Location from "expo-location"
-import { FilterChips } from "../search/FilterChips"
-import { ResultList } from "../search/ResultList"
-import { useSearch, type SearchFilter } from "../search/useSearch"
+import { FilterChips } from "@/features/search/FilterChips"
+import { ResultList } from "@/features/search/ResultList"
+import { useSearch, type SearchFilter } from "@/features/search/useSearch"
 import { IDLE, LOOKING, lookUpAddress, type AddressLookup } from "./address"
-import { Attribution } from "../../lib/Attribution"
-import { useTheme } from "../../lib/theme"
-import type { RouteSummary, Stop } from "../../data/gtfs/types"
-import type { Coords } from "../../lib/distance"
+import { Attribution } from "@/lib/Attribution"
+import { useTheme } from "@/lib/theme"
+import type { RouteSummary, Stop } from "@/data/gtfs/types"
+import type { Coords } from "@/lib/distance"
 
 /**
  * The map's fullscreen search.

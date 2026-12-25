@@ -3,7 +3,7 @@ import {
   THEME_PREFERENCES,
   type ThemePreference,
   type ThemeStorage,
-} from "../../lib/theme"
+} from "@/lib/theme"
 
 /**
  * App preferences that are not user data. Kept apart from favorites.ts on

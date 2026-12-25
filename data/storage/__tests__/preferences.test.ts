@@ -1,5 +1,8 @@
 import AsyncStorage from "@react-native-async-storage/async-storage"
-import { loadThemePreference, saveThemePreference } from "../preferences"
+import {
+  loadThemePreference,
+  saveThemePreference,
+} from "@/data/storage/preferences"
 
 jest.mock("@react-native-async-storage/async-storage", () => {
   let store: Record<string, string> = {}

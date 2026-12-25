@@ -4,7 +4,7 @@ import type {
   ArrivalBoard,
   ArrivalsFailure,
   TheBusClient,
-} from "../../data/thebus"
+} from "@/data/thebus"
 import { serverClockOffset } from "./format"
 import { useArrivals } from "./useArrivals"
 import { useNow } from "./useNow"

@@ -1,6 +1,6 @@
 import { useCallback, useState } from "react"
 import * as Location from "expo-location"
-import type { Coords } from "../../lib/distance"
+import type { Coords } from "@/lib/distance"
 
 export type LocationStatus = "idle" | "loading" | "granted" | "denied" | "error"
 

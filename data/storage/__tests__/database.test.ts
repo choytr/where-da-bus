@@ -5,7 +5,7 @@ import {
   loadLastChecked,
   saveCurrentDatabase,
   saveLastChecked,
-} from "../database"
+} from "@/data/storage/database"
 
 jest.mock("@react-native-async-storage/async-storage", () => {
   let store: Record<string, string> = {}

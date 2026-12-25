@@ -17,12 +17,12 @@ import {
   busLayerFor,
   type BusLayerState,
   type RouteView,
-} from "../StopSheet"
-import { PEEK_BAND, PEEK_ROW } from "../peek"
-import { TestTheme } from "../../../lib/testing/theme"
-import { ATTRIBUTION } from "../../../lib/legal"
-import type { StopWithDistance } from "../../../data/gtfs/types"
-import type { ArrivalsResult, TheBusClient } from "../../../data/thebus"
+} from "@/features/map/StopSheet"
+import { PEEK_BAND, PEEK_ROW } from "@/features/map/peek"
+import { TestTheme } from "@/lib/testing/theme"
+import { ATTRIBUTION } from "@/lib/legal"
+import type { StopWithDistance } from "@/data/gtfs/types"
+import type { ArrivalsResult, TheBusClient } from "@/data/thebus"
 
 /**
  * **The card asks for the fleet now**, to gate *Show live bus on map* on what

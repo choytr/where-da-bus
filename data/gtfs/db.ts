@@ -19,7 +19,7 @@ import {
   toLikeQuery,
 } from "./sql"
 import { decodePolyline } from "./polyline"
-import { metersBetween, type Coords } from "../../lib/distance"
+import { metersBetween, type Coords } from "@/lib/distance"
 import type { RouteSummary, Stop, StopWithDistance } from "./types"
 
 /**

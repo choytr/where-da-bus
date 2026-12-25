@@ -1,5 +1,5 @@
-import { directionIndexFor } from "../direction"
-import type { RouteDirection } from "../../../data/gtfs/db"
+import { directionIndexFor } from "@/features/map/direction"
+import type { RouteDirection } from "@/data/gtfs/db"
 
 function direction(directionId: string, headsigns: string[]): RouteDirection {
   return { directionId, shapeId: `shape-${directionId}`, headsigns, stops: [] }

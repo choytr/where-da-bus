@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet, Text } from "react-native"
-import { useTheme } from "../../lib/theme"
+import { useTheme } from "@/lib/theme"
 import type { Nudge } from "./nudge"
 import type { SearchFilter } from "./useSearch"
 

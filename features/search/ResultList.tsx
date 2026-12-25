@@ -9,14 +9,14 @@ import {
 import { RouteRow } from "./RouteRow"
 import { SearchNudge } from "./SearchNudge"
 import { nudgeFor } from "./nudge"
-import { useTheme } from "../../lib/theme"
+import { useTheme } from "@/lib/theme"
 import type {
   OtherMatches,
   SearchFilter,
   SearchResult,
   SearchState,
 } from "./useSearch"
-import type { RouteSummary, Stop } from "../../data/gtfs/types"
+import type { RouteSummary, Stop } from "@/data/gtfs/types"
 
 /**
  * What a search found, or the reason it found nothing.

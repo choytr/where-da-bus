@@ -6,10 +6,10 @@ import {
   act,
 } from "@testing-library/react-native"
 import { SafeAreaProvider, type Metrics } from "react-native-safe-area-context"
-import { StopsScreen } from "../StopsScreen"
-import type { RouteSummary, Stop } from "../../../data/gtfs/types"
-import type { FavoritesRead } from "../../../data/storage/favorites"
-import { TestTheme } from "../../../lib/testing/theme"
+import { StopsScreen } from "@/features/stops/StopsScreen"
+import type { RouteSummary, Stop } from "@/data/gtfs/types"
+import type { FavoritesRead } from "@/data/storage/favorites"
+import { TestTheme } from "@/lib/testing/theme"
 
 /**
  * The GTFS query layer is native, so it is doubled. Everything else — which
@@ -36,9 +36,7 @@ const mockQueries = {
   feedEndDate: jest.fn(async (): Promise<string | null> => null),
 }
 
-jest.mock("../../../data/gtfs/db", () => ({
-  useStopQueries: () => mockQueries,
-}))
+jest.mock("@/data/gtfs/db", () => ({ useStopQueries: () => mockQueries }))
 
 /**
  * The router, so a route result can be shown to navigate by `route_id` — the
@@ -68,7 +66,7 @@ const mockFavorites = {
   isFavorite: (ids: string[], id: string) => ids.includes(id),
 }
 
-jest.mock("../../../data/storage/favorites", () => ({
+jest.mock("@/data/storage/favorites", () => ({
   loadFavorites: () => mockFavorites.loadFavorites(),
   readFavorites: () => mockFavorites.readFavorites(),
   addFavorite: (stopId: string) => mockFavorites.addFavorite(stopId),

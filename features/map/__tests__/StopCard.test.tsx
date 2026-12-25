@@ -7,15 +7,11 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react-native"
-import { StopCard } from "../StopCard"
-import { NOTICES } from "../../arrivals/board"
-import { TestTheme } from "../../../lib/testing/theme"
-import type { Stop } from "../../../data/gtfs/types"
-import type {
-  Arrival,
-  ArrivalsResult,
-  TheBusClient,
-} from "../../../data/thebus"
+import { StopCard } from "@/features/map/StopCard"
+import { NOTICES } from "@/features/arrivals/board"
+import { TestTheme } from "@/lib/testing/theme"
+import type { Stop } from "@/data/gtfs/types"
+import type { Arrival, ArrivalsResult, TheBusClient } from "@/data/thebus"
 
 /**
  * **This screen does ask for the fleet**, since 2026-08-10: a row must not

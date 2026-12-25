@@ -1,8 +1,8 @@
 import { StyleSheet } from "react-native"
 import { fireEvent, render, screen } from "@testing-library/react-native"
-import { ResultList, type ResultListProps } from "../ResultList"
-import { TestTheme } from "../../../lib/testing/theme"
-import type { RouteSummary, Stop } from "../../../data/gtfs/types"
+import { ResultList, type ResultListProps } from "@/features/search/ResultList"
+import { TestTheme } from "@/lib/testing/theme"
+import type { RouteSummary, Stop } from "@/data/gtfs/types"
 
 const stop = (id: string, name: string): Stop => ({
   stop_id: id,

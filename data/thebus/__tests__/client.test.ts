@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
-import { createTheBusClient, type HttpResponse } from "../client"
+import { createTheBusClient, type HttpResponse } from "@/data/thebus/client"
 
 /**
  * The network half of the boundary: URL construction, the fact that errors

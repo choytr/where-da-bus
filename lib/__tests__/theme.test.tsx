@@ -5,7 +5,7 @@ import {
   useTheme,
   type ThemePreference,
   type ThemeStorage,
-} from "../theme"
+} from "@/lib/theme"
 
 /** The OS scheme, controlled per test. */
 let mockOsScheme: "light" | "dark" = "light"
