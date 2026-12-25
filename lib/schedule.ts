@@ -20,12 +20,12 @@
 
 /** Runs `fn` once after `ms`. Returns a canceller; calling it twice is safe. */
 export function schedule(fn: () => void, ms: number): () => void {
-  const handle = setTimeout(fn, ms);
-  return () => clearTimeout(handle);
+  const handle = setTimeout(fn, ms)
+  return () => clearTimeout(handle)
 }
 
 /** Runs `fn` every `ms`. Returns a canceller; calling it twice is safe. */
 export function repeat(fn: () => void, ms: number): () => void {
-  const handle = setInterval(fn, ms);
-  return () => clearInterval(handle);
+  const handle = setInterval(fn, ms)
+  return () => clearInterval(handle)
 }

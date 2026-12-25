@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
-import { useStopQueries } from '../../data/gtfs/db';
-import { schedule } from '../../lib/schedule';
-import type { RouteSummary, Stop } from '../../data/gtfs/types';
+import { useEffect, useRef, useState } from "react"
+import { useStopQueries } from "../../data/gtfs/db"
+import { schedule } from "../../lib/schedule"
+import type { RouteSummary, Stop } from "../../data/gtfs/types"
 
 /**
  * One query engine, two hosts.
@@ -22,11 +22,10 @@ import type { RouteSummary, Stop } from '../../data/gtfs/types';
  */
 
 /** Which of the three the rider has selected. Not inferred; see above. */
-export type SearchFilter = 'address' | 'stops' | 'routes';
+export type SearchFilter = "address" | "stops" | "routes"
 
 export type SearchResult =
-  | { kind: 'stop'; stop: Stop }
-  | { kind: 'route'; route: RouteSummary };
+  { kind: "stop"; stop: Stop } | { kind: "route"; route: RouteSummary }
 
 /**
  * `running` carries whatever was already on screen, so a keystroke never blanks
@@ -36,10 +35,10 @@ export type SearchResult =
  * render like "the lookup fell over".
  */
 export type SearchState =
-  | { state: 'off' }
-  | { state: 'running'; results: SearchResult[] }
-  | { state: 'done'; results: SearchResult[] }
-  | { state: 'failed' };
+  | { state: "off" }
+  | { state: "running"; results: SearchResult[] }
+  | { state: "done"; results: SearchResult[] }
+  | { state: "failed" }
 
 /**
  * How many stops and routes the typed text matches locally, whatever filter is
@@ -52,7 +51,7 @@ export type SearchState =
  * worth measuring — and in Address mode they fill a screen that would otherwise
  * sit empty waiting for a submit.
  */
-export type OtherMatches = { stops: number; routes: number };
+export type OtherMatches = { stops: number; routes: number }
 
 /**
  * How long typing has to pause before the database is asked anything. A query
@@ -60,48 +59,50 @@ export type OtherMatches = { stops: number; routes: number };
  * called back once queued — for results nobody reads, since the rider is still
  * typing. Short enough to feel immediate at the end of a word.
  */
-const SEARCH_DEBOUNCE_MS = 175;
+const SEARCH_DEBOUNCE_MS = 175
 
-const NONE: OtherMatches = { stops: 0, routes: 0 };
-const NO_RESULTS: SearchResult[] = [];
+const NONE: OtherMatches = { stops: 0, routes: 0 }
+const NO_RESULTS: SearchResult[] = []
 
-const OFF: SearchState = { state: 'off' };
-const FAILED: SearchState = { state: 'failed' };
+const OFF: SearchState = { state: "off" }
+const FAILED: SearchState = { state: "failed" }
 
 const keptResults = (search: SearchState): SearchResult[] =>
-  search.state === 'running' || search.state === 'done' ? search.results : NO_RESULTS;
+  search.state === "running" || search.state === "done"
+    ? search.results
+    : NO_RESULTS
 
 export function useSearch(
   query: string,
   filter: SearchFilter,
 ): { state: SearchState; otherMatches: OtherMatches } {
-  const { searchByCode, searchByName, searchRoutes } = useStopQueries();
+  const { searchByCode, searchByName, searchRoutes } = useStopQueries()
 
-  const [state, setState] = useState<SearchState>(OFF);
-  const [otherMatches, setOtherMatches] = useState<OtherMatches>(NONE);
+  const [state, setState] = useState<SearchState>(OFF)
+  const [otherMatches, setOtherMatches] = useState<OtherMatches>(NONE)
 
   /**
    * The results last committed, read by the effect below so a new query can
    * carry them into `running`. A ref rather than a dependency: the effect must
    * not re-run — and re-debounce — every time its own output changes.
    */
-  const onScreen = useRef<SearchResult[]>(NO_RESULTS);
+  const onScreen = useRef<SearchResult[]>(NO_RESULTS)
   useEffect(() => {
-    onScreen.current = keptResults(state);
-  }, [state]);
+    onScreen.current = keptResults(state)
+  }, [state])
 
   /** Which filter produced what is on screen, so a chip change can blank it. */
-  const lastFilter = useRef<SearchFilter>(filter);
+  const lastFilter = useRef<SearchFilter>(filter)
 
   useEffect(() => {
-    const trimmed = query.trim();
-    if (trimmed === '') {
-      setState(OFF);
-      setOtherMatches(NONE);
-      return;
+    const trimmed = query.trim()
+    if (trimmed === "") {
+      setState(OFF)
+      setOtherMatches(NONE)
+      return
     }
 
-    let cancelled = false;
+    let cancelled = false
 
     /**
      * **A filter change blanks the list; a keystroke does not.**
@@ -116,14 +117,15 @@ export function useSearch(
      * than by an effect keyed on `filter` alone: the effect below already runs
      * for both, and a second one racing it would be two writers of one state.
      */
-    const carried = lastFilter.current === filter ? onScreen.current : NO_RESULTS;
-    lastFilter.current = filter;
+    const carried =
+      lastFilter.current === filter ? onScreen.current : NO_RESULTS
+    lastFilter.current = filter
 
     // Address mode shows no local results at all — it is waiting for a submit —
     // but it still runs the queries below for the nudge, so it never claims to
     // be running something it will not display.
-    if (filter === 'address') setState(OFF);
-    else setState({ state: 'running', results: carried });
+    if (filter === "address") setState(OFF)
+    else setState({ state: "running", results: carried })
 
     /**
      * Both halves, always, regardless of filter. Two of the three answers are
@@ -139,43 +141,43 @@ export function useSearch(
         searchByCode(trimmed),
         searchByName(trimmed),
         searchRoutes(trimmed),
-      ]);
-      if (cancelled) return;
+      ])
+      if (cancelled) return
 
       const stops =
         byCode === null
           ? byName
-          : [byCode, ...byName.filter((stop) => stop.stop_id !== byCode.stop_id)];
+          : [byCode, ...byName.filter(stop => stop.stop_id !== byCode.stop_id)]
 
       // Counted, not estimated — but both queries carry `SEARCH_LIMIT`, so a
       // query matching half the feed reports the limit rather than the truth.
       // The nudge says "5 stops match", never "all of them".
-      setOtherMatches({ stops: stops.length, routes: routes.length });
-      if (filter === 'address') return;
+      setOtherMatches({ stops: stops.length, routes: routes.length })
+      if (filter === "address") return
       setState({
-        state: 'done',
+        state: "done",
         results:
-          filter === 'stops'
-            ? stops.map((stop) => ({ kind: 'stop', stop }))
-            : routes.map((route) => ({ kind: 'route', route })),
-      });
-    };
+          filter === "stops"
+            ? stops.map(stop => ({ kind: "stop", stop }))
+            : routes.map(route => ({ kind: "route", route })),
+      })
+    }
 
     const cancel = schedule(() => {
       run().catch(() => {
-        if (cancelled) return;
+        if (cancelled) return
         // Counts nobody can stand behind are worse than no counts: a nudge
         // offering a filter that also just failed sends the rider in a circle.
-        setOtherMatches(NONE);
-        if (filter !== 'address') setState(FAILED);
-      });
-    }, SEARCH_DEBOUNCE_MS);
+        setOtherMatches(NONE)
+        if (filter !== "address") setState(FAILED)
+      })
+    }, SEARCH_DEBOUNCE_MS)
 
     return () => {
-      cancelled = true;
-      cancel();
-    };
-  }, [query, filter, searchByCode, searchByName, searchRoutes]);
+      cancelled = true
+      cancel()
+    }
+  }, [query, filter, searchByCode, searchByName, searchRoutes])
 
-  return { state, otherMatches };
+  return { state, otherMatches }
 }

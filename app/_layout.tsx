@@ -1,6 +1,6 @@
-import { Stack } from 'expo-router';
-import { AppShell } from '../AppShell';
-import { useTheme } from '../lib/theme';
+import { Stack } from "expo-router"
+import { AppShell } from "../AppShell"
+import { useTheme } from "../lib/theme"
 
 /**
  * The root route. Everything structural lives in `AppShell` — the safe-area
@@ -34,11 +34,11 @@ export default function RootLayout() {
     <AppShell>
       <ThemedStack />
     </AppShell>
-  );
+  )
 }
 
 function ThemedStack() {
-  const { palette } = useTheme();
+  const { palette } = useTheme()
 
   return (
     <Stack
@@ -52,7 +52,7 @@ function ThemedStack() {
         // iOS labels the back button with the *previous* screen's title.
         // Left unset that is the route name, so every back button read
         // "Index" — the filename leaking into the interface.
-        headerBackButtonDisplayMode: 'minimal',
+        headerBackButtonDisplayMode: "minimal",
       }}
     >
       {/*
@@ -62,5 +62,5 @@ function ThemedStack() {
       */}
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
     </Stack>
-  );
+  )
 }

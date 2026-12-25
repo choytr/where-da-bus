@@ -1,4 +1,4 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import AsyncStorage from "@react-native-async-storage/async-storage"
 
 /**
  * Which generation of the stop database the app is using, and when it last
@@ -14,25 +14,29 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
  * the state a device returns to if every download has failed — which is the
  * whole reason `assets/db/gtfs.db` is still in the bundle.
  */
-const CURRENT = 'gtfs.current.v1';
-const LAST_CHECKED = 'gtfs.lastChecked.v1';
+const CURRENT = "gtfs.current.v1"
+const LAST_CHECKED = "gtfs.lastChecked.v1"
 
 /** The name of the bundled asset, and the `databaseName` behind a null pointer. */
-export const BUNDLED_DATABASE = 'gtfs.db';
+export const BUNDLED_DATABASE = "gtfs.db"
 
 export type CurrentDatabase = {
   /** A generation filename, e.g. `gtfs-v1-20260810T120000Z.db`. */
-  file: string;
+  file: string
   /** The `builtAt` of the manifest it came from — what the next check compares against. */
-  builtAt: string;
-};
+  builtAt: string
+}
 
 function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
+  return typeof value === "object" && value !== null && !Array.isArray(value)
 }
 
 function isCurrentDatabase(value: unknown): value is CurrentDatabase {
-  return isRecord(value) && typeof value.file === 'string' && typeof value.builtAt === 'string';
+  return (
+    isRecord(value) &&
+    typeof value.file === "string" &&
+    typeof value.builtAt === "string"
+  )
 }
 
 /**
@@ -45,12 +49,12 @@ function isCurrentDatabase(value: unknown): value is CurrentDatabase {
  */
 export async function loadCurrentDatabase(): Promise<CurrentDatabase | null> {
   try {
-    const raw = await AsyncStorage.getItem(CURRENT);
-    if (raw === null) return null;
-    const parsed: unknown = JSON.parse(raw);
-    return isCurrentDatabase(parsed) ? parsed : null;
+    const raw = await AsyncStorage.getItem(CURRENT)
+    if (raw === null) return null
+    const parsed: unknown = JSON.parse(raw)
+    return isCurrentDatabase(parsed) ? parsed : null
   } catch {
-    return null;
+    return null
   }
 }
 
@@ -58,19 +62,21 @@ export async function loadCurrentDatabase(): Promise<CurrentDatabase | null> {
  * Moves the pointer. The caller must already have verified the file: hashed it,
  * opened it, and checked it clears the floor. Nothing downstream re-checks.
  */
-export async function saveCurrentDatabase(current: CurrentDatabase): Promise<void> {
-  await AsyncStorage.setItem(CURRENT, JSON.stringify(current));
+export async function saveCurrentDatabase(
+  current: CurrentDatabase,
+): Promise<void> {
+  await AsyncStorage.setItem(CURRENT, JSON.stringify(current))
 }
 
 /** When the app last completed a check, successful or not. Null if it never has. */
 export async function loadLastChecked(): Promise<string | null> {
   try {
-    return await AsyncStorage.getItem(LAST_CHECKED);
+    return await AsyncStorage.getItem(LAST_CHECKED)
   } catch {
-    return null;
+    return null
   }
 }
 
 export async function saveLastChecked(at: Date): Promise<void> {
-  await AsyncStorage.setItem(LAST_CHECKED, at.toISOString());
+  await AsyncStorage.setItem(LAST_CHECKED, at.toISOString())
 }

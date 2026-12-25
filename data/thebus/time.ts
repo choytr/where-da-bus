@@ -14,7 +14,7 @@
  */
 
 /** Hawaii Standard Time, year-round. */
-const HST_OFFSET_HOURS = 10;
+const HST_OFFSET_HOURS = 10
 
 /**
  * Anchored on purpose. An unanchored version of this pattern matches `08:53 PM`
@@ -23,8 +23,8 @@ const HST_OFFSET_HOURS = 10;
  * rather than as a parsing bug. Seconds are optional because `stopTime` omits
  * them and `timestamp` includes them.
  */
-const TIME = /^(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(AM|PM)$/i;
-const DATE = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/;
+const TIME = /^(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(AM|PM)$/i
+const DATE = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/
 
 /**
  * A stop time and the date it falls on, together.
@@ -38,21 +38,21 @@ const DATE = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/;
  * arithmetic and only surfaces at the point of display.
  */
 export function hawaiiDateTime(date: string, time: string): Date | null {
-  const d = DATE.exec(date);
-  const t = TIME.exec(time);
-  if (!d || !t) return null;
+  const d = DATE.exec(date)
+  const t = TIME.exec(time)
+  if (!d || !t) return null
 
-  const [, month, day, year] = d;
-  const [, hour12, minute, second, meridiem] = t;
+  const [, month, day, year] = d
+  const [, hour12, minute, second, meridiem] = t
 
-  const h = Number(hour12);
-  const m = Number(minute);
-  const s = second === undefined ? 0 : Number(second);
-  if (h < 1 || h > 12 || m > 59 || s > 59) return null;
+  const h = Number(hour12)
+  const m = Number(minute)
+  const s = second === undefined ? 0 : Number(second)
+  if (h < 1 || h > 12 || m > 59 || s > 59) return null
 
   // 12 AM is hour 0 and 12 PM is hour 12, so the modulo has to come before the
   // PM adjustment rather than after it.
-  const hour = (h % 12) + (meridiem?.toUpperCase() === 'PM' ? 12 : 0);
+  const hour = (h % 12) + (meridiem?.toUpperCase() === "PM" ? 12 : 0)
 
   // `Date.UTC` rolls an impossible date forward rather than rejecting it — 2/31
   // becomes 3/3 — so the calendar has to be checked. It is checked **at
@@ -68,17 +68,17 @@ export function hawaiiDateTime(date: string, time: string): Date | null {
   // Twelve times a year the board did not thin out, it broke: `serverTime`
   // comes through here too, and `parseArrivals` calls an unreadable timestamp
   // `malformed` and abandons the response.
-  const y = Number(year);
-  const mo = Number(month) - 1;
-  const d2 = Number(day);
-  const midnight = new Date(Date.UTC(y, mo, d2));
+  const y = Number(year)
+  const mo = Number(month) - 1
+  const d2 = Number(day)
+  const midnight = new Date(Date.UTC(y, mo, d2))
   const rolled =
     midnight.getUTCFullYear() !== y ||
     midnight.getUTCMonth() !== mo ||
-    midnight.getUTCDate() !== d2;
-  if (rolled) return null;
+    midnight.getUTCDate() !== d2
+  if (rolled) return null
 
-  return new Date(Date.UTC(y, mo, d2, hour + HST_OFFSET_HOURS, m, s));
+  return new Date(Date.UTC(y, mo, d2, hour + HST_OFFSET_HOURS, m, s))
 }
 
 /**
@@ -87,7 +87,7 @@ export function hawaiiDateTime(date: string, time: string): Date | null {
  * the meridiem is separated from the time by another one.
  */
 export function hawaiiTimestamp(stamp: string): Date | null {
-  const cut = stamp.indexOf(' ');
-  if (cut === -1) return null;
-  return hawaiiDateTime(stamp.slice(0, cut), stamp.slice(cut + 1));
+  const cut = stamp.indexOf(" ")
+  if (cut === -1) return null
+  return hawaiiDateTime(stamp.slice(0, cut), stamp.slice(cut + 1))
 }

@@ -29,30 +29,30 @@
  * is how the attribution legend in docs/api/README.md was confirmed.
  */
 
-import { readFileSync } from 'node:fs';
-import { inflateSync } from 'node:zlib';
+import { readFileSync } from "node:fs"
+import { inflateSync } from "node:zlib"
 
-const path = process.argv[2];
+const path = process.argv[2]
 if (path === undefined) {
-  console.error('usage: node scripts/pdf-text.mjs <file.pdf>');
-  process.exit(1);
+  console.error("usage: node scripts/pdf-text.mjs <file.pdf>")
+  process.exit(1)
 }
 
-const buf = readFileSync(path);
+const buf = readFileSync(path)
 // latin1 keeps a byte-for-byte view: offsets into this string are offsets into
 // the buffer, which is what makes searching for PDF keywords safe.
-const latin = buf.toString('latin1');
+const latin = buf.toString("latin1")
 
 /** Byte offset of every `N 0 obj` header, keyed by object number. */
-const objectAt = new Map();
+const objectAt = new Map()
 for (const match of latin.matchAll(/(\d+)\s+0\s+obj\b/g)) {
-  objectAt.set(Number(match[1]), match.index);
+  objectAt.set(Number(match[1]), match.index)
 }
 
 /** The body of object `num`, inflated when the dictionary says it is deflated. */
 function streamOf(num) {
-  const start = objectAt.get(num);
-  if (start === undefined) return null;
+  const start = objectAt.get(num)
+  if (start === undefined) return null
 
   // Bounded by this object's own `endobj`. `indexOf` is otherwise unbounded,
   // so an object with no stream of its own — a /Page dict, a /Font dict —
@@ -61,48 +61,51 @@ function streamOf(num) {
   // twice), which was merely ugly; the latent form is not. This function also
   // fetches /ToUnicode CMaps, and a CMap silently taken from the wrong object
   // parses to a wrong-but-non-empty glyph map — wrong characters, no error.
-  const endobj = latin.indexOf('endobj', start);
-  const keyword = latin.indexOf('stream', start);
-  if (keyword === -1) return null;
-  if (endobj !== -1 && keyword > endobj) return null;
+  const endobj = latin.indexOf("endobj", start)
+  const keyword = latin.indexOf("stream", start)
+  if (keyword === -1) return null
+  if (endobj !== -1 && keyword > endobj) return null
 
   // The spec allows CRLF or LF after the `stream` keyword, and neither byte
   // belongs to the data.
-  let from = keyword + 6;
-  if (buf[from] === 0x0d) from += 1;
-  if (buf[from] === 0x0a) from += 1;
+  let from = keyword + 6
+  if (buf[from] === 0x0d) from += 1
+  if (buf[from] === 0x0a) from += 1
 
-  const to = latin.indexOf('endstream', from);
-  if (to === -1) return null;
+  const to = latin.indexOf("endstream", from)
+  if (to === -1) return null
 
-  const raw = buf.subarray(from, to);
-  if (!/\/FlateDecode/.test(latin.slice(start, keyword))) return raw.toString('latin1');
+  const raw = buf.subarray(from, to)
+  if (!/\/FlateDecode/.test(latin.slice(start, keyword)))
+    return raw.toString("latin1")
   try {
-    return inflateSync(raw).toString('latin1');
+    return inflateSync(raw).toString("latin1")
   } catch {
     // Font programs and images inflate to binary, or fail outright. Neither is
     // text, so neither is this function's problem.
-    return null;
+    return null
   }
 }
 
 /** Parse a `/ToUnicode` CMap into glyph id -> string. */
 function parseCMap(text) {
-  const map = new Map();
+  const map = new Map()
 
   // CMap targets are UTF-16BE, so each character is four hex digits and one
   // glyph can legitimately map to several (ligatures).
-  const decodeTarget = (hex) => {
-    let out = '';
+  const decodeTarget = hex => {
+    let out = ""
     for (let i = 0; i + 4 <= hex.length; i += 4) {
-      out += String.fromCharCode(parseInt(hex.slice(i, i + 4), 16));
+      out += String.fromCharCode(parseInt(hex.slice(i, i + 4), 16))
     }
-    return out;
-  };
+    return out
+  }
 
   for (const block of text.matchAll(/beginbfchar([\s\S]*?)endbfchar/g)) {
-    for (const entry of block[1].matchAll(/<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>/g)) {
-      map.set(parseInt(entry[1], 16), decodeTarget(entry[2]));
+    for (const entry of block[1].matchAll(
+      /<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>/g,
+    )) {
+      map.set(parseInt(entry[1], 16), decodeTarget(entry[2]))
     }
   }
 
@@ -110,91 +113,92 @@ function parseCMap(text) {
     for (const entry of block[1].matchAll(
       /<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>/g,
     )) {
-      const low = parseInt(entry[1], 16);
-      const high = parseInt(entry[2], 16);
-      const target = parseInt(entry[3], 16);
+      const low = parseInt(entry[1], 16)
+      const high = parseInt(entry[2], 16)
+      const target = parseInt(entry[3], 16)
       for (let id = low; id <= high; id += 1) {
-        map.set(id, String.fromCharCode(target + (id - low)));
+        map.set(id, String.fromCharCode(target + (id - low)))
       }
     }
   }
 
-  return map;
+  return map
 }
 
 /** Font object number -> its glyph map, for every font declaring a /ToUnicode. */
-const glyphMaps = new Map();
+const glyphMaps = new Map()
 for (const [num, offset] of objectAt) {
-  const header = latin.slice(offset, offset + 700);
-  const ref = header.match(/\/ToUnicode\s+(\d+)\s+0\s+R/);
-  if (ref === null) continue;
-  const cmap = streamOf(Number(ref[1]));
-  if (cmap !== null) glyphMaps.set(num, parseCMap(cmap));
+  const header = latin.slice(offset, offset + 700)
+  const ref = header.match(/\/ToUnicode\s+(\d+)\s+0\s+R/)
+  if (ref === null) continue
+  const cmap = streamOf(Number(ref[1]))
+  if (cmap !== null) glyphMaps.set(num, parseCMap(cmap))
 }
 
 /** Resource name (`F1`) -> font object number, from every /Font resource dict. */
-const fontByName = new Map();
+const fontByName = new Map()
 for (const dict of latin.matchAll(/\/Font\s*<<([^>]*)>>/g)) {
   for (const entry of dict[1].matchAll(/\/(\w+)\s+(\d+)\s+0\s+R/g)) {
-    fontByName.set(entry[1], Number(entry[2]));
+    fontByName.set(entry[1], Number(entry[2]))
   }
 }
 
-const pieces = [];
+const pieces = []
 
 for (const [num] of objectAt) {
-  const body = streamOf(num);
+  const body = streamOf(num)
   // A content stream selects a font and shows text. Anything that does neither
   // is a font program, an image, or metadata.
-  if (body === null || !/\bTf\b/.test(body) || !/\bTJ\b|\bTj\b/.test(body)) continue;
+  if (body === null || !/\bTf\b/.test(body) || !/\bTJ\b|\bTj\b/.test(body))
+    continue
 
-  let font = null;
+  let font = null
 
-  const decodeHex = (hex) => {
-    const digits = hex.replace(/\s+/g, '');
-    let out = '';
+  const decodeHex = hex => {
+    const digits = hex.replace(/\s+/g, "")
+    let out = ""
     for (let i = 0; i + 4 <= digits.length; i += 4) {
-      out += font?.get(parseInt(digits.slice(i, i + 4), 16)) ?? '';
+      out += font?.get(parseInt(digits.slice(i, i + 4), 16)) ?? ""
     }
-    return out;
-  };
+    return out
+  }
 
-  const unescape = (text) =>
+  const unescape = text =>
     text.replace(/\\([nrt()\\])/g, (_, char) =>
-      char === 'n' ? '\n' : char === 'r' ? '\r' : char === 't' ? '\t' : char,
-    );
+      char === "n" ? "\n" : char === "r" ? "\r" : char === "t" ? "\t" : char,
+    )
 
   const tokens = body.matchAll(
     /\/(\w+)\s+[\d.]+\s+Tf|<([0-9A-Fa-f\s]+)>\s*Tj|\(((?:[^()\\]|\\.)*)\)\s*Tj|\[((?:[^\]])*)\]\s*TJ|\bT\*|\bTd\b|\bTD\b|\bET\b/g,
-  );
+  )
 
   for (const token of tokens) {
     if (token[1] !== undefined) {
-      font = glyphMaps.get(fontByName.get(token[1])) ?? null;
+      font = glyphMaps.get(fontByName.get(token[1])) ?? null
     } else if (token[2] !== undefined) {
-      pieces.push(decodeHex(token[2]));
+      pieces.push(decodeHex(token[2]))
     } else if (token[3] !== undefined) {
-      pieces.push(unescape(token[3]));
+      pieces.push(unescape(token[3]))
     } else if (token[4] !== undefined) {
       // A TJ array alternates strings with kerning offsets. A large negative
       // offset is the typesetter opening a word gap, so it becomes a space.
-      let line = '';
+      let line = ""
       for (const part of token[4].matchAll(
         /<([0-9A-Fa-f\s]+)>|\(((?:[^()\\]|\\.)*)\)|(-?[\d.]+)/g,
       )) {
-        if (part[1] !== undefined) line += decodeHex(part[1]);
-        else if (part[2] !== undefined) line += unescape(part[2]);
-        else if (Number(part[3]) < -180) line += ' ';
+        if (part[1] !== undefined) line += decodeHex(part[1])
+        else if (part[2] !== undefined) line += unescape(part[2])
+        else if (Number(part[3]) < -180) line += " "
       }
-      pieces.push(line);
+      pieces.push(line)
     } else {
       // T*, Td, TD and ET all move off the current line.
-      pieces.push('\n');
+      pieces.push("\n")
     }
   }
 }
 
-const text = pieces.join('').replace(/\n{3,}/g, '\n\n');
+const text = pieces.join("").replace(/\n{3,}/g, "\n\n")
 
 /**
  * Failing loudly is the whole point of this script.
@@ -208,15 +212,19 @@ const text = pieces.join('').replace(/\n{3,}/g, '\n\n');
  * `/Encrypt`, which makes every stream fail to inflate; and objects packed
  * into a `/ObjStm`, which the `N 0 obj` scan cannot see at all.
  */
-if (text.trim() === '') {
-  console.error(`pdf-text: extracted no text from ${path}.`);
+if (text.trim() === "") {
+  console.error(`pdf-text: extracted no text from ${path}.`)
   if (/\/Encrypt\b/.test(latin)) {
-    console.error('  The document is encrypted; its streams cannot be inflated.');
+    console.error(
+      "  The document is encrypted; its streams cannot be inflated.",
+    )
   }
   if (/\/ObjStm\b/.test(latin)) {
-    console.error('  It uses object streams, which this script does not unpack.');
+    console.error(
+      "  It uses object streams, which this script does not unpack.",
+    )
   }
-  process.exit(1);
+  process.exit(1)
 }
 
-console.log(text);
+console.log(text)

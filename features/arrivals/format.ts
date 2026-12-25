@@ -7,7 +7,7 @@
  */
 
 /** Hawaii Standard Time, year-round — no daylight saving to track. */
-const HST_OFFSET_MS = 10 * 60 * 60 * 1000;
+const HST_OFFSET_MS = 10 * 60 * 60 * 1000
 
 /**
  * The wall clock in Honolulu.
@@ -18,13 +18,13 @@ const HST_OFFSET_MS = 10 * 60 * 60 * 1000;
  * constant, which makes the arithmetic version both shorter and certain.
  */
 export function hawaiiClock(instant: Date): string {
-  const local = new Date(instant.getTime() - HST_OFFSET_MS);
-  const hours24 = local.getUTCHours();
-  const meridiem = hours24 < 12 ? 'AM' : 'PM';
+  const local = new Date(instant.getTime() - HST_OFFSET_MS)
+  const hours24 = local.getUTCHours()
+  const meridiem = hours24 < 12 ? "AM" : "PM"
   // 0 and 12 both display as 12.
-  const hours12 = hours24 % 12 === 0 ? 12 : hours24 % 12;
-  const minutes = String(local.getUTCMinutes()).padStart(2, '0');
-  return `${hours12}:${minutes} ${meridiem}`;
+  const hours12 = hours24 % 12 === 0 ? 12 : hours24 % 12
+  const minutes = String(local.getUTCMinutes()).padStart(2, "0")
+  return `${hours12}:${minutes} ${meridiem}`
 }
 
 /**
@@ -39,11 +39,11 @@ export function hawaiiClock(instant: Date): string {
  * will manufacture them.
  */
 export function countdown(arrivesAt: Date, now: Date): string {
-  const minutes = Math.floor((arrivesAt.getTime() - now.getTime()) / 60_000);
-  if (minutes < 1) return 'Arriving';
-  if (minutes < 60) return `${minutes} min`;
-  const hours = Math.floor(minutes / 60);
-  return `${hours}h ${String(minutes % 60).padStart(2, '0')}m`;
+  const minutes = Math.floor((arrivesAt.getTime() - now.getTime()) / 60_000)
+  if (minutes < 1) return "Arriving"
+  if (minutes < 60) return `${minutes} min`
+  const hours = Math.floor(minutes / 60)
+  return `${hours}h ${String(minutes % 60).padStart(2, "0")}m`
 }
 
 /**
@@ -55,10 +55,13 @@ export function countdown(arrivesAt: Date, now: Date): string {
  * legitimately be five minutes old.
  */
 export function ageLabel(fetchedAt: Date, now: Date): string {
-  const seconds = Math.max(0, Math.floor((now.getTime() - fetchedAt.getTime()) / 1000));
-  if (seconds < 5) return 'just now';
-  if (seconds < 60) return `${seconds}s ago`;
-  return `${Math.floor(seconds / 60)} min ago`;
+  const seconds = Math.max(
+    0,
+    Math.floor((now.getTime() - fetchedAt.getTime()) / 1000),
+  )
+  if (seconds < 5) return "just now"
+  if (seconds < 60) return `${seconds}s ago`
+  return `${Math.floor(seconds / 60)} min ago`
 }
 
 /**
@@ -70,5 +73,5 @@ export function ageLabel(fetchedAt: Date, now: Date): string {
  * fast does not render every arrival as "Arriving".
  */
 export function serverClockOffset(serverTime: Date, fetchedAt: Date): number {
-  return serverTime.getTime() - fetchedAt.getTime();
+  return serverTime.getTime() - fetchedAt.getTime()
 }

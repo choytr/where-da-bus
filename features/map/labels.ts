@@ -1,5 +1,5 @@
-import type { Region } from './region';
-import type { StopWithDistance } from '../../data/gtfs/types';
+import type { Region } from "./region"
+import type { StopWithDistance } from "../../data/gtfs/types"
 
 /**
  * Which things on the map get a name written against them, and which are a bare
@@ -57,7 +57,7 @@ import type { StopWithDistance } from '../../data/gtfs/types';
  * 2 km window on Oahu — about the point where the query radius fills the screen
  * and the tiles start touching.
  */
-const MAX_SPAN_FOR_LABELS = 0.022;
+const MAX_SPAN_FOR_LABELS = 0.022
 
 /**
  * The two things the map draws differently, named once.
@@ -66,7 +66,7 @@ const MAX_SPAN_FOR_LABELS = 0.022;
  * between them, and the route line runs visibly through the gaps. `'route'` is
  * the whole route on screen, where none of that is true.
  */
-export type MapScale = 'route' | 'street';
+export type MapScale = "route" | "street"
 
 /**
  * Which of the two the camera is showing.
@@ -88,19 +88,19 @@ export type MapScale = 'route' | 'street';
  * briefly too calm is a better first frame than being briefly fused.
  */
 export function scaleOf(region: Region | null): MapScale {
-  if (region === null) return 'route';
-  return region.longitudeDelta > MAX_SPAN_FOR_LABELS ? 'route' : 'street';
+  if (region === null) return "route"
+  return region.longitudeDelta > MAX_SPAN_FOR_LABELS ? "route" : "street"
 }
 
 /** The label's box, matching `StopMarker`'s own geometry. */
-const LABEL_WIDTH = 124;
-const LABEL_HEIGHT = 28;
+const LABEL_WIDTH = 124
+const LABEL_HEIGHT = 28
 /** The tile's box, likewise. Square, centered on the stop's coordinate. */
-const TILE_SIZE = 34;
+const TILE_SIZE = 34
 /** Distance from the coordinate to the near edge of the label, either way up. */
-const LABEL_OFFSET = 20;
+const LABEL_OFFSET = 20
 /** Breathing room, so two accepted boxes are not merely not-overlapping. */
-const MARGIN = 4;
+const MARGIN = 4
 
 /**
  * How many names the map will carry at once, however much room there is.
@@ -109,16 +109,18 @@ const MARGIN = 4;
  * individually, and collectively the thing Truman called dense. Apple's own map
  * of the same neighbourhood carries about this many.
  */
-const MAX_LABELS = 6;
+const MAX_LABELS = 6
 
-type Box = { left: number; right: number; top: number; bottom: number };
+type Box = { left: number; right: number; top: number; bottom: number }
 
 function overlaps(a: Box, b: Box): boolean {
-  return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+  return (
+    a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom
+  )
 }
 
 export type Viewport = {
-  width: number;
+  width: number
   /**
    * The **whole** map view, which is the full window: the map runs under the
    * status bar and behind the sheet on purpose. The camera's region spans this,
@@ -132,7 +134,7 @@ export type Viewport = {
    * overlap and sometimes it's really hard to get the labels to show up for the
    * stops I'm looking at."
    */
-  height: number;
+  height: number
   /**
    * How much of that height is not under the sheet. With `width`, this is the
    * rectangle a rider can actually see, and only stops inside it compete for
@@ -149,11 +151,11 @@ export type Viewport = {
    * anchor, not to the camera, which is `useAnchoredStops`' whole design. It is
    * the *labels* that are a property of what is on screen.
    */
-  visibleHeight: number;
-};
+  visibleHeight: number
+}
 
 /** Which side of its tile a label sits on. */
-export type LabelPlacement = 'below' | 'above';
+export type LabelPlacement = "below" | "above"
 
 /**
  * How many bus labels the map will carry at once.
@@ -163,17 +165,17 @@ export type LabelPlacement = 'below' | 'above';
  * street-scale window, so this bites only on a depot or a bunched pair — which
  * is exactly where twelve overlapping strings came from on 2026-08-09.
  */
-const MAX_BUS_LABELS = 4;
+const MAX_BUS_LABELS = 4
 
 /** The geometry of one layer's boxes, so the placer does not know which layer it is. */
 type Geometry = {
   /** The opaque square drawn at the coordinate — the marker's own wrapper view. */
-  tile: number;
-  labelWidth: number;
-  labelHeight: number;
+  tile: number
+  labelWidth: number
+  labelHeight: number
   /** Coordinate to the near edge of the label, either way up. */
-  offset: number;
-};
+  offset: number
+}
 
 /** Both marker components wrap themselves in a 34-point box; see their `ANCHOR`s. */
 const STOP_GEOMETRY: Geometry = {
@@ -181,7 +183,7 @@ const STOP_GEOMETRY: Geometry = {
   labelWidth: LABEL_WIDTH,
   labelHeight: LABEL_HEIGHT,
   offset: LABEL_OFFSET,
-};
+}
 
 /** Wider and shorter than a stop's: one line holding a fleet number. */
 const BUS_GEOMETRY: Geometry = {
@@ -189,7 +191,7 @@ const BUS_GEOMETRY: Geometry = {
   labelWidth: 150,
   labelHeight: 14,
   offset: LABEL_OFFSET,
-};
+}
 
 /**
  * The tapped bus's popup, which is a different shape from every other label on
@@ -207,63 +209,67 @@ const SELECTED_BUS_GEOMETRY: Geometry = {
   labelWidth: 132,
   labelHeight: 15 * 4 + 5 * 2,
   offset: LABEL_OFFSET,
-};
+}
 
 /** Anything with a place on the map. The projection needs no more than this. */
-type Positioned = { lat: number; lon: number };
+type Positioned = { lat: number; lon: number }
 
 /** Anything the map can write a name against. */
-type Placeable = Positioned & { id: string };
+type Placeable = Positioned & { id: string }
 
 /**
  * Screen geometry for one camera against one viewport, so the two layers cannot
  * project differently.
  */
 function projectionFor(region: Region, viewport: Viewport) {
-  const pointsPerDegreeX = viewport.width / region.longitudeDelta;
-  const pointsPerDegreeY = viewport.height / region.latitudeDelta;
+  const pointsPerDegreeX = viewport.width / region.longitudeDelta
+  const pointsPerDegreeY = viewport.height / region.latitudeDelta
 
   // Latitude grows upward and y grows downward, hence the flip.
   const pointFor = (at: Positioned) => ({
     x: viewport.width / 2 + (at.lon - region.longitude) * pointsPerDegreeX,
     y: viewport.height / 2 - (at.lat - region.latitude) * pointsPerDegreeY,
-  });
+  })
 
   const tileBox = (at: Positioned, geometry: Geometry): Box => {
-    const { x, y } = pointFor(at);
+    const { x, y } = pointFor(at)
     return {
       left: x - geometry.tile / 2,
       right: x + geometry.tile / 2,
       top: y - geometry.tile / 2,
       bottom: y + geometry.tile / 2,
-    };
-  };
+    }
+  }
 
-  const labelBox = (at: Positioned, geometry: Geometry, side: LabelPlacement): Box => {
-    const { x, y } = pointFor(at);
+  const labelBox = (
+    at: Positioned,
+    geometry: Geometry,
+    side: LabelPlacement,
+  ): Box => {
+    const { x, y } = pointFor(at)
     const top =
-      side === 'below'
+      side === "below"
         ? y + geometry.offset
-        : y - geometry.offset - geometry.labelHeight;
+        : y - geometry.offset - geometry.labelHeight
     return {
       left: x - geometry.labelWidth / 2 - MARGIN,
       right: x + geometry.labelWidth / 2 + MARGIN,
       top: top - MARGIN,
       bottom: top + geometry.labelHeight + MARGIN,
-    };
-  };
+    }
+  }
 
   /** Overlaps the rectangle the rider can see, on both axes. */
   const onScreen = (box: Box) =>
     box.right > 0 &&
     box.left < viewport.width &&
     box.bottom > 0 &&
-    box.top < viewport.visibleHeight;
+    box.top < viewport.visibleHeight
 
-  return { tileBox, labelBox, onScreen };
+  return { tileBox, labelBox, onScreen }
 }
 
-type Projection = ReturnType<typeof projectionFor>;
+type Projection = ReturnType<typeof projectionFor>
 
 /**
  * Place one layer's labels into a collision map shared with every other layer.
@@ -288,44 +294,44 @@ function placeInto(
   placement: Map<string, LabelPlacement>,
 ): void {
   const free = (box: Box, own: Box) =>
-    !claimed.some((other) => other !== own && overlaps(box, other));
+    !claimed.some(other => other !== own && overlaps(box, other))
 
   for (const [index, item] of items.entries()) {
-    const tile = tiles[index];
-    if (tile === undefined) continue;
+    const tile = tiles[index]
+    if (tile === undefined) continue
 
     // Per item rather than per layer, because the tapped bus's popup is four
     // lines where every other bus is one.
-    const geometry = geometryFor(item);
-    const forced = placement.get(item.id);
+    const geometry = geometryFor(item)
+    const forced = placement.get(item.id)
     // Off the edge or behind the sheet is nobody reading it. The forced entry
     // is exempt: a rider who just tapped something must see which.
-    if (forced === undefined && !projection.onScreen(tile)) continue;
-    if (forced === undefined && placement.size >= max) continue;
+    if (forced === undefined && !projection.onScreen(tile)) continue
+    if (forced === undefined && placement.size >= max) continue
 
-    const side = (['below', 'above'] as const).find((candidate) =>
+    const side = (["below", "above"] as const).find(candidate =>
       free(projection.labelBox(item, geometry, candidate), tile),
-    );
+    )
 
     // A forced entry keeps its label whatever collides, but still takes the
     // better side, and still reserves the space so later labels avoid it.
-    const chosen = side ?? forced;
-    if (chosen === undefined) continue;
+    const chosen = side ?? forced
+    if (chosen === undefined) continue
 
-    placement.set(item.id, chosen);
-    claimed.push(projection.labelBox(item, geometry, chosen));
+    placement.set(item.id, chosen)
+    claimed.push(projection.labelBox(item, geometry, chosen))
   }
 }
 
 /** A bus, reduced to what the labeller needs of it. */
-export type LabelledBus = { number: string; lat: number; lon: number };
+export type LabelledBus = { number: string; lat: number; lon: number }
 
 export type MapLabels = {
   /** Keyed by `stop_id`. */
-  readonly stops: Map<string, LabelPlacement>;
+  readonly stops: Map<string, LabelPlacement>
   /** Keyed by fleet number, which is what `BusMarker` is keyed on. */
-  readonly buses: Map<string, LabelPlacement>;
-};
+  readonly buses: Map<string, LabelPlacement>
+}
 
 /**
  * What the rider has touched, and therefore what keeps its name whatever else
@@ -337,12 +343,12 @@ export type MapLabels = {
  */
 export type MapFocus = {
   /** The stop whose card is open. */
-  readonly selectedStopId: string | null;
+  readonly selectedStopId: string | null
   /** The bus behind a tapped *arrival* — drawn larger, and always named. */
-  readonly highlightedBusNumber: string | null;
+  readonly highlightedBusNumber: string | null
   /** The bus a rider tapped, which is showing its popup. */
-  readonly selectedBusNumber: string | null;
-};
+  readonly selectedBusNumber: string | null
+}
 
 /**
  * Every name the map writes, decided in one pass over one collision map.
@@ -375,30 +381,32 @@ export function labelledMapIds(
   viewport: Viewport,
   focus: MapFocus,
 ): MapLabels {
-  const { selectedStopId, highlightedBusNumber, selectedBusNumber } = focus;
-  const stopPlacement = new Map<string, LabelPlacement>();
-  const busPlacement = new Map<string, LabelPlacement>();
-  if (selectedStopId !== null) stopPlacement.set(selectedStopId, 'below');
-  if (highlightedBusNumber !== null) busPlacement.set(highlightedBusNumber, 'below');
-  if (selectedBusNumber !== null) busPlacement.set(selectedBusNumber, 'below');
+  const { selectedStopId, highlightedBusNumber, selectedBusNumber } = focus
+  const stopPlacement = new Map<string, LabelPlacement>()
+  const busPlacement = new Map<string, LabelPlacement>()
+  if (selectedStopId !== null) stopPlacement.set(selectedStopId, "below")
+  if (highlightedBusNumber !== null)
+    busPlacement.set(highlightedBusNumber, "below")
+  if (selectedBusNumber !== null) busPlacement.set(selectedBusNumber, "below")
 
-  const labels: MapLabels = { stops: stopPlacement, buses: busPlacement };
+  const labels: MapLabels = { stops: stopPlacement, buses: busPlacement }
 
-  if (region === null || viewport.width <= 0 || viewport.height <= 0) return labels;
-  if (scaleOf(region) === 'route') return labels;
+  if (region === null || viewport.width <= 0 || viewport.height <= 0)
+    return labels
+  if (scaleOf(region) === "route") return labels
 
-  const projection = projectionFor(region, viewport);
+  const projection = projectionFor(region, viewport)
 
   // Every tile of both layers, claimed before any label is placed. They are
   // opaque, they cannot move, and every one is drawn whether or not it is
   // named — including the ones behind the sheet, which a label above them could
   // still run into.
   const busGeometry = (item: { id: string }) =>
-    item.id === selectedBusNumber ? SELECTED_BUS_GEOMETRY : BUS_GEOMETRY;
+    item.id === selectedBusNumber ? SELECTED_BUS_GEOMETRY : BUS_GEOMETRY
 
-  const busTiles = buses.map((bus) => projection.tileBox(bus, BUS_GEOMETRY));
-  const stopTiles = stops.map((stop) => projection.tileBox(stop, STOP_GEOMETRY));
-  const claimed: Box[] = [...busTiles, ...stopTiles];
+  const busTiles = buses.map(bus => projection.tileBox(bus, BUS_GEOMETRY))
+  const stopTiles = stops.map(stop => projection.tileBox(stop, STOP_GEOMETRY))
+  const claimed: Box[] = [...busTiles, ...stopTiles]
 
   // Each item paired with *the very box* already in `claimed`, so `placeInto`
   // can exclude its own tile by identity and never has to look one up. Paired
@@ -413,12 +421,12 @@ export function labelledMapIds(
     // would be squeezed onto the worse side by labels nobody asked for. Then
     // the highlighted one, then the order they arrived in, which `useVehicles`
     // has already sorted freshest first.
-    .sort((a, b) => rankOf(a.item.id) - rankOf(b.item.id));
+    .sort((a, b) => rankOf(a.item.id) - rankOf(b.item.id))
 
   function rankOf(number: string): number {
-    if (number === selectedBusNumber) return 0;
-    if (number === highlightedBusNumber) return 1;
-    return 2;
+    if (number === selectedBusNumber) return 0
+    if (number === highlightedBusNumber) return 1
+    return 2
   }
 
   placeInto(
@@ -429,7 +437,7 @@ export function labelledMapIds(
     claimed,
     MAX_BUS_LABELS,
     busPlacement,
-  );
+  )
 
   const stopOrder = stops
     .map((stop, index) => ({
@@ -439,10 +447,10 @@ export function labelledMapIds(
     }))
     // The selection first, then nearest first — the order a rider cares about.
     .sort((a, b) => {
-      if (a.item.id === selectedStopId) return -1;
-      if (b.item.id === selectedStopId) return 1;
-      return a.meters - b.meters;
-    });
+      if (a.item.id === selectedStopId) return -1
+      if (b.item.id === selectedStopId) return 1
+      return a.meters - b.meters
+    })
 
   placeInto(
     stopOrder.map(({ item }) => item),
@@ -452,9 +460,9 @@ export function labelledMapIds(
     claimed,
     MAX_LABELS,
     stopPlacement,
-  );
+  )
 
-  return labels;
+  return labels
 }
 
 /**
@@ -476,7 +484,7 @@ export function labelledStopIds(
     selectedStopId: selectedId,
     highlightedBusNumber: null,
     selectedBusNumber: null,
-  }).stops;
+  }).stops
 }
 
 /**
@@ -504,28 +512,29 @@ export function stopUnderBus(
   region: Region | null,
   viewport: Viewport,
 ): StopWithDistance | null {
-  if (region === null || viewport.width <= 0 || viewport.height <= 0) return null;
+  if (region === null || viewport.width <= 0 || viewport.height <= 0)
+    return null
 
-  const projection = projectionFor(region, viewport);
-  const busTile = projection.tileBox(bus, BUS_GEOMETRY);
+  const projection = projectionFor(region, viewport)
+  const busTile = projection.tileBox(bus, BUS_GEOMETRY)
 
-  let best: StopWithDistance | null = null;
-  let bestGap = Infinity;
+  let best: StopWithDistance | null = null
+  let bestGap = Infinity
 
   for (const stop of stops) {
-    const tile = projection.tileBox(stop, STOP_GEOMETRY);
-    if (!overlaps(busTile, tile)) continue;
+    const tile = projection.tileBox(stop, STOP_GEOMETRY)
+    if (!overlaps(busTile, tile)) continue
 
     // Center-to-center, squared: the nearest stop is the one the rider was
     // aiming at when two of them sit under one dot.
-    const dx = (tile.left + tile.right) / 2 - (busTile.left + busTile.right) / 2;
-    const dy = (tile.top + tile.bottom) / 2 - (busTile.top + busTile.bottom) / 2;
-    const gap = dx * dx + dy * dy;
+    const dx = (tile.left + tile.right) / 2 - (busTile.left + busTile.right) / 2
+    const dy = (tile.top + tile.bottom) / 2 - (busTile.top + busTile.bottom) / 2
+    const gap = dx * dx + dy * dy
     if (gap < bestGap) {
-      bestGap = gap;
-      best = stop;
+      bestGap = gap
+      best = stop
     }
   }
 
-  return best;
+  return best
 }

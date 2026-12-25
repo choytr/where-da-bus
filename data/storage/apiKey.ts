@@ -1,5 +1,5 @@
-import * as SecureStore from 'expo-secure-store';
-import type { ApiKeyStorage } from '../thebus/provider';
+import * as SecureStore from "expo-secure-store"
+import type { ApiKeyStorage } from "../thebus/provider"
 
 /**
  * The user's own TheBus AppID.
@@ -15,7 +15,7 @@ import type { ApiKeyStorage } from '../thebus/provider';
  * preferences.ts runs storage -> theme. A screen asking for arrivals must not
  * thereby pull a native keychain module into its graph.
  */
-const KEY = 'thebus.appId.v1';
+const KEY = "thebus.appId.v1"
 
 /**
  * A key is either a non-empty trimmed string or absent. There is deliberately
@@ -23,8 +23,8 @@ const KEY = 'thebus.appId.v1';
  * different things while meaning the same one.
  */
 function normalize(value: string | null): string | null {
-  const trimmed = value?.trim() ?? '';
-  return trimmed === '' ? null : trimmed;
+  const trimmed = value?.trim() ?? ""
+  return trimmed === "" ? null : trimmed
 }
 
 /**
@@ -38,9 +38,9 @@ function normalize(value: string | null): string | null {
  */
 export async function loadApiKey(): Promise<string | null> {
   try {
-    return normalize(await SecureStore.getItemAsync(KEY));
+    return normalize(await SecureStore.getItemAsync(KEY))
   } catch {
-    return null;
+    return null
   }
 }
 
@@ -58,16 +58,16 @@ export async function loadApiKey(): Promise<string | null> {
  * explanation.
  */
 export async function saveApiKey(key: string): Promise<void> {
-  const normalized = normalize(key);
+  const normalized = normalize(key)
   if (normalized === null) {
-    await clearApiKey();
-    return;
+    await clearApiKey()
+    return
   }
-  await SecureStore.setItemAsync(KEY, normalized);
+  await SecureStore.setItemAsync(KEY, normalized)
 }
 
 export async function clearApiKey(): Promise<void> {
-  await SecureStore.deleteItemAsync(KEY);
+  await SecureStore.deleteItemAsync(KEY)
 }
 
 /**
@@ -81,4 +81,4 @@ export const apiKeyStorage: ApiKeyStorage = {
   load: loadApiKey,
   save: saveApiKey,
   clear: clearApiKey,
-};
+}

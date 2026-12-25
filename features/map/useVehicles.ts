@@ -1,8 +1,13 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { AppState } from 'react-native';
-import { repeat } from '../../lib/schedule';
-import { adherenceOf } from './adherence';
-import type { ApiFailure, Fleet, TheBusClient, Vehicle } from '../../data/thebus';
+import { useCallback, useEffect, useMemo, useState } from "react"
+import { AppState } from "react-native"
+import { repeat } from "../../lib/schedule"
+import { adherenceOf } from "./adherence"
+import type {
+  ApiFailure,
+  Fleet,
+  TheBusClient,
+  Vehicle,
+} from "../../data/thebus"
 
 /**
  * The buses actually driving a route right now.
@@ -23,11 +28,11 @@ import type { ApiFailure, Fleet, TheBusClient, Vehicle } from '../../data/thebus
  * old.** The distribution is bimodal with nothing in between, so this threshold
  * could move by minutes in either direction without changing what is drawn.
  */
-export const FRESH_MS = 5 * 60_000;
+export const FRESH_MS = 5 * 60_000
 
 /** Buses report about once a minute, and the vendor polls its AVL on a similar
  *  cycle. The same interval and the same reasoning as `useArrivals`. */
-export const VEHICLE_POLL_MS = 60_000;
+export const VEHICLE_POLL_MS = 60_000
 
 /**
  * How often ages are recomputed between polls.
@@ -41,28 +46,25 @@ export const VEHICLE_POLL_MS = 60_000;
  * waiting for the next fetch — which is what makes a failed fetch need no
  * special case at all.
  */
-export const AGE_TICK_MS = 30_000;
+export const AGE_TICK_MS = 30_000
 
 /** A bus, and how old its position is *right now* rather than when it arrived. */
-export type BusOnMap = {
-  readonly vehicle: Vehicle;
-  readonly ageMs: number;
-};
+export type BusOnMap = { readonly vehicle: Vehicle; readonly ageMs: number }
 
 export type VehiclesView = {
   /** Fresh, on this route, oldest report last. Empty when no route is showing. */
-  readonly buses: readonly BusOnMap[];
-  readonly failure: ApiFailure | null;
+  readonly buses: readonly BusOnMap[]
+  readonly failure: ApiFailure | null
   /** Device clock when the fleet arrived. Null until the first success. */
-  readonly fetchedAt: Date | null;
+  readonly fetchedAt: Date | null
   /**
    * How many of `buses` are running behind, for the line in the route band.
    *
    * Counted here rather than in the sheet so the ring on the dot and the
    * number in the words cannot disagree — they read one `adherenceOf`.
    */
-  readonly lateCount: number;
-};
+  readonly lateCount: number
+}
 
 /**
  * How old a bus's report is, measured so that device clock skew cancels.
@@ -73,16 +75,21 @@ export type VehiclesView = {
  * four minutes closer to the freshness cliff. `serverClockOffset` in
  * `features/arrivals/format.ts` is the same idea stated for countdowns.
  */
-export function ageOf(vehicle: Vehicle, fleet: Fleet, fetchedAt: Date, now: Date): number {
-  const sinceFetch = now.getTime() - fetchedAt.getTime();
-  const atFetch = fleet.serverTime.getTime() - vehicle.lastMessage.getTime();
-  return Math.max(0, sinceFetch + atFetch);
+export function ageOf(
+  vehicle: Vehicle,
+  fleet: Fleet,
+  fetchedAt: Date,
+  now: Date,
+): number {
+  const sinceFetch = now.getTime() - fetchedAt.getTime()
+  const atFetch = fleet.serverTime.getTime() - vehicle.lastMessage.getTime()
+  return Math.max(0, sinceFetch + atFetch)
 }
 
 /** Route numbers are strings — `1L`, `A LINE`, `C` — and the two sides disagree on case. */
 export function sameRoute(a: string | null, b: string | null): boolean {
-  if (a === null || b === null) return false;
-  return a.trim().toLowerCase() === b.trim().toLowerCase();
+  if (a === null || b === null) return false
+  return a.trim().toLowerCase() === b.trim().toLowerCase()
 }
 
 /**
@@ -104,10 +111,10 @@ export function sameRoute(a: string | null, b: string | null): boolean {
  */
 export type DirectionFilter = {
   /** Headsigns of the direction currently drawn. Several — route 2 has five. */
-  readonly showing: readonly string[];
+  readonly showing: readonly string[]
   /** Every headsign this route runs under, both directions together. */
-  readonly known: readonly string[];
-};
+  readonly known: readonly string[]
+}
 
 /**
  * Whether a bus signed `headsign` belongs on the map right now.
@@ -127,18 +134,18 @@ export function drawsInDirection(
   filter: DirectionFilter | null,
   headsign: string | null,
 ): boolean {
-  if (filter === null) return true;
+  if (filter === null) return true
   // A direction the feed signed no way at all cannot exclude anything, and
   // `RouteDirection.headsigns` documents empty as *cannot tell*. Without this
   // the rule below would hide every bus the feed *does* recognise — an empty
   // map, which is the one outcome this filter must never produce. Unreachable
   // on the current asset, where all 236 drawable directions are signed.
-  if (filter.showing.length === 0) return true;
+  if (filter.showing.length === 0) return true
   // A bus that told us nothing cannot be attributed, and hiding it would be a
   // claim rather than a filter.
-  if (headsign === null) return true;
-  if (filter.showing.some((sign) => sign === headsign)) return true;
-  return !filter.known.some((sign) => sign === headsign);
+  if (headsign === null) return true
+  if (filter.showing.some(sign => sign === headsign)) return true
+  return !filter.known.some(sign => sign === headsign)
 }
 
 /**
@@ -157,12 +164,12 @@ export function useVehicles(
   route: string | null,
   direction: DirectionFilter | null = null,
 ): VehiclesView {
-  const [fleet, setFleet] = useState<Fleet | null>(null);
-  const [failure, setFailure] = useState<ApiFailure | null>(null);
-  const [fetchedAt, setFetchedAt] = useState<Date | null>(null);
-  const [now, setNow] = useState(() => new Date());
+  const [fleet, setFleet] = useState<Fleet | null>(null)
+  const [failure, setFailure] = useState<ApiFailure | null>(null)
+  const [fetchedAt, setFetchedAt] = useState<Date | null>(null)
+  const [now, setNow] = useState(() => new Date())
 
-  const active = route !== null;
+  const active = route !== null
 
   /**
    * Keyed on *whether* a route is showing, not on which one.
@@ -173,32 +180,32 @@ export function useVehicles(
    */
   const load = useCallback(
     async (signal: AbortSignal) => {
-      const result = await client.vehicles({ signal });
-      if (signal.aborted) return;
+      const result = await client.vehicles({ signal })
+      if (signal.aborted) return
 
       if (result.ok) {
-        setFleet(result.fleet);
-        setFetchedAt(new Date());
-        setFailure(null);
+        setFleet(result.fleet)
+        setFetchedAt(new Date())
+        setFailure(null)
       } else {
         // Note what is *not* here: `setFleet(null)`. The buses stay, and their
         // labels go on counting up until they age off on their own. That is the
         // whole reason a failed fetch needs no special case — an earlier design
         // had a separate two-minute outage timer and it was dropped.
-        setFailure(result.failure);
+        setFailure(result.failure)
       }
     },
     [client],
-  );
+  )
 
   useEffect(() => {
     if (!active) {
       // Leaving route mode drops the fleet, so re-entering does not paint
       // minutes-old buses for the moment before the first fetch returns.
-      setFleet(null);
-      setFailure(null);
-      setFetchedAt(null);
-      return;
+      setFleet(null)
+      setFailure(null)
+      setFetchedAt(null)
+      return
     }
 
     /**
@@ -215,73 +222,78 @@ export function useVehicles(
      * screenshot of twelve labels every one of which said "here now" is
      * consistent with it.
      */
-    setNow(new Date());
+    setNow(new Date())
 
-    let inFlight = new AbortController();
-    let stopPolling: (() => void) | null = null;
+    let inFlight = new AbortController()
+    let stopPolling: (() => void) | null = null
 
     const tick = () => {
       // At most one request outstanding, so a slow response and a fresh poll
       // cannot settle out of order and put buses back where they were.
-      inFlight.abort();
-      inFlight = new AbortController();
-      return load(inFlight.signal);
-    };
+      inFlight.abort()
+      inFlight = new AbortController()
+      return load(inFlight.signal)
+    }
 
     const startPolling = () => {
-      if (stopPolling === null) stopPolling = repeat(tick, VEHICLE_POLL_MS);
-    };
+      if (stopPolling === null) stopPolling = repeat(tick, VEHICLE_POLL_MS)
+    }
     const pausePolling = () => {
-      stopPolling?.();
-      stopPolling = null;
-    };
+      stopPolling?.()
+      stopPolling = null
+    }
 
-    void tick();
-    startPolling();
+    void tick()
+    startPolling()
 
     // Backgrounding stops the timer rather than running it against a screen
     // nobody is looking at; coming back fetches at once, because whatever is on
     // screen is at least as old as the time spent away.
-    const subscription = AppState.addEventListener('change', (status) => {
-      if (status === 'active') {
-        void tick();
-        startPolling();
+    const subscription = AppState.addEventListener("change", status => {
+      if (status === "active") {
+        void tick()
+        startPolling()
       } else {
-        pausePolling();
-        inFlight.abort();
+        pausePolling()
+        inFlight.abort()
       }
-    });
+    })
 
     return () => {
-      pausePolling();
-      inFlight.abort();
-      subscription.remove();
-    };
-  }, [active, load]);
+      pausePolling()
+      inFlight.abort()
+      subscription.remove()
+    }
+  }, [active, load])
 
   /** The clock the ages are read against, moved on a coarse tick. See `AGE_TICK_MS`. */
   useEffect(() => {
-    if (!active) return;
-    return repeat(() => setNow(new Date()), AGE_TICK_MS);
-  }, [active]);
+    if (!active) return
+    return repeat(() => setNow(new Date()), AGE_TICK_MS)
+  }, [active])
 
   const buses = useMemo(() => {
-    if (fleet === null || fetchedAt === null || route === null) return [];
+    if (fleet === null || fetchedAt === null || route === null) return []
 
-    return fleet.vehicles
-      .filter((vehicle) => sameRoute(vehicle.route, route))
-      // The other direction's buses, hidden rather than dimmed: hiding is what
-      // makes the route band's "· 7 buses" a count of what is on screen, and
-      // the flip control is right there.
-      .filter((vehicle) => drawsInDirection(direction, vehicle.headsign))
-      .map((vehicle) => ({ vehicle, ageMs: ageOf(vehicle, fleet, fetchedAt, now) }))
-      // One rule, applied in both directions: a bus is drawn while its last
-      // report is fresh and leaves the map when it stops being fresh.
-      .filter((bus) => bus.ageMs <= FRESH_MS)
-      // Freshest first, so the bus a rider is most likely to care about draws
-      // over the top of a stale-ish one sitting on the same block.
-      .sort((a, b) => a.ageMs - b.ageMs);
-  }, [fleet, fetchedAt, route, direction, now]);
+    return (
+      fleet.vehicles
+        .filter(vehicle => sameRoute(vehicle.route, route))
+        // The other direction's buses, hidden rather than dimmed: hiding is what
+        // makes the route band's "· 7 buses" a count of what is on screen, and
+        // the flip control is right there.
+        .filter(vehicle => drawsInDirection(direction, vehicle.headsign))
+        .map(vehicle => ({
+          vehicle,
+          ageMs: ageOf(vehicle, fleet, fetchedAt, now),
+        }))
+        // One rule, applied in both directions: a bus is drawn while its last
+        // report is fresh and leaves the map when it stops being fresh.
+        .filter(bus => bus.ageMs <= FRESH_MS)
+        // Freshest first, so the bus a rider is most likely to care about draws
+        // over the top of a stale-ish one sitting on the same block.
+        .sort((a, b) => a.ageMs - b.ageMs)
+    )
+  }, [fleet, fetchedAt, route, direction, now])
 
   /**
    * One entry per fleet number, keeping the freshest.
@@ -309,18 +321,20 @@ export function useVehicles(
    * is the one that is out of date.
    */
   const drawable = useMemo(() => {
-    const seen = new Set<string>();
-    return buses.filter((bus) => {
-      if (seen.has(bus.vehicle.number)) return false;
-      seen.add(bus.vehicle.number);
-      return true;
-    });
-  }, [buses]);
+    const seen = new Set<string>()
+    return buses.filter(bus => {
+      if (seen.has(bus.vehicle.number)) return false
+      seen.add(bus.vehicle.number)
+      return true
+    })
+  }, [buses])
 
   const lateCount = useMemo(
-    () => drawable.filter((bus) => adherenceOf(bus.vehicle.adherence) === 'late').length,
+    () =>
+      drawable.filter(bus => adherenceOf(bus.vehicle.adherence) === "late")
+        .length,
     [drawable],
-  );
+  )
 
-  return { buses: drawable, failure, fetchedAt, lateCount };
+  return { buses: drawable, failure, fetchedAt, lateCount }
 }

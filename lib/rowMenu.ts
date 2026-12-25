@@ -1,4 +1,4 @@
-import { ActionSheetIOS } from 'react-native';
+import { ActionSheetIOS } from "react-native"
 
 /**
  * The menu a long press opens on a row.
@@ -26,13 +26,13 @@ import { ActionSheetIOS } from 'react-native';
  * thing here that can be silently wrong.
  */
 
-const CANCEL = 'Cancel';
+const CANCEL = "Cancel"
 
 export type RowAction = {
   /** Sentence case, and a verb — these read as things to do, not as headings. */
-  readonly label: string;
-  readonly run: () => void;
-};
+  readonly label: string
+  readonly run: () => void
+}
 
 /**
  * Presents `actions` and resolves once the sheet has closed, whether something
@@ -47,21 +47,21 @@ export type RowAction = {
  * deciding what a choice means.
  */
 export function showRowMenu(actions: readonly RowAction[]): Promise<void> {
-  if (actions.length === 0) return Promise.resolve();
+  if (actions.length === 0) return Promise.resolve()
 
-  return new Promise((resolve) => {
+  return new Promise(resolve => {
     ActionSheetIOS.showActionSheetWithOptions(
       {
-        options: [...actions.map((action) => action.label), CANCEL],
+        options: [...actions.map(action => action.label), CANCEL],
         cancelButtonIndex: actions.length,
       },
-      (index) => {
+      index => {
         // Cancel, or a dismissal, indexes past the end and finds nothing —
         // which is why this is a lookup rather than a comparison against
         // `cancelButtonIndex`.
-        actions[index]?.run();
-        resolve();
+        actions[index]?.run()
+        resolve()
       },
-    );
-  });
+    )
+  })
 }

@@ -1,4 +1,4 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import AsyncStorage from "@react-native-async-storage/async-storage"
 
 /**
  * Favorites store stop IDs only, not stop details. Stop details come from the
@@ -8,10 +8,10 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
  * lifecycles. Resolving a favorite ID to a stop name/location is the GTFS
  * query layer's job (see data/gtfs/sql.ts's stopsByIdsSql), not this file's.
  */
-const KEY = 'favorites.v1';
+const KEY = "favorites.v1"
 
 function isStringArray(value: unknown): value is string[] {
-  return Array.isArray(value) && value.every((item) => typeof item === 'string');
+  return Array.isArray(value) && value.every(item => typeof item === "string")
 }
 
 /**
@@ -30,7 +30,8 @@ function isStringArray(value: unknown): value is string[] {
  * favorites list. There is nothing there to show, and nothing the app can do
  * about it beyond letting the user star something again.
  */
-export type FavoritesRead = { available: true; ids: string[] } | { available: false };
+export type FavoritesRead =
+  { available: true; ids: string[] } | { available: false }
 
 /**
  * Favorite stop IDs with the outcome of the read attached, for callers that
@@ -39,23 +40,23 @@ export type FavoritesRead = { available: true; ids: string[] } | { available: fa
  * `loadFavorites` below is the lenient form, for callers that do not.
  */
 export async function readFavorites(): Promise<FavoritesRead> {
-  let raw: string | null;
+  let raw: string | null
   try {
-    raw = await AsyncStorage.getItem(KEY);
+    raw = await AsyncStorage.getItem(KEY)
   } catch {
     // The native module refusing to answer — a locked keystore, a full disk, a
     // storage layer that has not finished coming up. Not corruption, and not a
     // reason to believe the user has no favorites.
-    return { available: false };
+    return { available: false }
   }
 
-  if (raw === null) return { available: true, ids: [] };
+  if (raw === null) return { available: true, ids: [] }
 
   try {
-    const parsed: unknown = JSON.parse(raw);
-    return { available: true, ids: isStringArray(parsed) ? parsed : [] };
+    const parsed: unknown = JSON.parse(raw)
+    return { available: true, ids: isStringArray(parsed) ? parsed : [] }
   } catch {
-    return { available: true, ids: [] };
+    return { available: true, ids: [] }
   }
 }
 
@@ -72,16 +73,16 @@ export async function readFavorites(): Promise<FavoritesRead> {
  * a choice rather than the only option.
  */
 export async function loadFavorites(): Promise<string[]> {
-  const read = await readFavorites();
-  return read.available ? read.ids : [];
+  const read = await readFavorites()
+  return read.available ? read.ids : []
 }
 
 async function save(ids: string[]): Promise<string[]> {
   // Deliberately unguarded. A write that cannot be made must reach the caller:
   // catching here and returning `ids` would light the star on screen over
   // nothing, and the user would find out at the next launch.
-  await AsyncStorage.setItem(KEY, JSON.stringify(ids));
-  return ids;
+  await AsyncStorage.setItem(KEY, JSON.stringify(ids))
+  return ids
 }
 
 /**
@@ -98,32 +99,32 @@ async function save(ids: string[]): Promise<string[]> {
  * reject every later call for the life of the process, turning one full disk
  * into favorites that never work again.
  */
-let pending: Promise<void> = Promise.resolve();
+let pending: Promise<void> = Promise.resolve()
 
 function serialised<T>(work: () => Promise<T>): Promise<T> {
-  const result = pending.then(work);
+  const result = pending.then(work)
   pending = result.then(
     () => {},
     () => {},
-  );
-  return result;
+  )
+  return result
 }
 
 /** Adding an already-favorited stop is a no-op that still returns the current list. */
 export function addFavorite(stopId: string): Promise<string[]> {
   return serialised(async () => {
-    const current = await loadFavorites();
-    if (current.includes(stopId)) return current;
-    return save([...current, stopId]);
-  });
+    const current = await loadFavorites()
+    if (current.includes(stopId)) return current
+    return save([...current, stopId])
+  })
 }
 
 /** Removing an absent stop is a no-op that still returns the current list. */
 export function removeFavorite(stopId: string): Promise<string[]> {
   return serialised(async () => {
-    const current = await loadFavorites();
-    return save(current.filter((id) => id !== stopId));
-  });
+    const current = await loadFavorites()
+    return save(current.filter(id => id !== stopId))
+  })
 }
 
 /**
@@ -132,5 +133,5 @@ export function removeFavorite(stopId: string): Promise<string[]> {
  * star per row) don't need to await AsyncStorage on every render.
  */
 export function isFavorite(favorites: string[], stopId: string): boolean {
-  return favorites.includes(stopId);
+  return favorites.includes(stopId)
 }

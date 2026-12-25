@@ -1,11 +1,11 @@
-import { memo, useCallback, useEffect, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
-import { Marker, type MarkerPressEvent } from 'react-native-maps';
-import { schedule } from '../../lib/schedule';
-import { useTheme } from '../../lib/theme';
-import type { StopWithDistance } from '../../data/gtfs/types';
-import { Z } from './layers';
-import type { LabelPlacement, MapScale } from './labels';
+import { memo, useCallback, useEffect, useState } from "react"
+import { StyleSheet, Text, View } from "react-native"
+import { Marker, type MarkerPressEvent } from "react-native-maps"
+import { schedule } from "../../lib/schedule"
+import { useTheme } from "../../lib/theme"
+import type { StopWithDistance } from "../../data/gtfs/types"
+import { Z } from "./layers"
+import type { LabelPlacement, MapScale } from "./labels"
 
 /**
  * One stop on the map: a tile, and the stop's name written under it.
@@ -34,10 +34,10 @@ import type { LabelPlacement, MapScale } from './labels';
  */
 
 /** Reads at a glance without becoming the map. Selected grows rather than recolours. */
-const SLOT = 34;
-const TILE = 24;
-const TILE_SELECTED = 32;
-const GAP = 3;
+const SLOT = 34
+const TILE = 24
+const TILE_SELECTED = 32
+const GAP = 3
 
 /**
  * What a stop shrinks to once the whole route is on screen.
@@ -52,16 +52,16 @@ const GAP = 3;
  * The selected stop keeps a bigger one, because `labels.ts` still writes its
  * name at any zoom and a name needs something to belong to.
  */
-const DOT = 8;
-const DOT_SELECTED = 14;
+const DOT = 8
+const DOT_SELECTED = 14
 /**
  * Two lines' worth, fixed. It no longer decides the anchor — the label is out
  * of the layout entirely — but `labels.ts` measures collisions against this
  * number, so the box the culler reasons about and the box drawn here have to be
  * the same box.
  */
-const LABEL_HEIGHT = 28;
-const WIDTH = 124;
+const LABEL_HEIGHT = 28
+const WIDTH = 124
 
 /**
  * The view is the size of the tile and nothing else, so the coordinate sits at
@@ -79,7 +79,7 @@ const WIDTH = 124;
  * changes, to keep its bottom edge over the same spot — a second, independent
  * reason this box must not grow and shrink as labels come and go.
  */
-const ANCHOR = { x: 0.5, y: 0.5 };
+const ANCHOR = { x: 0.5, y: 0.5 }
 
 /**
  * How long the marker keeps re-snapshotting itself after its appearance
@@ -91,11 +91,11 @@ const ANCHOR = { x: 0.5, y: 0.5 };
  * custom markers unusable. Held true just long enough for a changed tile to be
  * captured, then dropped.
  */
-const TRACK_MS = 450;
+const TRACK_MS = 450
 
 export type StopMarkerProps = {
-  stop: StopWithDistance;
-  selected: boolean;
+  stop: StopWithDistance
+  selected: boolean
   /**
    * Which side of the tile this stop's name is drawn on, or null for a tile
    * with no name. Decided for the whole set at once by `labelledStopIds` —
@@ -106,7 +106,7 @@ export type StopMarkerProps = {
    * only changes its opacity and its offset. The reason is in the render below
    * and it is not cosmetic.
    */
-  placement: LabelPlacement | null;
+  placement: LabelPlacement | null
   /**
    * How much of the island is on screen. At `'route'` the tile collapses to a
    * dot and the glyph goes; at `'street'` this draws exactly what it always
@@ -114,14 +114,14 @@ export type StopMarkerProps = {
    * camera — crossing the threshold re-snapshots every marker, which is
    * affordable once per crossing and not once per frame.
    */
-  scale: MapScale;
+  scale: MapScale
   /**
    * Takes the stop rather than closing over it, so this component can be
    * memoised: a fresh arrow per stop per render would defeat `memo` entirely,
    * and re-rendering markers is the cost this component is shaped to avoid.
    */
-  onPress: (stop: StopWithDistance, event: MarkerPressEvent) => void;
-};
+  onPress: (stop: StopWithDistance, event: MarkerPressEvent) => void
+}
 
 export const StopMarker = memo(function StopMarker({
   stop,
@@ -130,34 +130,34 @@ export const StopMarker = memo(function StopMarker({
   scale,
   onPress,
 }: StopMarkerProps) {
-  const { palette } = useTheme();
-  const [tracking, setTracking] = useState(true);
+  const { palette } = useTheme()
+  const [tracking, setTracking] = useState(true)
 
   // The three things that change how this draws. Mount included: the first
   // bitmap has to be captured too. `scale` belongs here for the same reason the
   // other two do — a changed tile that is never re-snapshotted is a tile that
   // does not change on screen.
   useEffect(() => {
-    setTracking(true);
-    return schedule(() => setTracking(false), TRACK_MS);
-  }, [selected, placement, scale]);
+    setTracking(true)
+    return schedule(() => setTracking(false), TRACK_MS)
+  }, [selected, placement, scale])
 
   const handlePress = useCallback(
     (event: MarkerPressEvent) => onPress(stop, event),
     [onPress, stop],
-  );
+  )
 
-  const street = scale === 'street';
+  const street = scale === "street"
   const size = street
     ? selected
       ? TILE_SELECTED
       : TILE
     : selected
       ? DOT_SELECTED
-      : DOT;
+      : DOT
   // Rounded square at street scale, circle at route scale: a dot that small
   // reads as a smudge with square corners.
-  const radius = street ? size / 4 : size / 2;
+  const radius = street ? size / 4 : size / 2
 
   return (
     <Marker
@@ -218,19 +218,19 @@ export const StopMarker = memo(function StopMarker({
       */}
       <View style={styles.wrap} pointerEvents="none">
         <View
-            style={[
-              styles.tile,
-              {
-                width: size,
-                height: size,
-                borderRadius: radius,
-                backgroundColor: palette.pin,
-                borderColor: palette.background,
-                borderWidth: street ? 1.5 : 1,
-              },
-            ]}
-          >
-            {/*
+          style={[
+            styles.tile,
+            {
+              width: size,
+              height: size,
+              borderRadius: radius,
+              backgroundColor: palette.pin,
+              borderColor: palette.background,
+              borderWidth: street ? 1.5 : 1,
+            },
+          ]}
+        >
+          {/*
               **Always mounted, hidden with opacity**, exactly like the label
               below and for exactly the same reason: mounting and unmounting a
               child inside a `react-native-maps` marker is a mount instruction
@@ -238,12 +238,12 @@ export const StopMarker = memo(function StopMarker({
               conditionally at the scale threshold would put that instruction on
               every marker at once, every time a rider crossed it.
             */}
-            <Bus
-              scale={street ? size / TILE : 0}
-              opacity={street ? 1 : 0}
-              tint={palette.pinGlyph}
-              cut={palette.pin}
-            />
+          <Bus
+            scale={street ? size / TILE : 0}
+            opacity={street ? 1 : 0}
+            tint={palette.pinGlyph}
+            cut={palette.pin}
+          />
         </View>
 
         {/*
@@ -266,7 +266,7 @@ export const StopMarker = memo(function StopMarker({
           numberOfLines={2}
           style={[
             styles.label,
-            placement === 'above' ? styles.labelAbove : styles.labelBelow,
+            placement === "above" ? styles.labelAbove : styles.labelBelow,
             selected && styles.labelSelected,
             {
               opacity: placement === null ? 0 : 1,
@@ -283,8 +283,8 @@ export const StopMarker = memo(function StopMarker({
         </Text>
       </View>
     </Marker>
-  );
-});
+  )
+})
 
 /**
  * A bus, at 14×11 before scaling, built out of views.
@@ -301,11 +301,11 @@ function Bus({
   tint,
   cut,
 }: {
-  scale: number;
+  scale: number
   /** Zero at route scale. Never unmounted — see the call site. */
-  opacity: number;
-  tint: string;
-  cut: string;
+  opacity: number
+  tint: string
+  cut: string
 }) {
   return (
     <View style={[styles.bus, { opacity, transform: [{ scale }] }]}>
@@ -318,28 +318,30 @@ function Bus({
         <View style={[styles.busWheel, { backgroundColor: tint }]} />
       </View>
     </View>
-  );
+  )
 }
 
 const styles = StyleSheet.create({
   // Tile-sized: the label below is absolute and adds nothing to it.
-  wrap: { width: SLOT, height: SLOT, alignItems: 'center', justifyContent: 'center' },
+  wrap: {
+    width: SLOT,
+    height: SLOT,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   // `borderWidth` is set at the call site: 1.5 reads as a ring around a 24pt
   // tile and as most of an 8pt dot.
-  tile: {
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  tile: { alignItems: "center", justifyContent: "center" },
   label: {
-    position: 'absolute',
+    position: "absolute",
     // Centered on the tile by hanging equally off both sides.
     left: (SLOT - WIDTH) / 2,
     width: WIDTH,
     height: LABEL_HEIGHT,
     fontSize: 11,
     lineHeight: 14,
-    fontWeight: '600',
-    textAlign: 'center',
+    fontWeight: "600",
+    textAlign: "center",
     textShadowOffset: { width: 0, height: 0 },
     textShadowRadius: 4,
   },
@@ -347,11 +349,26 @@ const styles = StyleSheet.create({
   // Same gap, measured off the other edge. `labels.ts` places a name here when
   // there is no room beneath, which is what both reference maps do in a crowd.
   labelAbove: { top: -(LABEL_HEIGHT + GAP) },
-  labelSelected: { fontWeight: '800' },
+  labelSelected: { fontWeight: "800" },
 
-  bus: { width: 14, height: 11, alignItems: 'center', justifyContent: 'space-between' },
-  busBody: { width: 14, height: 8, borderRadius: 2.5, alignItems: 'center', paddingTop: 1.5 },
+  bus: {
+    width: 14,
+    height: 11,
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  busBody: {
+    width: 14,
+    height: 8,
+    borderRadius: 2.5,
+    alignItems: "center",
+    paddingTop: 1.5,
+  },
   busWindow: { width: 9, height: 3, borderRadius: 1 },
-  busWheels: { width: 11, flexDirection: 'row', justifyContent: 'space-between' },
+  busWheels: {
+    width: 11,
+    flexDirection: "row",
+    justifyContent: "space-between",
+  },
   busWheel: { width: 3, height: 3, borderRadius: 1.5 },
-});
+})

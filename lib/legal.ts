@@ -28,7 +28,7 @@
  * UI copy entirely. Introducing any of them makes that legend mandatory.
  */
 export const ATTRIBUTION =
-  'Route and arrival data provided by permission of Oahu Transit Services, Inc';
+  "Route and arrival data provided by permission of Oahu Transit Services, Inc"
 
 export const DISCLAIMER =
-  'This is an unofficial app. Not affiliated with or endorsed by Oahu Transit Services, Inc.';
+  "This is an unofficial app. Not affiliated with or endorsed by Oahu Transit Services, Inc."

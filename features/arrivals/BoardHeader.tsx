@@ -1,8 +1,8 @@
-import { StyleSheet, Text, View } from 'react-native';
-import { useTheme } from '../../lib/theme';
-import type { ArrivalsFailure } from '../../data/thebus';
-import { NOTICES, describe } from './board';
-import { ageLabel } from './format';
+import { StyleSheet, Text, View } from "react-native"
+import { useTheme } from "../../lib/theme"
+import type { ArrivalsFailure } from "../../data/thebus"
+import { NOTICES, describe } from "./board"
+import { ageLabel } from "./format"
 
 /**
  * What sits above one stop's arrivals: which stop this is, how old the times
@@ -17,19 +17,25 @@ import { ageLabel } from './format';
  */
 export type BoardHeaderProps = {
   /** Already resolved by the host. Empty and unknown-stop wording differ per host. */
-  stopName: string;
-  stopCode: string;
-  fetchedAt: Date | null;
-  failure: ArrivalsFailure | null;
+  stopName: string
+  stopCode: string
+  fetchedAt: Date | null
+  failure: ArrivalsFailure | null
   /**
    * The **device** clock — `useArrivalBoard`'s `tick`, not its `now`. The age
    * is the distance from `fetchedAt`, which is a device timestamp.
    */
-  now: Date;
-};
+  now: Date
+}
 
-export function BoardHeader({ stopName, stopCode, fetchedAt, failure, now }: BoardHeaderProps) {
-  const { palette } = useTheme();
+export function BoardHeader({
+  stopName,
+  stopCode,
+  fetchedAt,
+  failure,
+  now,
+}: BoardHeaderProps) {
+  const { palette } = useTheme()
 
   return (
     <View style={styles.header}>
@@ -38,7 +44,9 @@ export function BoardHeader({ stopName, stopCode, fetchedAt, failure, now }: Boa
           reading of the terms that allows it and the prominence it costs.
           Both hosts render it; neither renders it here. */}
       <Text style={[styles.stopName, { color: palette.text }]}>{stopName}</Text>
-      <Text style={[styles.stopCode, { color: palette.muted }]}>Stop {stopCode}</Text>
+      <Text style={[styles.stopCode, { color: palette.muted }]}>
+        Stop {stopCode}
+      </Text>
 
       {fetchedAt === null ? null : (
         <Text style={[styles.age, { color: palette.muted }]}>
@@ -60,14 +68,14 @@ export function BoardHeader({ stopName, stopCode, fetchedAt, failure, now }: Boa
         </View>
       )}
     </View>
-  );
+  )
 }
 
 const styles = StyleSheet.create({
   header: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 8 },
-  stopName: { fontSize: 20, fontWeight: '700' },
-  stopCode: { fontSize: 13, marginTop: 2, fontVariant: ['tabular-nums'] },
-  age: { fontSize: 12, marginTop: 6, fontVariant: ['tabular-nums'] },
+  stopName: { fontSize: 20, fontWeight: "700" },
+  stopCode: { fontSize: 13, marginTop: 2, fontVariant: ["tabular-nums"] },
+  age: { fontSize: 12, marginTop: 6, fontVariant: ["tabular-nums"] },
   banner: { marginTop: 10, padding: 10, borderRadius: 8 },
   bannerText: { fontSize: 13, lineHeight: 18 },
-});
+})

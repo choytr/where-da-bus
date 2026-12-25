@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
-import { FRESH_MS, ageOf } from '../map/useVehicles';
-import type { Arrival, Fleet, TheBusClient } from '../../data/thebus';
+import { useEffect, useRef, useState } from "react"
+import { FRESH_MS, ageOf } from "../map/useVehicles"
+import type { Arrival, Fleet, TheBusClient } from "../../data/thebus"
 
 /**
  * Which arrivals actually have a bus the **map** can draw.
@@ -34,7 +34,7 @@ import type { Arrival, Fleet, TheBusClient } from '../../data/thebus';
  * as someone reads a timetable is a real cost on a phone. Two minutes keeps the
  * set about as current as the thing it is gating without paying per poll.
  */
-export const FLEET_TTL_MS = 120_000;
+export const FLEET_TTL_MS = 120_000
 
 /**
  * Trip id → the route that trip's bus is reporting, for every vehicle that
@@ -47,7 +47,7 @@ export const FLEET_TTL_MS = 120_000;
  */
 export type ReportingFleet = {
   /** Trip id → the route that trip's bus reports. */
-  readonly trips: ReadonlyMap<string, string | null>;
+  readonly trips: ReadonlyMap<string, string | null>
   /**
    * Fleet number → the route that bus reports.
    *
@@ -59,39 +59,42 @@ export type ReportingFleet = {
    * is the identity a rider reads off the front of the bus and the only one
    * stable across a block's trips.
    */
-  readonly vehicles: ReadonlyMap<string, string | null>;
-} | null;
+  readonly vehicles: ReadonlyMap<string, string | null>
+} | null
 
 /**
  * The fleet, reduced to what a row needs, refreshed no more often than
  * `FLEET_TTL_MS` and re-asked when `key` changes — the stop, in practice.
  */
-export function useReportingFleet(client: TheBusClient, key: string): ReportingFleet {
-  const [trips, setTrips] = useState<ReportingFleet>(null);
-  const askedAt = useRef(0);
+export function useReportingFleet(
+  client: TheBusClient,
+  key: string,
+): ReportingFleet {
+  const [trips, setTrips] = useState<ReportingFleet>(null)
+  const askedAt = useRef(0)
 
   useEffect(() => {
-    const now = Date.now();
-    if (now - askedAt.current < FLEET_TTL_MS) return;
-    askedAt.current = now;
+    const now = Date.now()
+    if (now - askedAt.current < FLEET_TTL_MS) return
+    askedAt.current = now
 
-    const inFlight = new AbortController();
+    const inFlight = new AbortController()
     void client
       .vehicles({ signal: inFlight.signal })
-      .then((result) => {
-        if (inFlight.signal.aborted) return;
-        setTrips(result.ok ? reportingFleetOf(result.fleet) : null);
+      .then(result => {
+        if (inFlight.signal.aborted) return
+        setTrips(result.ok ? reportingFleetOf(result.fleet) : null)
       })
       .catch(() => {
-        if (!inFlight.signal.aborted) setTrips(null);
-      });
+        if (!inFlight.signal.aborted) setTrips(null)
+      })
 
-    return () => inFlight.abort();
+    return () => inFlight.abort()
     // `key` re-asks for a different stop; the ref is what stops a remount from
     // spending another request straight away.
-  }, [client, key]);
+  }, [client, key])
 
-  return trips;
+  return trips
 }
 
 /**
@@ -100,25 +103,25 @@ export function useReportingFleet(client: TheBusClient, key: string): ReportingF
  * fact rather than two agreeing by luck.
  */
 export function reportingFleetOf(fleet: Fleet): NonNullable<ReportingFleet> {
-  const fetchedAt = new Date();
-  const trips = new Map<string, string | null>();
-  const vehicles = new Map<string, string | null>();
+  const fetchedAt = new Date()
+  const trips = new Map<string, string | null>()
+  const vehicles = new Map<string, string | null>()
 
   for (const vehicle of fleet.vehicles) {
-    if (ageOf(vehicle, fleet, fetchedAt, fetchedAt) > FRESH_MS) continue;
+    if (ageOf(vehicle, fleet, fetchedAt, fetchedAt) > FRESH_MS) continue
     // A bus reporting no trip still counts as a bus that is out there; it is
     // only the trip index it cannot join.
-    if (vehicle.tripId !== null) trips.set(vehicle.tripId, vehicle.route);
-    vehicles.set(vehicle.number, vehicle.route);
+    if (vehicle.tripId !== null) trips.set(vehicle.tripId, vehicle.route)
+    vehicles.set(vehicle.number, vehicle.route)
   }
 
-  return { trips, vehicles };
+  return { trips, vehicles }
 }
 
 /** Route numbers are strings, and the two feeds disagree on case. */
 function sameRoute(a: string | null, b: string | null): boolean {
-  if (a === null || b === null) return false;
-  return a.trim().toLowerCase() === b.trim().toLowerCase();
+  if (a === null || b === null) return false
+  return a.trim().toLowerCase() === b.trim().toLowerCase()
 }
 
 /**
@@ -128,21 +131,30 @@ function sameRoute(a: string | null, b: string | null): boolean {
  * itself, which is the behaviour that shipped and the only honest answer when
  * the fleet is unknown.
  */
-export function hasDrawableBus(arrival: Arrival, fleet: ReportingFleet): boolean {
-  if (arrival.estimate !== 'live' || arrival.vehicle === null) return false;
-  if (fleet === null) return true;
+export function hasDrawableBus(
+  arrival: Arrival,
+  fleet: ReportingFleet,
+): boolean {
+  if (arrival.estimate !== "live" || arrival.vehicle === null) return false
+  if (fleet === null) return true
 
   // Present *and* attributed to this route, in both indexes: a bus reporting
   // `route: null` is a deadhead, and `useVehicles` will not draw it whatever
   // the board says.
   const onThisRoute = (route: string | null | undefined, present: boolean) =>
-    present && sameRoute(route ?? null, arrival.route);
+    present && sameRoute(route ?? null, arrival.route)
 
   // The trip first, because it names the exact run. Then the fleet number,
   // which is what catches a bus still finishing an earlier trip of the same
   // block — see `ReportingFleet.vehicles`.
   return (
-    onThisRoute(fleet.trips.get(arrival.tripId), fleet.trips.has(arrival.tripId)) ||
-    onThisRoute(fleet.vehicles.get(arrival.vehicle), fleet.vehicles.has(arrival.vehicle))
-  );
+    onThisRoute(
+      fleet.trips.get(arrival.tripId),
+      fleet.trips.has(arrival.tripId),
+    ) ||
+    onThisRoute(
+      fleet.vehicles.get(arrival.vehicle),
+      fleet.vehicles.has(arrival.vehicle),
+    )
+  )
 }

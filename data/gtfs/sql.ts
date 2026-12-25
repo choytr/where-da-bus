@@ -1,6 +1,6 @@
-import type { Coords } from '../../lib/distance';
+import type { Coords } from "../../lib/distance"
 
-const STOP_COLUMNS = 'stop_id, stop_code, stop_name, lat, lon';
+const STOP_COLUMNS = "stop_id, stop_code, stop_name, lat, lon"
 
 /**
  * FTS5 prefix search over stop names. Parameters: (query.match, limit),
@@ -13,7 +13,7 @@ export const SEARCH_BY_NAME = `
   WHERE stops_fts MATCH ?
   ORDER BY rank
   LIMIT ?
-`;
+`
 
 /**
  * Exact stop-code lookup — the number printed on the physical sign.
@@ -29,7 +29,7 @@ export const SEARCH_BY_CODE = `
   SELECT ${STOP_COLUMNS} FROM stops WHERE stop_code = ?
   ORDER BY LENGTH(stop_id), stop_id
   LIMIT 1
-`;
+`
 
 /**
  * Look up specific stops by id. Favorites must resolve even when the user is
@@ -37,8 +37,8 @@ export const SEARCH_BY_CODE = `
  * Build the placeholders with `stopsByIdsSql(n)`.
  */
 export function stopsByIdsSql(count: number): string {
-  const placeholders = new Array(count).fill('?').join(', ');
-  return `SELECT ${STOP_COLUMNS} FROM stops WHERE stop_id IN (${placeholders})`;
+  const placeholders = new Array(count).fill("?").join(", ")
+  return `SELECT ${STOP_COLUMNS} FROM stops WHERE stop_id IN (${placeholders})`
 }
 
 /**
@@ -48,7 +48,7 @@ export function stopsByIdsSql(count: number): string {
  */
 export const FEED_END_DATE = `
   SELECT feed_end_date FROM meta LIMIT 1
-`;
+`
 
 /**
  * The schema this build of the app is compiled against, and the `v1` in every
@@ -77,7 +77,7 @@ export const FEED_END_DATE = `
  * agreeing is the entire point, and two constants cannot drift when there is
  * only one.
  */
-export const SCHEMA_VERSION = 3;
+export const SCHEMA_VERSION = 3
 
 /**
  * The version the *file* claims, as a second assertion after a download.
@@ -86,7 +86,7 @@ export const SCHEMA_VERSION = 3;
  */
 export const SCHEMA_VERSION_SQL = `
   SELECT schema_version FROM meta LIMIT 1
-`;
+`
 
 /**
  * What a database has to contain before the app will switch onto it.
@@ -121,7 +121,7 @@ export const FLOOR = {
   stopRoutes: 5000,
   shapes: 400,
   routeDirections: 300,
-} as const;
+} as const
 
 export const FLOOR_COUNTS = `
   SELECT
@@ -130,15 +130,15 @@ export const FLOOR_COUNTS = `
     (SELECT count(*) FROM stop_routes)      AS stopRoutes,
     (SELECT count(*) FROM shapes)           AS shapes,
     (SELECT count(*) FROM route_directions) AS routeDirections
-`;
+`
 
 export type TableCounts = {
-  stops: number;
-  routes: number;
-  stopRoutes: number;
-  shapes: number;
-  routeDirections: number;
-};
+  stops: number
+  routes: number
+  stopRoutes: number
+  shapes: number
+  routeDirections: number
+}
 
 /** Whether counts from `FLOOR_COUNTS` describe a database worth switching onto. */
 export function meetsFloor(counts: TableCounts): boolean {
@@ -148,7 +148,7 @@ export function meetsFloor(counts: TableCounts): boolean {
     counts.stopRoutes > FLOOR.stopRoutes &&
     counts.shapes > FLOOR.shapes &&
     counts.routeDirections > FLOOR.routeDirections
-  );
+  )
 }
 
 /**
@@ -159,7 +159,7 @@ export function meetsFloor(counts: TableCounts): boolean {
 export const NEARBY_IN_BOX = `
   SELECT ${STOP_COLUMNS} FROM stops
   WHERE lat BETWEEN ? AND ? AND lon BETWEEN ? AND ?
-`;
+`
 
 /**
  * Routes serving each of several stops, numeric routes first and in numeric
@@ -171,7 +171,7 @@ export const NEARBY_IN_BOX = `
  * once queued. Build the placeholders with the count of ids you will bind.
  */
 export function routesForStopsSql(count: number): string {
-  const placeholders = new Array(count).fill('?').join(', ');
+  const placeholders = new Array(count).fill("?").join(", ")
   return `
   SELECT sr.stop_id, r.route_id, r.short_name, r.long_name
   FROM stop_routes sr
@@ -181,7 +181,7 @@ export function routesForStopsSql(count: number): string {
     CASE WHEN CAST(r.short_name AS INTEGER) > 0 THEN 0 ELSE 1 END,
     CAST(r.short_name AS INTEGER),
     r.short_name
-`;
+`
 }
 
 /**
@@ -189,7 +189,7 @@ export function routesForStopsSql(count: number): string {
  */
 export const ROUTE_BY_ID = `
   SELECT route_id, short_name, long_name FROM routes WHERE route_id = ?
-`;
+`
 
 /**
  * One route by the number on the bus. Parameters: (short_name).
@@ -215,7 +215,7 @@ export const ROUTE_BY_SHORT_NAME = `
   SELECT route_id, short_name, long_name FROM routes
   WHERE short_name = ? COLLATE NOCASE AND short_name <> ''
   LIMIT 1
-`;
+`
 
 /**
  * Routes matching what a rider typed. Parameters:
@@ -253,10 +253,10 @@ export const SEARCH_ROUTES = `
     CAST(short_name AS INTEGER),
     short_name
   LIMIT ?
-`;
+`
 
 /** The escape character `SEARCH_ROUTES` declares. */
-const LIKE_ESCAPE = '\\';
+const LIKE_ESCAPE = "\\"
 
 /**
  * The three shapes `SEARCH_ROUTES` binds, from one typed string.
@@ -268,15 +268,15 @@ const LIKE_ESCAPE = '\\';
  */
 export type LikeQuery = {
   /** Substring, for the `WHERE`. Wildcards in the input are escaped. */
-  readonly anywhere: string;
+  readonly anywhere: string
   /** Prefix, for the middle rank of the `ORDER BY`. Escaped likewise. */
-  readonly prefix: string;
+  readonly prefix: string
   /**
    * The typed text itself, **not** escaped: it is compared with `=`, where a
    * `%` is a percent sign and a backslash is a backslash.
    */
-  readonly exact: string;
-};
+  readonly exact: string
+}
 
 /**
  * Patterns for `SEARCH_ROUTES`, or null when there is nothing to search for.
@@ -286,10 +286,13 @@ export type LikeQuery = {
  * already case-insensitive for ASCII, which is all a route name contains.
  */
 export function toLikeQuery(input: string): LikeQuery | null {
-  const trimmed = input.trim();
-  if (trimmed === '') return null;
-  const escaped = trimmed.replace(/[\\%_]/g, (character) => `${LIKE_ESCAPE}${character}`);
-  return { anywhere: `%${escaped}%`, prefix: `${escaped}%`, exact: trimmed };
+  const trimmed = input.trim()
+  if (trimmed === "") return null
+  const escaped = trimmed.replace(
+    /[\\%_]/g,
+    character => `${LIKE_ESCAPE}${character}`,
+  )
+  return { anywhere: `%${escaped}%`, prefix: `${escaped}%`, exact: trimmed }
 }
 
 /**
@@ -309,7 +312,7 @@ export const ROUTE_STOPS = `
   JOIN stops s ON s.stop_id = rs.stop_id
   WHERE rs.route_id = ?
   ORDER BY rs.direction_id, rs.seq
-`;
+`
 
 /**
  * The shape each of a route's directions is drawn with. Parameters: (route_id).
@@ -322,7 +325,7 @@ export const ROUTE_STOPS = `
  */
 export const ROUTE_SHAPES = `
   SELECT direction_id, shape_id FROM route_shapes WHERE route_id = ?
-`;
+`
 
 /**
  * The headsigns each of a route's directions is signed with. Parameters:
@@ -344,7 +347,7 @@ export const ROUTE_SHAPES = `
  */
 export const DIRECTION_HEADSIGNS = `
   SELECT direction_id, headsign FROM route_directions WHERE route_id = ?
-`;
+`
 
 /**
  * One encoded polyline. Parameters: (shape_id).
@@ -358,16 +361,16 @@ export const DIRECTION_HEADSIGNS = `
  */
 export const SHAPE_BY_ID = `
   SELECT polyline FROM shapes WHERE shape_id = ?
-`;
+`
 
 export type BoundingBox = {
-  minLat: number;
-  maxLat: number;
-  minLon: number;
-  maxLon: number;
-};
+  minLat: number
+  maxLat: number
+  minLon: number
+  maxLon: number
+}
 
-const METERS_PER_DEGREE_LAT = 111320;
+const METERS_PER_DEGREE_LAT = 111320
 
 /**
  * Square box around a point, generous enough that the JS sort can trim it.
@@ -375,16 +378,17 @@ const METERS_PER_DEGREE_LAT = 111320;
  * Oahu (lat ~21.3, lon ~-157.9), not a general-purpose bounding box.
  */
 export function boundingBox(center: Coords, radiusMeters: number): BoundingBox {
-  const deltaLat = radiusMeters / METERS_PER_DEGREE_LAT;
-  const lonScale = Math.cos((center.lat * Math.PI) / 180);
-  const deltaLon = radiusMeters / (METERS_PER_DEGREE_LAT * Math.max(lonScale, 0.01));
+  const deltaLat = radiusMeters / METERS_PER_DEGREE_LAT
+  const lonScale = Math.cos((center.lat * Math.PI) / 180)
+  const deltaLon =
+    radiusMeters / (METERS_PER_DEGREE_LAT * Math.max(lonScale, 0.01))
 
   return {
     minLat: center.lat - deltaLat,
     maxLat: center.lat + deltaLat,
     minLon: center.lon - deltaLon,
     maxLon: center.lon + deltaLon,
-  };
+  }
 }
 
 /**
@@ -398,7 +402,7 @@ export function boundingBox(center: Coords, radiusMeters: number): BoundingBox {
  * error instead: a caller must unwrap `.match` explicitly, which forces
  * the null check under `strict`.
  */
-export type FtsQuery = { readonly match: string };
+export type FtsQuery = { readonly match: string }
 
 /**
  * Escapes user input for FTS5 and appends a prefix wildcard to each term.
@@ -409,11 +413,11 @@ export type FtsQuery = { readonly match: string };
  * and never bind on the null case) to SEARCH_BY_NAME's `?` placeholder.
  */
 export function toFtsQuery(input: string): FtsQuery | null {
-  const cleaned = input.replace(/["*]/g, ' ').trim();
-  if (cleaned === '') return null;
+  const cleaned = input.replace(/["*]/g, " ").trim()
+  if (cleaned === "") return null
   const match = cleaned
     .split(/\s+/)
-    .map((term) => `"${term}"*`)
-    .join(' ');
-  return { match };
+    .map(term => `"${term}"*`)
+    .join(" ")
+  return { match }
 }

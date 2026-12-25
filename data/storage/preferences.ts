@@ -1,5 +1,9 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import { THEME_PREFERENCES, type ThemePreference, type ThemeStorage } from '../../lib/theme';
+import AsyncStorage from "@react-native-async-storage/async-storage"
+import {
+  THEME_PREFERENCES,
+  type ThemePreference,
+  type ThemeStorage,
+} from "../../lib/theme"
 
 /**
  * App preferences that are not user data. Kept apart from favorites.ts on
@@ -10,11 +14,11 @@ import { THEME_PREFERENCES, type ThemePreference, type ThemeStorage } from '../.
  * The dependency runs storage -> theme and never back, so importing a colour
  * does not pull a native module into a screen. See lib/theme.tsx.
  */
-const KEY = 'theme.v1';
+const KEY = "theme.v1"
 
 /** Derived from the exported list rather than declared beside it, so the two cannot drift. */
 function isThemePreference(value: string | null): value is ThemePreference {
-  return THEME_PREFERENCES.some((p) => p === value);
+  return THEME_PREFERENCES.some(p => p === value)
 }
 
 /**
@@ -25,19 +29,21 @@ function isThemePreference(value: string | null): value is ThemePreference {
  */
 export async function loadThemePreference(): Promise<ThemePreference> {
   try {
-    const raw = await AsyncStorage.getItem(KEY);
-    return isThemePreference(raw) ? raw : 'automatic';
+    const raw = await AsyncStorage.getItem(KEY)
+    return isThemePreference(raw) ? raw : "automatic"
   } catch {
-    return 'automatic';
+    return "automatic"
   }
 }
 
-export async function saveThemePreference(preference: ThemePreference): Promise<void> {
-  await AsyncStorage.setItem(KEY, preference);
+export async function saveThemePreference(
+  preference: ThemePreference,
+): Promise<void> {
+  await AsyncStorage.setItem(KEY, preference)
 }
 
 /** What AppShell hands ThemeProvider. */
 export const themeStorage: ThemeStorage = {
   load: loadThemePreference,
   save: saveThemePreference,
-};
+}

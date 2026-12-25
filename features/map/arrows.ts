@@ -1,4 +1,4 @@
-import { metersBetween, type Coords } from '../../lib/distance';
+import { metersBetween, type Coords } from "../../lib/distance"
 
 /**
  * Where to put the arrowheads that say which way the route line runs.
@@ -29,12 +29,12 @@ import { metersBetween, type Coords } from '../../lib/distance';
 
 export type ArrowPlacement = {
   /** Where the arrowhead sits. Meaningless when `visible` is false. */
-  readonly at: Coords;
+  readonly at: Coords
   /** Compass bearing of the line at that point, degrees clockwise from north. */
-  readonly bearingDeg: number;
+  readonly bearingDeg: number
   /** False for a pool slot this line is too short to use. */
-  readonly visible: boolean;
-};
+  readonly visible: boolean
+}
 
 /**
  * Where an unused arrow sits: far out to sea, and **fixed**.
@@ -44,7 +44,7 @@ export type ArrowPlacement = {
  * frame turns out to take a tap a pin wanted, the middle of the screen is the
  * worst possible place for it to be.
  */
-const PARKED: Coords = { lat: 19.5, lon: -160.5 };
+const PARKED: Coords = { lat: 19.5, lon: -160.5 }
 
 /**
  * How far apart the arrowheads sit along the road, in metres.
@@ -53,7 +53,7 @@ const PARKED: Coords = { lat: 19.5, lon: -160.5 };
  * street-scale screen, far enough apart not to read as a dashed line. It is the
  * one number to turn if they feel too sparse or too busy.
  */
-export const ARROW_SPACING_METERS = 500;
+export const ARROW_SPACING_METERS = 500
 
 /**
  * Bearing from `from` to `to`, degrees clockwise from north.
@@ -63,47 +63,48 @@ export const ARROW_SPACING_METERS = 500;
  * east-west street.
  */
 export function bearingBetween(from: Coords, to: Coords): number {
-  const toRadians = (degrees: number) => (degrees * Math.PI) / 180;
-  const φ1 = toRadians(from.lat);
-  const φ2 = toRadians(to.lat);
-  const Δλ = toRadians(to.lon - from.lon);
+  const toRadians = (degrees: number) => (degrees * Math.PI) / 180
+  const φ1 = toRadians(from.lat)
+  const φ2 = toRadians(to.lat)
+  const Δλ = toRadians(to.lon - from.lon)
 
-  const y = Math.sin(Δλ) * Math.cos(φ2);
-  const x = Math.cos(φ1) * Math.sin(φ2) - Math.sin(φ1) * Math.cos(φ2) * Math.cos(Δλ);
+  const y = Math.sin(Δλ) * Math.cos(φ2)
+  const x =
+    Math.cos(φ1) * Math.sin(φ2) - Math.sin(φ1) * Math.cos(φ2) * Math.cos(Δλ)
 
-  return ((Math.atan2(y, x) * 180) / Math.PI + 360) % 360;
+  return ((Math.atan2(y, x) * 180) / Math.PI + 360) % 360
 }
 
-type Piece = { from: Coords; to: Coords; meters: number; startsAt: number };
+type Piece = { from: Coords; to: Coords; meters: number; startsAt: number }
 
 /** The line cut into segments, each carrying how far along it starts. */
 function walkable(line: readonly Coords[]): Piece[] {
-  const pieces: Piece[] = [];
-  let running = 0;
+  const pieces: Piece[] = []
+  let running = 0
 
   for (let i = 0; i + 1 < line.length; i += 1) {
-    const from = line[i];
-    const to = line[i + 1];
-    if (from === undefined || to === undefined) continue;
+    const from = line[i]
+    const to = line[i + 1]
+    if (from === undefined || to === undefined) continue
 
-    const meters = metersBetween(from, to);
+    const meters = metersBetween(from, to)
     // A repeated point is not a direction, and dividing by its length would be
     // dividing by zero. The feed's thinned shapes do contain them.
-    if (meters === 0) continue;
+    if (meters === 0) continue
 
-    pieces.push({ from, to, meters, startsAt: running });
-    running += meters;
+    pieces.push({ from, to, meters, startsAt: running })
+    running += meters
   }
 
-  return pieces;
+  return pieces
 }
 
 /** The point `meters` along the line, and the bearing of the piece it lands on. */
 function walk(pieces: readonly Piece[], meters: number): ArrowPlacement | null {
   for (const piece of pieces) {
-    const into = meters - piece.startsAt;
-    if (into > piece.meters) continue;
-    const fraction = into / piece.meters;
+    const into = meters - piece.startsAt
+    if (into > piece.meters) continue
+    const fraction = into / piece.meters
     return {
       at: {
         lat: piece.from.lat + (piece.to.lat - piece.from.lat) * fraction,
@@ -111,9 +112,9 @@ function walk(pieces: readonly Piece[], meters: number): ArrowPlacement | null {
       },
       bearingDeg: bearingBetween(piece.from, piece.to),
       visible: true,
-    };
+    }
   }
-  return null;
+  return null
 }
 
 /**
@@ -133,20 +134,20 @@ export function arrowPlacements(
   count: number,
   spacingMeters = ARROW_SPACING_METERS,
 ): readonly ArrowPlacement[] {
-  const hidden: ArrowPlacement = { at: PARKED, bearingDeg: 0, visible: false };
-  if (count <= 0) return [];
+  const hidden: ArrowPlacement = { at: PARKED, bearingDeg: 0, visible: false }
+  if (count <= 0) return []
 
-  const pieces = walkable(line);
-  const total = pieces.reduce((sum, piece) => sum + piece.meters, 0);
-  if (total === 0) return Array.from({ length: count }, () => hidden);
+  const pieces = walkable(line)
+  const total = pieces.reduce((sum, piece) => sum + piece.meters, 0)
+  if (total === 0) return Array.from({ length: count }, () => hidden)
 
   // Widened rather than truncated when the route outruns the pool: an arrow
   // every 500 m for the first 16 km and none after would read as the line
   // ending.
-  const spacing = Math.max(spacingMeters, total / count);
+  const spacing = Math.max(spacingMeters, total / count)
 
   return Array.from({ length: count }, (_, index) => {
-    const along = spacing * (index + 0.5);
-    return along > total ? hidden : (walk(pieces, along) ?? hidden);
-  });
+    const along = spacing * (index + 0.5)
+    return along > total ? hidden : (walk(pieces, along) ?? hidden)
+  })
 }

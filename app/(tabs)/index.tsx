@@ -1,6 +1,6 @@
-import { useBottomTabBarHeight } from '@react-navigation/bottom-tabs';
-import { MapScreen } from '../../features/map/MapScreen';
-import { useTheBus } from '../../data/thebus';
+import { useBottomTabBarHeight } from "@react-navigation/bottom-tabs"
+import { MapScreen } from "../../features/map/MapScreen"
+import { useTheBus } from "../../data/thebus"
 
 /**
  * `/` — the map.
@@ -21,9 +21,9 @@ import { useTheBus } from '../../data/thebus';
  * inset and varies by device.
  */
 export default function MapTab() {
-  const { client } = useTheBus();
-  const tabBarHeight = useBottomTabBarHeight();
-  if (client === null) return null;
+  const { client } = useTheBus()
+  const tabBarHeight = useBottomTabBarHeight()
+  if (client === null) return null
 
-  return <MapScreen client={client} tabBarHeight={tabBarHeight} />;
+  return <MapScreen client={client} tabBarHeight={tabBarHeight} />
 }

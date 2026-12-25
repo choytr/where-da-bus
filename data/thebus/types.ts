@@ -10,10 +10,7 @@
  * has to remember it.
  */
 
-export type Coords = {
-  readonly lat: number;
-  readonly lon: number;
-};
+export type Coords = { readonly lat: number; readonly lon: number }
 
 /**
  * Whether a time is a measurement or a guess.
@@ -24,21 +21,21 @@ export type Coords = {
  * whitelist: `"1"` is live and everything else is scheduled. Testing for
  * `"0"` instead would present almost every schedule guess as a tracked bus.
  */
-export type ArrivalEstimate = 'live' | 'scheduled';
+export type ArrivalEstimate = "live" | "scheduled"
 
 export type Arrival = {
-  readonly id: string;
-  readonly tripId: string;
+  readonly id: string
+  readonly tripId: string
   /** Route short name. A string, not a number — `"1L"` and `"C"` both occur. */
-  readonly route: string;
-  readonly headsign: string;
+  readonly route: string
+  readonly headsign: string
   /** `"Eastbound"` / `"Westbound"` in every sample, but not a closed set. */
-  readonly direction: string;
+  readonly direction: string
   /** Absolute instant, resolved from the response's `date` *and* `stopTime`. */
-  readonly arrivesAt: Date;
-  readonly estimate: ArrivalEstimate;
+  readonly arrivesAt: Date
+  readonly estimate: ArrivalEstimate
   /** `null` where the vendor sent `"???"`, meaning no bus is assigned yet. */
-  readonly vehicle: string | null;
+  readonly vehicle: string | null
   /**
    * The `shape_id` of the exact variant this bus is running, keying into the
    * asset's `shapes` table.
@@ -48,23 +45,23 @@ export type Arrival = {
    * representative per route and direction. A short-turn or an express run is a
    * different shape from the one the route view draws.
    */
-  readonly shape: string | null;
+  readonly shape: string | null
   /** `null` unless the bus has a real GPS fix. Never the `"0"`/`"0"` sentinel. */
-  readonly position: Coords | null;
-  readonly canceled: boolean;
-};
+  readonly position: Coords | null
+  readonly canceled: boolean
+}
 
 export type ArrivalBoard = {
-  readonly stopCode: string;
+  readonly stopCode: string
   /**
    * The server's own clock at the moment it answered. This is what the age
    * shown to the rider is measured from — not the device's clock, and not the
    * moment the response arrived.
    */
-  readonly serverTime: Date;
+  readonly serverTime: Date
   /** Sorted earliest first. Empty means no buses are due, which is not an error. */
-  readonly arrivals: readonly Arrival[];
-};
+  readonly arrivals: readonly Arrival[]
+}
 
 /**
  * The ways asking for arrivals can fail, kept distinct because the screen has
@@ -85,14 +82,14 @@ export type ApiFailure =
    * app cannot tell them apart, so a message field would only invite wording
    * that pretends it can.
    */
-  | { readonly kind: 'unauthorized' }
+  | { readonly kind: "unauthorized" }
   /** The API answered, and said no. Always HTTP 200; the body carries the reason. */
-  | { readonly kind: 'api'; readonly message: string }
+  | { readonly kind: "api"; readonly message: string }
   /** No usable answer: timeout, offline, DNS, a 404 HTML page, a 5xx. */
-  | { readonly kind: 'unreachable' }
+  | { readonly kind: "unreachable" }
   /** An answer arrived and was not a board. Distinct from the two above so a
    *  vendor-side format change is visible rather than looking like an outage. */
-  | { readonly kind: 'malformed' };
+  | { readonly kind: "malformed" }
 
 /**
  * The arrivals endpoint's failures are the fleet endpoint's failures, so there
@@ -100,11 +97,11 @@ export type ApiFailure =
  * every existing `ArrivalsFailure` reading naturally at a call site about
  * arrivals.
  */
-export type ArrivalsFailure = ApiFailure;
+export type ArrivalsFailure = ApiFailure
 
 export type ArrivalsResult =
   | { readonly ok: true; readonly board: ArrivalBoard }
-  | { readonly ok: false; readonly failure: ApiFailure };
+  | { readonly ok: false; readonly failure: ApiFailure }
 
 /**
  * One bus, from the fleet endpoint.
@@ -117,39 +114,39 @@ export type ArrivalsResult =
  */
 export type Vehicle = {
   /** The fleet number painted on the bus. This is what a rider is shown. */
-  readonly number: string;
+  readonly number: string
   /** Joins to `Arrival.tripId`, which is how tapping an arrival finds its bus. */
-  readonly tripId: string | null;
+  readonly tripId: string | null
   /**
    * The number on the front of the bus. `null` where the vendor sent the
    * literal string `"null"`, which 17 of 235 live buses do — so some real buses
    * cannot be attributed to a route at all. Known, and accepted.
    */
-  readonly route: string | null;
+  readonly route: string | null
   /** Required: a bus with no position is not a bus this app can draw. */
-  readonly position: Coords;
-  readonly headsign: string | null;
+  readonly position: Coords
+  readonly headsign: string | null
   /**
    * Minutes off schedule. **Positive means *early***, and nothing bounds it to
    * ±60. Carried but deliberately unrendered — where lateness is shown is
    * deferred in `docs/backlog.md`, so surfacing it later is a UI change and not
    * a data change.
    */
-  readonly adherence: number | null;
+  readonly adherence: number | null
   /**
    * When this bus last reported. The whole freshness rule hangs off it: most of
    * the fleet response is buses parked since 2022 carrying entirely plausible
    * Oahu coordinates, so an unfiltered draw puts ~1,100 ghosts on the map.
    */
-  readonly lastMessage: Date;
-};
+  readonly lastMessage: Date
+}
 
 export type Fleet = {
   /** The server's own clock when it answered — what a bus's age is measured from. */
-  readonly serverTime: Date;
-  readonly vehicles: readonly Vehicle[];
-};
+  readonly serverTime: Date
+  readonly vehicles: readonly Vehicle[]
+}
 
 export type FleetResult =
   | { readonly ok: true; readonly fleet: Fleet }
-  | { readonly ok: false; readonly failure: ApiFailure };
+  | { readonly ok: false; readonly failure: ApiFailure }

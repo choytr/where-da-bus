@@ -11,7 +11,7 @@
  * other is a cycle whose victim would be a `StyleSheet.create` running at
  * module scope with `undefined` for a height.
  */
-export const PEEK_BAND = 44;
+export const PEEK_BAND = 44
 
 /**
  * One row's worth of content below the band, so the resting sheet shows a stop
@@ -23,4 +23,4 @@ export const PEEK_BAND = 44;
  * route chips is shorter and leaves a little air, which is the right way round
  * — the peek never clips a row it has started drawing.
  */
-export const PEEK_ROW = 92;
+export const PEEK_ROW = 92

@@ -1,5 +1,5 @@
-import { findOnOahu, type GeocodeFn } from '../../data/geocode/oahu';
-import type { Coords } from '../../lib/distance';
+import { findOnOahu, type GeocodeFn } from "../../data/geocode/oahu"
+import type { Coords } from "../../lib/distance"
 
 /**
  * Turning a typed address into a point the map can be moved to, and a line a
@@ -25,15 +25,16 @@ import type { Coords } from '../../lib/distance';
  * module — and so the real one is assignable to it without an assertion.
  */
 export type Place = {
-  streetNumber: string | null;
-  street: string | null;
-  name: string | null;
-  city: string | null;
-};
+  streetNumber: string | null
+  street: string | null
+  name: string | null
+  city: string | null
+}
 
-export type ReverseGeocodeFn = (
-  at: { latitude: number; longitude: number },
-) => Promise<Place[]>;
+export type ReverseGeocodeFn = (at: {
+  latitude: number
+  longitude: number
+}) => Promise<Place[]>
 
 /**
  * The four ends of a submitted address, kept apart exactly as §4 requires.
@@ -45,19 +46,19 @@ export type ReverseGeocodeFn = (
  * "nothing matched" to an offline phone would be a lie.
  */
 export type AddressLookup =
-  | { state: 'idle' }
-  | { state: 'looking' }
-  | { state: 'confirming'; label: string; coords: Coords }
-  | { state: 'offIsland' }
-  | { state: 'none' }
-  | { state: 'failed' };
+  | { state: "idle" }
+  | { state: "looking" }
+  | { state: "confirming"; label: string; coords: Coords }
+  | { state: "offIsland" }
+  | { state: "none" }
+  | { state: "failed" }
 
 /** Shared constants, so a reset to idle is not a new object every render. */
-export const IDLE: AddressLookup = { state: 'idle' };
-export const LOOKING: AddressLookup = { state: 'looking' };
+export const IDLE: AddressLookup = { state: "idle" }
+export const LOOKING: AddressLookup = { state: "looking" }
 
 const nonEmpty = (value: string | null): value is string =>
-  value !== null && value.trim() !== '';
+  value !== null && value.trim() !== ""
 
 /**
  * "2500 Campus Rd, Honolulu" — the street line and the city, and nothing else.
@@ -73,14 +74,17 @@ const nonEmpty = (value: string | null): value is string =>
  * is a good answer, and it must not be thrown away because the address behind
  * it could not be named.
  */
-export function addressLabel(place: Place | undefined, fallback: string): string {
-  if (place === undefined) return fallback;
+export function addressLabel(
+  place: Place | undefined,
+  fallback: string,
+): string {
+  if (place === undefined) return fallback
 
-  const street = [place.streetNumber, place.street].filter(nonEmpty).join(' ');
-  const line = street !== '' ? street : place.name;
-  const parts = [line, place.city].filter(nonEmpty);
+  const street = [place.streetNumber, place.street].filter(nonEmpty).join(" ")
+  const line = street !== "" ? street : place.name
+  const parts = [line, place.city].filter(nonEmpty)
 
-  return parts.length === 0 ? fallback : parts.join(', ');
+  return parts.length === 0 ? fallback : parts.join(", ")
 }
 
 /**
@@ -95,22 +99,29 @@ export async function lookUpAddress(
   geocode: GeocodeFn,
   reverseGeocode: ReverseGeocodeFn,
 ): Promise<AddressLookup> {
-  const found = await findOnOahu(query, geocode);
-  if (found.kind === 'offIsland') return { state: 'offIsland' };
-  if (found.kind === 'none') return { state: 'none' };
-  if (found.kind === 'failed') return { state: 'failed' };
+  const found = await findOnOahu(query, geocode)
+  if (found.kind === "offIsland") return { state: "offIsland" }
+  if (found.kind === "none") return { state: "none" }
+  if (found.kind === "failed") return { state: "failed" }
 
-  const { coords } = found;
-  const typed = query.trim();
+  const { coords } = found
+  const typed = query.trim()
 
   try {
-    const places = await reverseGeocode({ latitude: coords.lat, longitude: coords.lon });
-    return { state: 'confirming', label: addressLabel(places[0], typed), coords };
+    const places = await reverseGeocode({
+      latitude: coords.lat,
+      longitude: coords.lon,
+    })
+    return {
+      state: "confirming",
+      label: addressLabel(places[0], typed),
+      coords,
+    }
   } catch {
     // **A failed reverse lookup must not lose a good geocode.** The point is
     // already known to be on the island; all that is missing is its name, and
     // the rider supplied a serviceable one by typing it. Refusing to move here
     // would fail a search that had actually succeeded.
-    return { state: 'confirming', label: typed, coords };
+    return { state: "confirming", label: typed, coords }
   }
 }

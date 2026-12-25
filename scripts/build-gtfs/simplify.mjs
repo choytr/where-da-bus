@@ -11,7 +11,7 @@
  * under the width of the roads being drawn.
  */
 
-const METERS_PER_DEGREE_LAT = 111320;
+const METERS_PER_DEGREE_LAT = 111320
 
 /**
  * Local flat projection, in metres, about a reference point.
@@ -22,11 +22,11 @@ const METERS_PER_DEGREE_LAT = 111320;
  * `data/gtfs/sql.ts` makes the same approximation for the same reason.
  */
 function projector(reference) {
-  const lonScale = Math.cos((reference.lat * Math.PI) / 180);
-  return (point) => ({
+  const lonScale = Math.cos((reference.lat * Math.PI) / 180)
+  return point => ({
     x: (point.lon - reference.lon) * METERS_PER_DEGREE_LAT * lonScale,
     y: (point.lat - reference.lat) * METERS_PER_DEGREE_LAT,
-  });
+  })
 }
 
 /**
@@ -40,16 +40,19 @@ function projector(reference) {
  * collapses.
  */
 function distanceToSegment(p, a, b) {
-  const dx = b.x - a.x;
-  const dy = b.y - a.y;
-  const lengthSquared = dx * dx + dy * dy;
+  const dx = b.x - a.x
+  const dy = b.y - a.y
+  const lengthSquared = dx * dx + dy * dy
 
   // A zero-length segment is a repeated point; distance to it is distance to it.
-  if (lengthSquared === 0) return Math.hypot(p.x - a.x, p.y - a.y);
+  if (lengthSquared === 0) return Math.hypot(p.x - a.x, p.y - a.y)
 
   // Clamped, which is what makes this the segment rather than the line.
-  const t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / lengthSquared));
-  return Math.hypot(p.x - (a.x + t * dx), p.y - (a.y + t * dy));
+  const t = Math.max(
+    0,
+    Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / lengthSquared),
+  )
+  return Math.hypot(p.x - (a.x + t * dx), p.y - (a.y + t * dy))
 }
 
 /**
@@ -63,35 +66,35 @@ function distanceToSegment(p, a, b) {
  * that case, splitting one point off at a time.
  */
 export function simplify(points, toleranceMeters) {
-  if (points.length <= 2) return [...points];
+  if (points.length <= 2) return [...points]
 
-  const project = projector(points[0]);
-  const flat = points.map(project);
+  const project = projector(points[0])
+  const flat = points.map(project)
 
-  const keep = new Array(points.length).fill(false);
-  keep[0] = true;
-  keep[points.length - 1] = true;
+  const keep = new Array(points.length).fill(false)
+  keep[0] = true
+  keep[points.length - 1] = true
 
-  const stack = [[0, points.length - 1]];
+  const stack = [[0, points.length - 1]]
   while (stack.length > 0) {
-    const [first, last] = stack.pop();
-    let furthest = -1;
-    let furthestDistance = toleranceMeters;
+    const [first, last] = stack.pop()
+    let furthest = -1
+    let furthestDistance = toleranceMeters
 
     for (let i = first + 1; i < last; i += 1) {
-      const distance = distanceToSegment(flat[i], flat[first], flat[last]);
+      const distance = distanceToSegment(flat[i], flat[first], flat[last])
       if (distance > furthestDistance) {
-        furthest = i;
-        furthestDistance = distance;
+        furthest = i
+        furthestDistance = distance
       }
     }
 
     // Nothing between them strays far enough to be worth a point.
-    if (furthest === -1) continue;
+    if (furthest === -1) continue
 
-    keep[furthest] = true;
-    stack.push([first, furthest], [furthest, last]);
+    keep[furthest] = true
+    stack.push([first, furthest], [furthest, last])
   }
 
-  return points.filter((_, index) => keep[index]);
+  return points.filter((_, index) => keep[index])
 }

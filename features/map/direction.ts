@@ -1,4 +1,4 @@
-import type { RouteDirection } from '../../data/gtfs/db';
+import type { RouteDirection } from "../../data/gtfs/db"
 
 /**
  * Which of a route's directions a bus signed `headsign` is running.
@@ -34,9 +34,9 @@ export function directionIndexFor(
   directions: readonly RouteDirection[],
   headsign: string | null,
 ): number | undefined {
-  if (headsign === null) return undefined;
-  const index = directions.findIndex((direction) =>
-    direction.headsigns.some((sign) => sign === headsign),
-  );
-  return index === -1 ? undefined : index;
+  if (headsign === null) return undefined
+  const index = directions.findIndex(direction =>
+    direction.headsigns.some(sign => sign === headsign),
+  )
+  return index === -1 ? undefined : index
 }

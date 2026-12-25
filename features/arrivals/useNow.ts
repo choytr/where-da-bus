@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { repeat } from '../../lib/schedule';
+import { useEffect, useState } from "react"
+import { repeat } from "../../lib/schedule"
 
 /**
  * A clock that re-renders on an interval.
@@ -11,12 +11,12 @@ import { repeat } from '../../lib/schedule';
  * changes instead of how fast the *display* does.
  */
 export function useNow(intervalMs: number): Date {
-  const [now, setNow] = useState(() => new Date());
+  const [now, setNow] = useState(() => new Date())
 
   useEffect(() => {
-    setNow(new Date());
-    return repeat(() => setNow(new Date()), intervalMs);
-  }, [intervalMs]);
+    setNow(new Date())
+    return repeat(() => setNow(new Date()), intervalMs)
+  }, [intervalMs])
 
-  return now;
+  return now
 }

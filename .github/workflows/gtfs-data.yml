@@ -12,11 +12,11 @@ name: Publish GTFS data
 on:
   schedule:
     # 12:00 UTC Monday — 02:00 in Honolulu, which is nobody's commute.
-    - cron: '0 12 * * 1'
+    - cron: "0 12 * * 1"
   workflow_dispatch:
     inputs:
       force:
-        description: 'Publish even if the upstream feed has not changed'
+        description: "Publish even if the upstream feed has not changed"
         type: boolean
         default: false
 

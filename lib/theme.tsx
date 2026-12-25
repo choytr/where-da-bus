@@ -1,6 +1,6 @@
-import { createContext, useContext, useEffect, useMemo, useState } from 'react';
-import type { ReactNode } from 'react';
-import { useColorScheme } from 'react-native';
+import { createContext, useContext, useEffect, useMemo, useState } from "react"
+import type { ReactNode } from "react"
+import { useColorScheme } from "react-native"
 
 /**
  * `automatic` follows the OS appearance. The two explicit values override it,
@@ -13,9 +13,9 @@ import { useColorScheme } from 'react-native';
  * import nothing: a screen that reads a colour must not thereby depend on
  * AsyncStorage, which is the same coupling lib/legal.ts was extracted to break.
  */
-export const THEME_PREFERENCES = ['light', 'dark', 'automatic'] as const;
+export const THEME_PREFERENCES = ["light", "dark", "automatic"] as const
 
-export type ThemePreference = (typeof THEME_PREFERENCES)[number];
+export type ThemePreference = (typeof THEME_PREFERENCES)[number]
 
 /**
  * How the preference outlives the process. Passed in rather than imported so
@@ -23,9 +23,9 @@ export type ThemePreference = (typeof THEME_PREFERENCES)[number];
  * plain object instead of mocking a native module.
  */
 export type ThemeStorage = {
-  load: () => Promise<ThemePreference>;
-  save: (preference: ThemePreference) => Promise<void>;
-};
+  load: () => Promise<ThemePreference>
+  save: (preference: ThemePreference) => Promise<void>
+}
 
 /**
  * Every colour the app draws with. The keys are the union of what the seven
@@ -36,35 +36,35 @@ export type ThemeStorage = {
  */
 export type Palette = {
   /** Screen background. */
-  background: string;
+  background: string
   /** Primary text. */
-  text: string;
+  text: string
   /** Secondary text — distances, stop codes, timestamps. */
-  muted: string;
+  muted: string
   /** Hairlines between rows. */
-  border: string;
+  border: string
   /** Grouped-list section headers, a step off the background. */
-  section: string;
+  section: string
   /** Route-badge background. */
-  chip: string;
+  chip: string
   /** A favorited stop's star. */
-  star: string;
+  star: string
   /** A real-time arrival. Green, and never the only signal — see ArrivalRow. */
-  live: string;
+  live: string
   /** A cancelled trip. */
-  canceled: string;
+  canceled: string
   /** An expired feed, and other things the user should notice but need not act on. */
-  warning: string;
+  warning: string
   /** The stale-data banner on the arrival board. */
-  bannerBg: string;
-  bannerText: string;
+  bannerBg: string
+  bannerText: string
   /**
    * A stop's marker on the map, and the glyph inside it. Its own hue rather
    * than `live`, which means "this arrival has GPS behind it" — a pin is not
    * making that claim about anything.
    */
-  pin: string;
-  pinGlyph: string;
+  pin: string
+  pinGlyph: string
   /**
    * The route line on the map.
    *
@@ -78,7 +78,7 @@ export type Palette = {
    * warning about anything, and sharing a token would mean tuning one of them
    * changes the other.
    */
-  route: string;
+  route: string
   /**
    * How far off schedule a bus is, as the ring around its dot. Amber behind,
    * violet ahead, and nothing at all when it is on time or has not said.
@@ -96,61 +96,61 @@ export type Palette = {
    * `7 buses running · 2 late` — so a rider who cannot separate these still
    * learns how many. Which ones is a real loss and is accepted; see the spec.
    */
-  late: string;
-  early: string;
-};
+  late: string
+  early: string
+}
 
 const LIGHT: Palette = {
-  background: '#ffffff',
-  text: '#11181c',
-  muted: '#687076',
-  border: '#e6e8eb',
-  section: '#f5f6f7',
-  chip: '#eceef0',
-  star: '#e5a50a',
-  live: '#0a7d33',
-  canceled: '#b3261e',
-  warning: '#b3261e',
-  bannerBg: '#fdf0e3',
-  bannerText: '#8a4b08',
-  pin: '#0b6bcb',
-  pinGlyph: '#ffffff',
-  route: '#d92b2b',
-  late: '#b26a00',
-  early: '#6a4fc9',
-};
+  background: "#ffffff",
+  text: "#11181c",
+  muted: "#687076",
+  border: "#e6e8eb",
+  section: "#f5f6f7",
+  chip: "#eceef0",
+  star: "#e5a50a",
+  live: "#0a7d33",
+  canceled: "#b3261e",
+  warning: "#b3261e",
+  bannerBg: "#fdf0e3",
+  bannerText: "#8a4b08",
+  pin: "#0b6bcb",
+  pinGlyph: "#ffffff",
+  route: "#d92b2b",
+  late: "#b26a00",
+  early: "#6a4fc9",
+}
 
 const DARK: Palette = {
-  background: '#101314',
-  text: '#ecedee',
-  muted: '#9ba1a6',
-  border: '#2a2f31',
-  section: '#171c1e',
-  chip: '#22282a',
-  star: '#f5c518',
-  live: '#4ac26b',
-  canceled: '#f2836b',
-  warning: '#f2b8b5',
-  bannerBg: '#3a2a14',
-  bannerText: '#f0c48a',
-  pin: '#3b9dff',
-  pinGlyph: '#0b1f33',
+  background: "#101314",
+  text: "#ecedee",
+  muted: "#9ba1a6",
+  border: "#2a2f31",
+  section: "#171c1e",
+  chip: "#22282a",
+  star: "#f5c518",
+  live: "#4ac26b",
+  canceled: "#f2836b",
+  warning: "#f2b8b5",
+  bannerBg: "#3a2a14",
+  bannerText: "#f0c48a",
+  pin: "#3b9dff",
+  pinGlyph: "#0b1f33",
   // Lifted for a dark map: the light theme's red reads as brown over Apple's
   // dark tiles, which is the surface this line is actually drawn on.
-  route: '#ff5a52',
+  route: "#ff5a52",
   // Lifted for the same reason `route` is — these are drawn on Apple's dark
   // tiles, not on this theme's own background.
-  late: '#f0a33c',
-  early: '#a996f2',
-};
+  late: "#f0a33c",
+  early: "#a996f2",
+}
 
 export type Theme = {
-  palette: Palette;
+  palette: Palette
   /** What is actually being drawn, after the preference has been applied. */
-  scheme: 'light' | 'dark';
-  preference: ThemePreference;
-  setPreference: (preference: ThemePreference) => void;
-};
+  scheme: "light" | "dark"
+  preference: ThemePreference
+  setPreference: (preference: ThemePreference) => void
+}
 
 /**
  * No default value, so useTheme can tell "outside a provider" from "inside one
@@ -158,55 +158,60 @@ export type Theme = {
  * provider invisible in Jest and wrong on the device — the exact failure mode
  * SafeAreaProvider already cost this project once.
  */
-const ThemeContext = createContext<Theme | null>(null);
+const ThemeContext = createContext<Theme | null>(null)
 
 export function ThemeProvider({
   children,
   storage,
 }: {
-  children: ReactNode;
-  storage: ThemeStorage;
+  children: ReactNode
+  storage: ThemeStorage
 }): React.JSX.Element {
-  const osScheme = useColorScheme();
-  const [preference, setPreferenceState] = useState<ThemePreference>('automatic');
+  const osScheme = useColorScheme()
+  const [preference, setPreferenceState] =
+    useState<ThemePreference>("automatic")
 
   // Storage is async, so the first paint is always 'automatic'. That is the
   // right default to be wrong with: it matches the OS, so an automatic user —
   // the majority — sees nothing, and the two pre-database screens are brief.
   useEffect(() => {
-    let cancelled = false;
-    void storage.load().then((stored) => {
-      if (!cancelled) setPreferenceState(stored);
-    });
+    let cancelled = false
+    void storage.load().then(stored => {
+      if (!cancelled) setPreferenceState(stored)
+    })
     return () => {
-      cancelled = true;
-    };
-  }, [storage]);
+      cancelled = true
+    }
+  }, [storage])
 
   const value = useMemo<Theme>(() => {
     const scheme =
-      preference === 'automatic' ? (osScheme === 'dark' ? 'dark' : 'light') : preference;
+      preference === "automatic"
+        ? osScheme === "dark"
+          ? "dark"
+          : "light"
+        : preference
 
     return {
       scheme,
-      palette: scheme === 'dark' ? DARK : LIGHT,
+      palette: scheme === "dark" ? DARK : LIGHT,
       preference,
       setPreference: (next: ThemePreference) => {
         // Applied immediately and persisted in the background: the toggle must
         // not wait on AsyncStorage to show the user it worked.
-        setPreferenceState(next);
-        void storage.save(next);
+        setPreferenceState(next)
+        void storage.save(next)
       },
-    };
-  }, [preference, osScheme, storage]);
+    }
+  }, [preference, osScheme, storage])
 
-  return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
+  return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>
 }
 
 export function useTheme(): Theme {
-  const theme = useContext(ThemeContext);
+  const theme = useContext(ThemeContext)
   if (theme === null) {
-    throw new Error('useTheme must be used inside a ThemeProvider');
+    throw new Error("useTheme must be used inside a ThemeProvider")
   }
-  return theme;
+  return theme
 }

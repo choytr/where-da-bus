@@ -1,5 +1,5 @@
-import { Pressable, StyleSheet, Text } from 'react-native';
-import { useTheme } from '../../lib/theme';
+import { Pressable, StyleSheet, Text } from "react-native"
+import { useTheme } from "../../lib/theme"
 
 /**
  * The map's persistent search bar: a control that *looks* like a field and
@@ -20,22 +20,22 @@ import { useTheme } from '../../lib/theme';
  * have to leave are the same fact — see `SEARCH_BAR_ALLOWANCE`.
  */
 
-export const SEARCH_PLACEHOLDER = 'Search stops, routes, addresses';
+export const SEARCH_PLACEHOLDER = "Search stops, routes, addresses"
 
-const SEARCH_BAR_HEIGHT = 44;
+const SEARCH_BAR_HEIGHT = 44
 
 /** The bar's height plus the gap under it, which is what ⌖ and the *Search
  *  this area* pill have to clear. Provisional until a device round. */
-export const SEARCH_BAR_ALLOWANCE = SEARCH_BAR_HEIGHT + 12;
+export const SEARCH_BAR_ALLOWANCE = SEARCH_BAR_HEIGHT + 12
 
 export type SearchBarProps = {
   /** Where the bar's own top edge goes, below the safe area. */
-  top: number;
-  onPress: () => void;
-};
+  top: number
+  onPress: () => void
+}
 
 export function SearchBar({ top, onPress }: SearchBarProps) {
-  const { palette } = useTheme();
+  const { palette } = useTheme()
 
   return (
     <Pressable
@@ -44,23 +44,29 @@ export function SearchBar({ top, onPress }: SearchBarProps) {
       onPress={onPress}
       style={[
         styles.bar,
-        { top, backgroundColor: palette.background, borderColor: palette.border },
+        {
+          top,
+          backgroundColor: palette.background,
+          borderColor: palette.border,
+        },
       ]}
     >
       <Text style={[styles.glyph, { color: palette.muted }]}>⌕</Text>
-      <Text style={[styles.text, { color: palette.muted }]}>{SEARCH_PLACEHOLDER}</Text>
+      <Text style={[styles.text, { color: palette.muted }]}>
+        {SEARCH_PLACEHOLDER}
+      </Text>
     </Pressable>
-  );
+  )
 }
 
 const styles = StyleSheet.create({
   bar: {
-    position: 'absolute',
+    position: "absolute",
     left: 12,
     right: 12,
     height: SEARCH_BAR_HEIGHT,
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: 8,
     paddingHorizontal: 14,
     borderRadius: 12,
@@ -69,4 +75,4 @@ const styles = StyleSheet.create({
   },
   glyph: { fontSize: 17 },
   text: { fontSize: 16 },
-});
+})

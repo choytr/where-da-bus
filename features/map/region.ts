@@ -1,4 +1,4 @@
-import { metersBetween, type Coords } from '../../lib/distance';
+import { metersBetween, type Coords } from "../../lib/distance"
 
 /**
  * How far the camera should be pulled back, derived from how far the query
@@ -13,20 +13,20 @@ import { metersBetween, type Coords } from '../../lib/distance';
  */
 
 /** Metres per degree of latitude. Constant enough anywhere on Earth for this. */
-const METRES_PER_DEGREE_LAT = 111_320;
+const METRES_PER_DEGREE_LAT = 111_320
 
 /**
  * A little wider than the query itself, so stops at the far edge of the radius
  * sit inside the frame rather than exactly on it.
  */
-const PADDING = 1.15;
+const PADDING = 1.15
 
 export type Region = {
-  latitude: number;
-  longitude: number;
-  latitudeDelta: number;
-  longitudeDelta: number;
-};
+  latitude: number
+  longitude: number
+  latitudeDelta: number
+  longitudeDelta: number
+}
 
 /**
  * A camera window whose *visible* part contains a circle of `radiusMetres`
@@ -51,24 +51,24 @@ export function regionAround(
   radiusMetres: number,
   visibleFraction = 1,
 ): Region {
-  const spanMetres = radiusMetres * 2 * PADDING;
-  const framingDelta = spanMetres / METRES_PER_DEGREE_LAT;
+  const spanMetres = radiusMetres * 2 * PADDING
+  const framingDelta = spanMetres / METRES_PER_DEGREE_LAT
 
   // Guarded so a sheet covering the whole screen cannot ask for an infinite
   // window; at that point there is nothing to frame anyway.
-  const visible = Math.min(Math.max(visibleFraction, 0.1), 1);
-  const latitudeDelta = framingDelta / visible;
+  const visible = Math.min(Math.max(visibleFraction, 0.1), 1)
+  const latitudeDelta = framingDelta / visible
 
   // The visible strip's center sits (1 - visible) / 2 of the window's height
   // above the window's own center, so the center goes that far south.
-  const shift = ((1 - visible) / 2) * latitudeDelta;
+  const shift = ((1 - visible) / 2) * latitudeDelta
 
   return {
     latitude: center.lat - shift,
     longitude: center.lon,
     latitudeDelta,
     longitudeDelta: framingDelta / cosLatitude(center.lat),
-  };
+  }
 }
 
 /**
@@ -78,7 +78,9 @@ export function regionAround(
  * this is the east-west span converted back into metres.
  */
 export function visibleWidthMetres(camera: Region): number {
-  return camera.longitudeDelta * cosLatitude(camera.latitude) * METRES_PER_DEGREE_LAT;
+  return (
+    camera.longitudeDelta * cosLatitude(camera.latitude) * METRES_PER_DEGREE_LAT
+  )
 }
 
 /**
@@ -91,8 +93,8 @@ export function visibleWidthMetres(camera: Region): number {
  * or the map is judged to have drifted the instant it is framed.
  */
 export function visibleCenter(camera: Region, visibleFraction = 1): Coords {
-  const shift = ((1 - visibleFraction) / 2) * camera.latitudeDelta;
-  return { lat: camera.latitude + shift, lon: camera.longitude };
+  const shift = ((1 - visibleFraction) / 2) * camera.latitudeDelta
+  return { lat: camera.latitude + shift, lon: camera.longitude }
 }
 
 /**
@@ -107,13 +109,13 @@ export function visibleCenter(camera: Region, visibleFraction = 1): Coords {
  *
  * The inverse of `visibleCenter`, and tested as such.
  */
-export function centeredOn(camera: Region, target: Coords, visibleFraction = 1): Region {
-  const shift = ((1 - visibleFraction) / 2) * camera.latitudeDelta;
-  return {
-    ...camera,
-    latitude: target.lat - shift,
-    longitude: target.lon,
-  };
+export function centeredOn(
+  camera: Region,
+  target: Coords,
+  visibleFraction = 1,
+): Region {
+  const shift = ((1 - visibleFraction) / 2) * camera.latitudeDelta
+  return { ...camera, latitude: target.lat - shift, longitude: target.lon }
 }
 
 /**
@@ -132,8 +134,8 @@ export function hasDriftedFrom(
   fraction: number,
   visibleFraction = 1,
 ): boolean {
-  const away = metersBetween(anchor, visibleCenter(camera, visibleFraction));
-  return away > visibleWidthMetres(camera) * fraction;
+  const away = metersBetween(anchor, visibleCenter(camera, visibleFraction))
+  return away > visibleWidthMetres(camera) * fraction
 }
 
 /**
@@ -158,11 +160,11 @@ export function panScreensBetween(from: Region, to: Region): number {
   const moved = metersBetween(
     { lat: from.latitude, lon: from.longitude },
     { lat: to.latitude, lon: to.longitude },
-  );
+  )
   // Against the *narrower* of the two windows, so a zoom out cannot dilute the
   // pan that came with it.
-  const across = Math.min(visibleWidthMetres(from), visibleWidthMetres(to));
-  return across === 0 ? 0 : moved / across;
+  const across = Math.min(visibleWidthMetres(from), visibleWidthMetres(to))
+  return across === 0 ? 0 : moved / across
 }
 
 /**
@@ -170,5 +172,5 @@ export function panScreensBetween(from: Region, to: Region): number {
  * here would produce Infinity and a map showing nothing at all.
  */
 function cosLatitude(latitude: number): number {
-  return Math.max(Math.cos((latitude * Math.PI) / 180), 0.01);
+  return Math.max(Math.cos((latitude * Math.PI) / 180), 0.01)
 }

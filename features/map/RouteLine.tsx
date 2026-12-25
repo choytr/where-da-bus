@@ -1,7 +1,7 @@
-import { memo } from 'react';
-import { Polyline } from 'react-native-maps';
-import { useTheme } from '../../lib/theme';
-import type { Coords } from '../../lib/distance';
+import { memo } from "react"
+import { Polyline } from "react-native-maps"
+import { useTheme } from "../../lib/theme"
+import type { Coords } from "../../lib/distance"
 
 /**
  * The road a route actually runs on, drawn from the feed's own shape.
@@ -24,20 +24,23 @@ import type { Coords } from '../../lib/distance';
  */
 
 /** Wide enough to follow at a glance without burying the street under it. */
-const STROKE_WIDTH = 4;
+const STROKE_WIDTH = 4
 
 export type RouteLineProps = {
   /** The shape's points, or empty when no route is showing. Never null. */
-  points: readonly Coords[];
-};
+  points: readonly Coords[]
+}
 
 export const RouteLine = memo(function RouteLine({ points }: RouteLineProps) {
-  const { palette } = useTheme();
+  const { palette } = useTheme()
 
   return (
     <Polyline
       testID="route-line"
-      coordinates={points.map((point) => ({ latitude: point.lat, longitude: point.lon }))}
+      coordinates={points.map(point => ({
+        latitude: point.lat,
+        longitude: point.lon,
+      }))}
       strokeWidth={STROKE_WIDTH}
       // Red, and not the pins' blue. It was `palette.pin` on the reasoning that
       // the line and the stops on it should read as one thing; device round 1
@@ -45,5 +48,5 @@ export const RouteLine = memo(function RouteLine({ points }: RouteLineProps) {
       // asked for red.
       strokeColor={palette.route}
     />
-  );
-});
+  )
+})

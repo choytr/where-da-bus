@@ -1,35 +1,35 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import type { Arrival } from '../../data/thebus';
-import { countdown, hawaiiClock } from './format';
-import { useTheme } from '../../lib/theme';
-import { showRowMenu } from '../../lib/rowMenu';
-import { showOnMap } from '../map/showOnMap';
-import { hasDrawableBus, type ReportingFleet } from './reportingBuses';
+import { Pressable, StyleSheet, Text, View } from "react-native"
+import type { Arrival } from "../../data/thebus"
+import { countdown, hawaiiClock } from "./format"
+import { useTheme } from "../../lib/theme"
+import { showRowMenu } from "../../lib/rowMenu"
+import { showOnMap } from "../map/showOnMap"
+import { hasDrawableBus, type ReportingFleet } from "./reportingBuses"
 
 export type ArrivalRowProps = {
-  arrival: Arrival;
+  arrival: Arrival
   /** The server's clock, carried onto the device's — see `serverClockOffset`. */
-  now: Date;
+  now: Date
   /**
    * Optional, and only the map passes it: tapping an arrival there highlights
    * the bus already drawn behind the sheet, joined on trip id. `/stop/[code]`
    * has no map to point at, so a row there stays a row rather than growing an
    * affordance that leads nowhere.
    */
-  onPress?: (arrival: Arrival) => void;
-  selected?: boolean;
+  onPress?: (arrival: Arrival) => void
+  selected?: boolean
   /**
    * The stop this board belongs to, so the map can anchor where the rider is
    * and open the board they came from. Null only while `/stop/[code]` is still
    * resolving the code it was given.
    */
-  stopId: string | null;
+  stopId: string | null
   /**
    * What the fleet endpoint is actually reporting, by trip *and* by fleet
    * number, so this row cannot offer a bus the map will not draw. Null while
    * unknown — see `reportingBuses.ts`.
    */
-  reportingFleet?: ReportingFleet;
+  reportingFleet?: ReportingFleet
   /**
    * This row promised a live bus and the map has none to show.
    *
@@ -40,8 +40,8 @@ export type ArrivalRowProps = {
    * so a bus can stop reporting in between. Saying so is the difference between
    * "that bus went dark" and "this app is broken".
    */
-  busMissing?: boolean;
-};
+  busMissing?: boolean
+}
 
 /**
  * Whether *Show live bus on map* is worth offering for this arrival.
@@ -80,8 +80,8 @@ export function ArrivalRow({
   reportingFleet = null,
   busMissing = false,
 }: ArrivalRowProps) {
-  const { palette } = useTheme();
-  const isLive = arrival.estimate === 'live';
+  const { palette } = useTheme()
+  const isLive = arrival.estimate === "live"
 
   /**
    * The long press, on both hosts. Unlike the tap — which the arrival board has
@@ -89,22 +89,23 @@ export function ArrivalRow({
    * because it *takes* the rider to the map rather than pointing at one behind
    * the sheet.
    */
-  const showsLiveBus = hasDrawableBus(arrival, reportingFleet) && stopId !== null;
+  const showsLiveBus =
+    hasDrawableBus(arrival, reportingFleet) && stopId !== null
 
   const showLiveBus = () =>
     showOnMap({
-      kind: 'arrival',
+      kind: "arrival",
       routeName: arrival.route,
       tripId: arrival.tripId,
       headsign: arrival.headsign,
       stopId,
-    });
+    })
 
   // Null trip: the route, without singling out a bus. Every arrival can answer
   // this one, which is why it is the entry that is always there.
   const showRoute = () =>
     showOnMap({
-      kind: 'arrival',
+      kind: "arrival",
       routeName: arrival.route,
       tripId: null,
       // Still the bus's own sign, even with no trip singled out: a rider asking
@@ -113,13 +114,15 @@ export function ArrivalRow({
       // dot to make it obvious.
       headsign: arrival.headsign,
       stopId,
-    });
+    })
 
   const openMenu = () =>
     void showRowMenu([
-      ...(showsLiveBus ? [{ label: 'Show live bus on map', run: showLiveBus }] : []),
-      { label: 'Show route on map', run: showRoute },
-    ]);
+      ...(showsLiveBus
+        ? [{ label: "Show live bus on map", run: showLiveBus }]
+        : []),
+      { label: "Show route on map", run: showRoute },
+    ])
 
   /**
    * A tap does the thing the menu's first entry does.
@@ -131,12 +134,12 @@ export function ArrivalRow({
    */
   const handlePress = () => {
     if (onPress !== undefined) {
-      onPress(arrival);
-      return;
+      onPress(arrival)
+      return
     }
-    if (showsLiveBus) showLiveBus();
-    else showRoute();
-  };
+    if (showsLiveBus) showLiveBus()
+    else showRoute()
+  }
 
   /**
    * Deliberately short and parallel with the live case, because this is the
@@ -153,12 +156,12 @@ export function ArrivalRow({
         `Bus ${arrival.vehicle} stopped reporting`
       : isLive
         ? arrival.vehicle === null
-          ? 'Live'
+          ? "Live"
           : `Live · Bus ${arrival.vehicle}`
-        : 'Scheduled · no GPS';
+        : "Scheduled · no GPS"
 
   // Always a `Pressable`, and every row now does something on a tap.
-  const Row = Pressable;
+  const Row = Pressable
 
   return (
     <Row
@@ -173,9 +176,15 @@ export function ArrivalRow({
       accessibilityLabel={
         `Route ${arrival.route} to ${arrival.headsign}, ` +
         `${countdown(arrival.arrivesAt, now)}, at ${hawaiiClock(arrival.arrivesAt)}, ` +
-        (busMissing ? 'stopped reporting' : isLive ? 'tracked live' : 'scheduled, not tracked') +
-        (arrival.canceled ? ', canceled' : '') +
-        (onPress === undefined ? `. ${showsLiveBus ? 'Shows the bus' : 'Shows the route'} on the map` : '')
+        (busMissing
+          ? "stopped reporting"
+          : isLive
+            ? "tracked live"
+            : "scheduled, not tracked") +
+        (arrival.canceled ? ", canceled" : "") +
+        (onPress === undefined
+          ? `. ${showsLiveBus ? "Shows the bus" : "Shows the route"} on the map`
+          : "")
       }
       style={[
         styles.row,
@@ -201,9 +210,14 @@ export function ArrivalRow({
       <View style={styles.what}>
         <View style={styles.headline}>
           <View style={[styles.chip, { backgroundColor: palette.chip }]}>
-            <Text style={[styles.chipText, { color: palette.text }]}>{arrival.route}</Text>
+            <Text style={[styles.chipText, { color: palette.text }]}>
+              {arrival.route}
+            </Text>
           </View>
-          <Text numberOfLines={2} style={[styles.headsign, { color: palette.text }]}>
+          <Text
+            numberOfLines={2}
+            style={[styles.headsign, { color: palette.text }]}
+          >
             {arrival.headsign}
           </Text>
         </View>
@@ -222,36 +236,38 @@ export function ArrivalRow({
             { color: isLive && !busMissing ? palette.live : palette.muted },
           ]}
         >
-          {isLive && !busMissing ? '● ' : '○ '}
+          {isLive && !busMissing ? "● " : "○ "}
           {status}
         </Text>
 
         {arrival.canceled ? (
-          <Text style={[styles.canceled, { color: palette.canceled }]}>Canceled</Text>
+          <Text style={[styles.canceled, { color: palette.canceled }]}>
+            Canceled
+          </Text>
         ) : null}
       </View>
     </Row>
-  );
+  )
 }
 
 const styles = StyleSheet.create({
   row: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
+    flexDirection: "row",
+    alignItems: "flex-start",
     paddingVertical: 12,
     paddingHorizontal: 16,
     borderBottomWidth: StyleSheet.hairlineWidth,
     gap: 14,
   },
   when: { width: 78 },
-  countdown: { fontSize: 17, fontWeight: '700', fontVariant: ['tabular-nums'] },
-  struck: { textDecorationLine: 'line-through' },
-  clock: { fontSize: 13, marginTop: 2, fontVariant: ['tabular-nums'] },
+  countdown: { fontSize: 17, fontWeight: "700", fontVariant: ["tabular-nums"] },
+  struck: { textDecorationLine: "line-through" },
+  clock: { fontSize: 13, marginTop: 2, fontVariant: ["tabular-nums"] },
   what: { flex: 1 },
-  headline: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
+  headline: { flexDirection: "row", alignItems: "flex-start", gap: 8 },
   chip: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 },
-  chipText: { fontSize: 13, fontWeight: '700', fontVariant: ['tabular-nums'] },
-  headsign: { flex: 1, fontSize: 15, fontWeight: '600' },
+  chipText: { fontSize: 13, fontWeight: "700", fontVariant: ["tabular-nums"] },
+  headsign: { flex: 1, fontSize: 15, fontWeight: "600" },
   status: { fontSize: 13, marginTop: 6 },
-  canceled: { fontSize: 13, fontWeight: '700', marginTop: 4 },
-});
+  canceled: { fontSize: 13, fontWeight: "700", marginTop: 4 },
+})

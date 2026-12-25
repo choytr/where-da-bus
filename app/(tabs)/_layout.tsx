@@ -1,6 +1,6 @@
-import { Tabs } from 'expo-router';
-import Ionicons from '@expo/vector-icons/Ionicons';
-import { useTheme } from '../../lib/theme';
+import { Tabs } from "expo-router"
+import Ionicons from "@expo/vector-icons/Ionicons"
+import { useTheme } from "../../lib/theme"
 
 /**
  * The three tabs. `(tabs)` is a route *group* — the parentheses keep it out of
@@ -37,11 +37,7 @@ import { useTheme } from '../../lib/theme';
  *
  * Filled when selected, outline when not, which is what iOS does everywhere.
  */
-const ICONS = {
-  index: 'map',
-  stops: 'list',
-  settings: 'settings',
-} as const;
+const ICONS = { index: "map", stops: "list", settings: "settings" } as const
 
 function tabIcon(name: keyof typeof ICONS) {
   return function TabIcon({
@@ -49,18 +45,22 @@ function tabIcon(name: keyof typeof ICONS) {
     size,
     focused,
   }: {
-    color: string;
-    size: number;
-    focused: boolean;
+    color: string
+    size: number
+    focused: boolean
   }) {
     return (
-      <Ionicons name={focused ? ICONS[name] : `${ICONS[name]}-outline`} size={size} color={color} />
-    );
-  };
+      <Ionicons
+        name={focused ? ICONS[name] : `${ICONS[name]}-outline`}
+        size={size}
+        color={color}
+      />
+    )
+  }
 }
 
 export default function TabsLayout() {
-  const { palette } = useTheme();
+  const { palette } = useTheme()
 
   return (
     <Tabs
@@ -75,12 +75,18 @@ export default function TabsLayout() {
         sceneStyle: { backgroundColor: palette.background },
       }}
     >
-      <Tabs.Screen name="index" options={{ title: 'Map', tabBarIcon: tabIcon('index') }} />
-      <Tabs.Screen name="stops" options={{ title: 'Stops', tabBarIcon: tabIcon('stops') }} />
+      <Tabs.Screen
+        name="index"
+        options={{ title: "Map", tabBarIcon: tabIcon("index") }}
+      />
+      <Tabs.Screen
+        name="stops"
+        options={{ title: "Stops", tabBarIcon: tabIcon("stops") }}
+      />
       <Tabs.Screen
         name="settings"
-        options={{ title: 'Settings', tabBarIcon: tabIcon('settings') }}
+        options={{ title: "Settings", tabBarIcon: tabIcon("settings") }}
       />
     </Tabs>
-  );
+  )
 }

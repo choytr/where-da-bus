@@ -4,14 +4,14 @@ import {
   isReadableGeneration,
   staleGenerations,
   type FetchManifest,
-} from './refresh';
-import { databaseFiles, type DatabaseFiles } from './files';
+} from "./refresh"
+import { databaseFiles, type DatabaseFiles } from "./files"
 import {
   loadCurrentDatabase,
   saveCurrentDatabase,
   saveLastChecked,
   type CurrentDatabase,
-} from '../storage/database';
+} from "../storage/database"
 
 /**
  * The whole refresh, end to end: is there a newer build, fetch it, prove it,
@@ -29,21 +29,21 @@ import {
 
 export type RefreshResult =
   /** The published build is the one already installed, or there is none newer. */
-  | { state: 'up-to-date' }
+  | { state: "up-to-date" }
   /** A newer build is on disk and will be opened next launch. */
-  | { state: 'installed'; builtAt: string };
+  | { state: "installed"; builtAt: string }
 
 export type RefreshDependencies = {
-  fetch: FetchManifest;
-  files: DatabaseFiles;
-  now: () => Date;
-};
+  fetch: FetchManifest
+  files: DatabaseFiles
+  now: () => Date
+}
 
 const live: RefreshDependencies = {
-  fetch: (url) => fetch(url),
+  fetch: url => fetch(url),
   files: databaseFiles,
   now: () => new Date(),
-};
+}
 
 /**
  * The one in-flight refresh, shared by every caller that asks while it runs.
@@ -55,7 +55,7 @@ const live: RefreshDependencies = {
  * provider in `AppShell` would be a lot of scaffolding for a single promise —
  * the same coalescing `withCache` does for arrivals, by the same reasoning.
  */
-let inFlight: Promise<RefreshResult> | null = null;
+let inFlight: Promise<RefreshResult> | null = null
 
 /**
  * The pointer, but only if this binary could actually open what it names.
@@ -67,25 +67,28 @@ let inFlight: Promise<RefreshResult> | null = null;
  * bundled floor until the agency next republishes.
  */
 function usable(current: CurrentDatabase | null): CurrentDatabase | null {
-  return current !== null && isReadableGeneration(current.file) ? current : null;
+  return current !== null && isReadableGeneration(current.file) ? current : null
 }
 
 async function run(dependencies: RefreshDependencies): Promise<RefreshResult> {
-  const current = usable(await loadCurrentDatabase());
+  const current = usable(await loadCurrentDatabase())
 
   try {
-    const manifest = await checkForUpdate(dependencies.fetch, current?.builtAt ?? null);
-    if (manifest === null) return { state: 'up-to-date' };
+    const manifest = await checkForUpdate(
+      dependencies.fetch,
+      current?.builtAt ?? null,
+    )
+    if (manifest === null) return { state: "up-to-date" }
 
-    const installed = await installUpdate(manifest, dependencies.files);
-    await saveCurrentDatabase(installed);
-    return { state: 'installed', builtAt: installed.builtAt };
+    const installed = await installUpdate(manifest, dependencies.files)
+    await saveCurrentDatabase(installed)
+    return { state: "installed", builtAt: installed.builtAt }
   } finally {
     // Recorded whether it worked or not: "when did it last look" is a
     // different fact from "did it find anything", and Settings shows both. A
     // timestamp written only on success would say the app had never checked
     // after a week of failures, which is precisely backwards.
-    await saveLastChecked(dependencies.now());
+    await saveLastChecked(dependencies.now())
   }
 }
 
@@ -93,9 +96,9 @@ export function refreshStopData(
   dependencies: RefreshDependencies = live,
 ): Promise<RefreshResult> {
   inFlight ??= run(dependencies).finally(() => {
-    inFlight = null;
-  });
-  return inFlight;
+    inFlight = null
+  })
+  return inFlight
 }
 
 /**
@@ -112,9 +115,11 @@ export async function sweepStaleGenerations(
   current?: CurrentDatabase | null,
 ): Promise<void> {
   try {
-    const keep = usable(current === undefined ? await loadCurrentDatabase() : current);
+    const keep = usable(
+      current === undefined ? await loadCurrentDatabase() : current,
+    )
     for (const name of staleGenerations(files.list(), keep?.file ?? null)) {
-      files.remove(name);
+      files.remove(name)
     }
   } catch {
     // Deliberately swallowed. See above.

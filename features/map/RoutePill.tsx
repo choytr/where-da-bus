@@ -1,6 +1,6 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { useTheme } from '../../lib/theme';
-import { PILL } from './pill';
+import { Pressable, StyleSheet, Text, View } from "react-native"
+import { useTheme } from "../../lib/theme"
+import { PILL } from "./pill"
 
 /**
  * What the map is showing, said on the map.
@@ -33,7 +33,7 @@ import { PILL } from './pill';
  * sheet's band does for the same moment.
  */
 
-const LEAVE_ROUTE_LABEL = 'Stop showing this route';
+const LEAVE_ROUTE_LABEL = "Stop showing this route"
 
 /**
  * The pill's height plus the gap under it, which is what the banner and ⌖ have
@@ -41,24 +41,28 @@ const LEAVE_ROUTE_LABEL = 'Stop showing this route';
  * `SearchBar`'s `SEARCH_BAR_ALLOWANCE`: everything at the map's top edge is
  * stacked by pushing what follows it down, so the common case stays tight.
  */
-export const ROUTE_PILL_ALLOWANCE = PILL.height + 10;
+export const ROUTE_PILL_ALLOWANCE = PILL.height + 10
 
 export type RoutePillProps = {
   /**
    * The number on the bus — `short_name`, never `route_id`, which lies. Null
    * while the route's row is still being read.
    */
-  routeName: string | null;
+  routeName: string | null
   /** Where the pill's own top edge goes. */
-  top: number;
-  onClose: () => void;
-};
+  top: number
+  onClose: () => void
+}
 
 export function RoutePill({ routeName, top, onClose }: RoutePillProps) {
-  const { palette } = useTheme();
+  const { palette } = useTheme()
 
   return (
-    <View testID="route-pill" style={[styles.row, { top }]} pointerEvents="box-none">
+    <View
+      testID="route-pill"
+      style={[styles.row, { top }]}
+      pointerEvents="box-none"
+    >
       <View
         style={[
           styles.pill,
@@ -67,7 +71,7 @@ export function RoutePill({ routeName, top, onClose }: RoutePillProps) {
       >
         <View style={[styles.dash, { backgroundColor: palette.route }]} />
         <Text style={[styles.text, { color: palette.text }]} numberOfLines={1}>
-          {routeName === null ? 'Route' : `Route ${routeName}`}
+          {routeName === null ? "Route" : `Route ${routeName}`}
         </Text>
         <Pressable
           accessibilityRole="button"
@@ -79,17 +83,17 @@ export function RoutePill({ routeName, top, onClose }: RoutePillProps) {
         </Pressable>
       </View>
     </View>
-  );
+  )
 }
 
 const styles = StyleSheet.create({
   // Full width and `box-none`, so the pill is centered without the row itself
   // taking touches meant for the map on either side of it.
-  row: { position: 'absolute', left: 12, right: 12, alignItems: 'center' },
+  row: { position: "absolute", left: 12, right: 12, alignItems: "center" },
   pill: {
     height: PILL.height,
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: 8,
     paddingHorizontal: PILL.paddingHorizontal,
     borderRadius: PILL.radius,
@@ -99,6 +103,6 @@ const styles = StyleSheet.create({
   // A stub of the line's own colour, so the pill and the thing it names read as
   // one. The same reasoning that made the line red in the first place.
   dash: { width: 14, height: 3, borderRadius: 2 },
-  text: { fontSize: PILL.fontSize, fontWeight: '600' },
+  text: { fontSize: PILL.fontSize, fontWeight: "600" },
   close: { fontSize: 15 },
-});
+})

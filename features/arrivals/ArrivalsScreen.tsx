@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState } from "react"
 import {
   ActivityIndicator,
   Pressable,
@@ -7,21 +7,21 @@ import {
   StyleSheet,
   Text,
   View,
-} from 'react-native';
-import { router } from 'expo-router';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useStopQueries } from '../../data/gtfs/db';
-import { useLocation } from '../stops/useLocation';
-import { formatDistance } from '../stops/StopRow';
-import { metersBetween } from '../../lib/distance';
-import type { RouteSummary, Stop } from '../../data/gtfs/types';
-import type { TheBusClient } from '../../data/thebus';
-import { ArrivalRow } from './ArrivalRow';
-import { BoardHeader } from './BoardHeader';
-import { Attribution, LEGEND_GAP } from '../../lib/Attribution';
-import { NOTICES, describe, useArrivalBoard } from './board';
-import { useReportingFleet } from './reportingBuses';
-import { useTheme } from '../../lib/theme';
+} from "react-native"
+import { router } from "expo-router"
+import { useSafeAreaInsets } from "react-native-safe-area-context"
+import { useStopQueries } from "../../data/gtfs/db"
+import { useLocation } from "../stops/useLocation"
+import { formatDistance } from "../stops/StopRow"
+import { metersBetween } from "../../lib/distance"
+import type { RouteSummary, Stop } from "../../data/gtfs/types"
+import type { TheBusClient } from "../../data/thebus"
+import { ArrivalRow } from "./ArrivalRow"
+import { BoardHeader } from "./BoardHeader"
+import { Attribution, LEGEND_GAP } from "../../lib/Attribution"
+import { NOTICES, describe, useArrivalBoard } from "./board"
+import { useReportingFleet } from "./reportingBuses"
+import { useTheme } from "../../lib/theme"
 
 /**
  * The arrival board for one stop, as its own screen.
@@ -35,41 +35,50 @@ import { useTheme } from '../../lib/theme';
  */
 
 // Re-exported because this screen's tests, and only they, name these constants.
-export { NOTICES } from './board';
+export { NOTICES } from "./board"
 
 export type ArrivalsScreenProps = {
-  stopCode: string;
+  stopCode: string
   /** Supplied by the route, which reads it from `useTheBus()`. */
-  client: TheBusClient;
-};
+  client: TheBusClient
+}
 
 export function ArrivalsScreen({ stopCode, client }: ArrivalsScreenProps) {
-  const { palette } = useTheme();
-  const insets = useSafeAreaInsets();
-  const { searchByCode, routesForStops } = useStopQueries();
-  const { requestIfAllowed } = useLocation();
+  const { palette } = useTheme()
+  const insets = useSafeAreaInsets()
+  const { searchByCode, routesForStops } = useStopQueries()
+  const { requestIfAllowed } = useLocation()
   // So a row cannot offer a bus the map will not draw. See `reportingBuses.ts`.
-  const reportingFleet = useReportingFleet(client, stopCode);
-  const { sections, board, failure, fetchedAt, loading, refreshing, refresh, now, tick } =
-    useArrivalBoard(stopCode, client);
+  const reportingFleet = useReportingFleet(client, stopCode)
+  const {
+    sections,
+    board,
+    failure,
+    fetchedAt,
+    loading,
+    refreshing,
+    refresh,
+    now,
+    tick,
+  } = useArrivalBoard(stopCode, client)
 
-  const [stop, setStop] = useState<Stop | null>(null);
-  const [stopResolved, setStopResolved] = useState(false);
-  const [routes, setRoutes] = useState<RouteSummary[]>([]);
-  const [meters, setMeters] = useState<number | null>(null);
+  const [stop, setStop] = useState<Stop | null>(null)
+  const [stopResolved, setStopResolved] = useState(false)
+  const [routes, setRoutes] = useState<RouteSummary[]>([])
+  const [meters, setMeters] = useState<number | null>(null)
 
   useEffect(() => {
-    let current = true;
-    setStopResolved(false);
-    void searchByCode(stopCode).then((found) => {
-      if (!current) return;
-      setStop(found);
-      setStopResolved(true);
-    });
+    let current = true
+    setStopResolved(false)
+    void searchByCode(stopCode).then(found => {
+      if (!current) return
+      setStop(found)
+      setStopResolved(true)
+    })
     return () => {
-      current = false;
-    };
-  }, [searchByCode, stopCode]);
+      current = false
+    }
+  }, [searchByCode, stopCode])
 
   /**
    * The card's meta block, on the screen that had none.
@@ -82,21 +91,21 @@ export function ArrivalsScreen({ stopCode, client }: ArrivalsScreenProps) {
    * uses for the same reason.
    */
   useEffect(() => {
-    if (stop === null) return;
-    let current = true;
+    if (stop === null) return
+    let current = true
 
-    void routesForStops([stop.stop_id]).then((byStop) => {
-      if (current) setRoutes(byStop.get(stop.stop_id) ?? []);
-    });
+    void routesForStops([stop.stop_id]).then(byStop => {
+      if (current) setRoutes(byStop.get(stop.stop_id) ?? [])
+    })
 
-    void requestIfAllowed().then((fix) => {
-      if (current && fix !== null) setMeters(metersBetween(fix, stop));
-    });
+    void requestIfAllowed().then(fix => {
+      if (current && fix !== null) setMeters(metersBetween(fix, stop))
+    })
 
     return () => {
-      current = false;
-    };
-  }, [stop, routesForStops, requestIfAllowed]);
+      current = false
+    }
+  }, [stop, routesForStops, requestIfAllowed])
 
   // Nothing has arrived yet and nothing has failed: the only state in which a
   // spinner is allowed to be the whole screen.
@@ -104,25 +113,31 @@ export function ArrivalsScreen({ stopCode, client }: ArrivalsScreenProps) {
     return (
       <View style={[styles.center, { backgroundColor: palette.background }]}>
         <ActivityIndicator />
-        <Text style={[styles.centerText, { color: palette.muted }]}>{NOTICES.loading}</Text>
+        <Text style={[styles.centerText, { color: palette.muted }]}>
+          {NOTICES.loading}
+        </Text>
       </View>
-    );
+    )
   }
 
   if (board === null && failure !== null) {
     return (
       <View style={[styles.center, { backgroundColor: palette.background }]}>
-        <Text style={[styles.errorTitle, { color: palette.text }]}>{describe(failure)}</Text>
+        <Text style={[styles.errorTitle, { color: palette.text }]}>
+          {describe(failure)}
+        </Text>
         <Pressable
           accessibilityRole="button"
           onPress={refresh}
           hitSlop={8}
           style={[styles.retry, { borderColor: palette.border }]}
         >
-          <Text style={[styles.retryText, { color: palette.text }]}>{NOTICES.retry}</Text>
+          <Text style={[styles.retryText, { color: palette.text }]}>
+            {NOTICES.retry}
+          </Text>
         </Pressable>
       </View>
-    );
+    )
   }
 
   return (
@@ -135,17 +150,23 @@ export function ArrivalsScreen({ stopCode, client }: ArrivalsScreenProps) {
         style={[styles.fill, { backgroundColor: palette.background }]}
         contentContainerStyle={{ paddingBottom: LEGEND_GAP }}
         sections={sections}
-        keyExtractor={(arrival) => arrival.id}
+        keyExtractor={arrival => arrival.id}
         stickySectionHeadersEnabled={false}
         refreshControl={
           // Spins only for a pull, never for the 60s poll, and never in place
           // of the list — the times stay readable the whole way through.
-          <RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={palette.muted} />
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={refresh}
+            tintColor={palette.muted}
+          />
         }
         ListHeaderComponent={
           <View>
             <BoardHeader
-              stopName={stop?.stop_name ?? (stopResolved ? NOTICES.unknownStop : ' ')}
+              stopName={
+                stop?.stop_name ?? (stopResolved ? NOTICES.unknownStop : " ")
+              }
               stopCode={stopCode}
               fetchedAt={fetchedAt}
               failure={failure}
@@ -162,12 +183,16 @@ export function ArrivalsScreen({ stopCode, client }: ArrivalsScreenProps) {
                 </Text>
               )}
               <View style={styles.chips}>
-                {routes.map((route) => (
+                {routes.map(route => (
                   <Pressable
                     key={route.route_id}
                     accessibilityRole="button"
                     accessibilityLabel={`Route ${route.short_name}`}
-                    onPress={() => router.push(`/route/${encodeURIComponent(route.route_id)}`)}
+                    onPress={() =>
+                      router.push(
+                        `/route/${encodeURIComponent(route.route_id)}`,
+                      )
+                    }
                     hitSlop={6}
                     style={[styles.chip, { backgroundColor: palette.chip }]}
                   >
@@ -182,7 +207,12 @@ export function ArrivalsScreen({ stopCode, client }: ArrivalsScreenProps) {
         }
         renderSectionHeader={({ section }) =>
           section.data.length === 0 ? null : (
-            <Text style={[styles.sectionHeader, { color: palette.muted, backgroundColor: palette.section }]}>
+            <Text
+              style={[
+                styles.sectionHeader,
+                { color: palette.muted, backgroundColor: palette.section },
+              ]}
+            >
               {section.title}
             </Text>
           )
@@ -197,8 +227,12 @@ export function ArrivalsScreen({ stopCode, client }: ArrivalsScreenProps) {
         )}
         ListEmptyComponent={
           <View style={styles.empty}>
-            <Text style={[styles.emptyText, { color: palette.text }]}>{NOTICES.empty}</Text>
-            <Text style={[styles.emptyHint, { color: palette.muted }]}>{NOTICES.emptyHint}</Text>
+            <Text style={[styles.emptyText, { color: palette.text }]}>
+              {NOTICES.empty}
+            </Text>
+            <Text style={[styles.emptyHint, { color: palette.muted }]}>
+              {NOTICES.emptyHint}
+            </Text>
           </View>
         }
       />
@@ -218,31 +252,48 @@ export function ArrivalsScreen({ stopCode, client }: ArrivalsScreenProps) {
         <Attribution />
       </View>
     </View>
-  );
+  )
 }
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   meta: { paddingHorizontal: 16, gap: 8, paddingBottom: 4 },
-  metaText: { fontSize: 13, fontVariant: ['tabular-nums'] },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  metaText: { fontSize: 13, fontVariant: ["tabular-nums"] },
+  chips: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
   chip: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 },
-  chipText: { fontSize: 13, fontWeight: '600', fontVariant: ['tabular-nums'] },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 12 },
+  chipText: { fontSize: 13, fontWeight: "600", fontVariant: ["tabular-nums"] },
+  center: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    padding: 24,
+    gap: 12,
+  },
   centerText: { fontSize: 14 },
-  errorTitle: { fontSize: 16, fontWeight: '600', textAlign: 'center', maxWidth: 320 },
-  retry: { marginTop: 8, paddingHorizontal: 16, paddingVertical: 8, borderRadius: 8, borderWidth: 1 },
-  retryText: { fontSize: 15, fontWeight: '600' },
+  errorTitle: {
+    fontSize: 16,
+    fontWeight: "600",
+    textAlign: "center",
+    maxWidth: 320,
+  },
+  retry: {
+    marginTop: 8,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderRadius: 8,
+    borderWidth: 1,
+  },
+  retryText: { fontSize: 15, fontWeight: "600" },
   sectionHeader: {
     fontSize: 12,
-    fontWeight: '700',
-    textTransform: 'uppercase',
+    fontWeight: "700",
+    textTransform: "uppercase",
     letterSpacing: 0.5,
     paddingHorizontal: 16,
     paddingVertical: 6,
     marginTop: 8,
   },
   empty: { paddingHorizontal: 16, paddingTop: 24, gap: 6 },
-  emptyText: { fontSize: 16, fontWeight: '600' },
+  emptyText: { fontSize: 16, fontWeight: "600" },
   emptyHint: { fontSize: 14, lineHeight: 20 },
-});
+})

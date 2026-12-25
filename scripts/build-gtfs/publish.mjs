@@ -16,22 +16,34 @@
  * check, and a manifest — and none of that is testable or readable as a shell
  * one-liner.
  */
-import { DatabaseSync } from 'node:sqlite';
-import { createHash } from 'node:crypto';
-import { mkdir, writeFile, readFile, copyFile, appendFile, rm } from 'node:fs/promises';
-import { existsSync } from 'node:fs';
-import path from 'node:path';
-import { pathToFileURL } from 'node:url';
-import { SCHEMA_VERSION, FLOOR_COUNTS, meetsFloor } from '../../data/gtfs/sql.ts';
+import { DatabaseSync } from "node:sqlite"
+import { createHash } from "node:crypto"
+import {
+  mkdir,
+  writeFile,
+  readFile,
+  copyFile,
+  appendFile,
+  rm,
+} from "node:fs/promises"
+import { existsSync } from "node:fs"
+import path from "node:path"
+import { pathToFileURL } from "node:url"
+import {
+  SCHEMA_VERSION,
+  FLOOR_COUNTS,
+  meetsFloor,
+} from "../../data/gtfs/sql.ts"
 
-const FEED_URL = 'https://www.thebus.org/transitdata/production/google_transit.zip';
+const FEED_URL =
+  "https://www.thebus.org/transitdata/production/google_transit.zip"
 
 /**
  * The fixed release tag. A *permanently stable* URL is the point — not
  * `latest`, which moves, and not the Releases API, which is 60 requests an hour
  * unauthenticated and would be spent learning what a static file already says.
  */
-const RELEASE_TAG = 'data';
+const RELEASE_TAG = "data"
 
 /**
  * The manifest a binary of a given schema reads.
@@ -51,15 +63,15 @@ const RELEASE_TAG = 'data';
  * publishing. Nothing here makes that automatic: each older generation costs a
  * real transformation, and `downgradeToV1` is the only one that exists.
  */
-export const manifestNameFor = (schemaVersion) =>
-  schemaVersion === 1 ? 'manifest.json' : `manifest-v${schemaVersion}.json`;
+export const manifestNameFor = schemaVersion =>
+  schemaVersion === 1 ? "manifest.json" : `manifest-v${schemaVersion}.json`
 
-const ROOT = path.resolve(import.meta.dirname, '../..');
-const WORK = path.join(ROOT, '.gtfs-cache');
-const BUILT = path.join(ROOT, 'assets/db/gtfs.db');
-const DIST = path.join(ROOT, 'dist');
+const ROOT = path.resolve(import.meta.dirname, "../..")
+const WORK = path.join(ROOT, ".gtfs-cache")
+const BUILT = path.join(ROOT, "assets/db/gtfs.db")
+const DIST = path.join(ROOT, "dist")
 
-const repo = process.env.GITHUB_REPOSITORY ?? 'choytr/where-da-bus';
+const repo = process.env.GITHUB_REPOSITORY ?? "choytr/where-da-bus"
 /**
  * The *current* schema's manifest, not the unsuffixed one.
  *
@@ -68,15 +80,15 @@ const repo = process.env.GITHUB_REPOSITORY ?? 'choytr/where-da-bus';
  * still-published generation is, and the day that stops being republished it
  * would go stale and report every feed as changed, forever.
  */
-const manifestUrl = `https://github.com/${repo}/releases/download/${RELEASE_TAG}/${manifestNameFor(SCHEMA_VERSION)}`;
+const manifestUrl = `https://github.com/${repo}/releases/download/${RELEASE_TAG}/${manifestNameFor(SCHEMA_VERSION)}`
 
-const sha256 = (buffer) => createHash('sha256').update(buffer).digest('hex');
+const sha256 = buffer => createHash("sha256").update(buffer).digest("hex")
 
 async function emitOutput(entries) {
-  const file = process.env.GITHUB_OUTPUT;
-  const lines = Object.entries(entries).map(([key, value]) => `${key}=${value}`);
-  for (const line of lines) console.log(line);
-  if (file) await appendFile(file, `${lines.join('\n')}\n`);
+  const file = process.env.GITHUB_OUTPUT
+  const lines = Object.entries(entries).map(([key, value]) => `${key}=${value}`)
+  for (const line of lines) console.log(line)
+  if (file) await appendFile(file, `${lines.join("\n")}\n`)
 }
 
 /**
@@ -87,11 +99,11 @@ async function emitOutput(entries) {
  */
 async function publishedManifest() {
   try {
-    const response = await fetch(manifestUrl);
-    if (!response.ok) return null;
-    return await response.json();
+    const response = await fetch(manifestUrl)
+    if (!response.ok) return null
+    return await response.json()
   } catch {
-    return null;
+    return null
   }
 }
 
@@ -105,28 +117,34 @@ async function publishedManifest() {
  * database — so the next run would see no change and never correct it.
  */
 async function downloadFeed() {
-  await mkdir(WORK, { recursive: true });
-  const zipPath = path.join(WORK, 'google_transit.zip');
-  const response = await fetch(FEED_URL);
-  if (!response.ok) throw new Error(`Feed download failed: HTTP ${response.status}`);
-  const bytes = Buffer.from(await response.arrayBuffer());
-  await writeFile(zipPath, bytes);
-  return sha256(bytes);
+  await mkdir(WORK, { recursive: true })
+  const zipPath = path.join(WORK, "google_transit.zip")
+  const response = await fetch(FEED_URL)
+  if (!response.ok)
+    throw new Error(`Feed download failed: HTTP ${response.status}`)
+  const bytes = Buffer.from(await response.arrayBuffer())
+  await writeFile(zipPath, bytes)
+  return sha256(bytes)
 }
 
 async function check() {
-  const [manifest, sourceSha256] = await Promise.all([publishedManifest(), downloadFeed()]);
+  const [manifest, sourceSha256] = await Promise.all([
+    publishedManifest(),
+    downloadFeed(),
+  ])
 
   // Hash, not date. Expiry (`feed_end_date`) and republication are different
   // things and were conflated once already: a feed can be replaced long before
   // it expires, and can expire with nothing to replace it. Whether the file
   // changed is a fact; a cadence would be an inference, and nobody knows the
   // cadence.
-  const changed = manifest?.sourceSha256 !== sourceSha256;
+  const changed = manifest?.sourceSha256 !== sourceSha256
   if (!changed) {
-    console.log(`Upstream feed unchanged (${sourceSha256.slice(0, 12)}…). Nothing to publish.`);
+    console.log(
+      `Upstream feed unchanged (${sourceSha256.slice(0, 12)}…). Nothing to publish.`,
+    )
   }
-  await emitOutput({ changed: String(changed), source_sha256: sourceSha256 });
+  await emitOutput({ changed: String(changed), source_sha256: sourceSha256 })
 }
 
 /**
@@ -147,22 +165,26 @@ async function check() {
  * which is the whole thing the `VACUUM` below exists to avoid.
  */
 export async function downgradeToV1(sourcePath, destPath) {
-  await copyFile(sourcePath, destPath);
-  const db = new DatabaseSync(destPath);
-  db.exec('DROP TABLE route_directions');
-  db.exec('DROP TABLE route_shapes');
-  db.exec('DROP TABLE shapes');
-  db.exec('UPDATE meta SET schema_version = 1');
+  await copyFile(sourcePath, destPath)
+  const db = new DatabaseSync(destPath)
+  db.exec("DROP TABLE route_directions")
+  db.exec("DROP TABLE route_shapes")
+  db.exec("DROP TABLE shapes")
+  db.exec("UPDATE meta SET schema_version = 1")
   // Without this the file keeps the pages the dropped tables occupied, and a v1
   // install downloads 150 KB of nothing.
-  db.exec('VACUUM');
-  db.close();
+  db.exec("VACUUM")
+  db.close()
 }
 
 /** One generation's manifest, and the bytes it describes, staged into `dist`. */
-async function stageGeneration(sourcePath, dist, { schemaVersion, builtAt, stamp, sourceSha256, feedEndDate }) {
-  const file = `gtfs-v${schemaVersion}-${stamp}.db`;
-  const bytes = await readFile(sourcePath);
+async function stageGeneration(
+  sourcePath,
+  dist,
+  { schemaVersion, builtAt, stamp, sourceSha256, feedEndDate },
+) {
+  const file = `gtfs-v${schemaVersion}-${stamp}.db`
+  const bytes = await readFile(sourcePath)
   const manifest = {
     schemaVersion,
     builtAt,
@@ -171,14 +193,14 @@ async function stageGeneration(sourcePath, dist, { schemaVersion, builtAt, stamp
     sha256: sha256(bytes),
     sourceSha256,
     feedEndDate: feedEndDate ?? null,
-  };
+  }
 
-  await copyFile(sourcePath, path.join(dist, file));
+  await copyFile(sourcePath, path.join(dist, file))
   await writeFile(
     path.join(dist, manifestNameFor(schemaVersion)),
     `${JSON.stringify(manifest, null, 2)}\n`,
-  );
-  return manifest;
+  )
+  return manifest
 }
 
 /**
@@ -188,13 +210,17 @@ async function stageGeneration(sourcePath, dist, { schemaVersion, builtAt, stamp
  * the next `gh release upload` pointing at files from a test run.
  */
 export async function pkg(sourceSha256, { built = BUILT, dist = DIST } = {}) {
-  if (!sourceSha256) throw new Error('usage: publish.mjs package <source_sha256>');
-  if (!existsSync(built)) throw new Error(`${built} missing — run npm run build:gtfs first`);
+  if (!sourceSha256)
+    throw new Error("usage: publish.mjs package <source_sha256>")
+  if (!existsSync(built))
+    throw new Error(`${built} missing — run npm run build:gtfs first`)
 
-  const db = new DatabaseSync(built, { readOnly: true });
-  const counts = db.prepare(FLOOR_COUNTS).get();
-  const feedEndDate = db.prepare('SELECT feed_end_date FROM meta LIMIT 1').get().feed_end_date;
-  db.close();
+  const db = new DatabaseSync(built, { readOnly: true })
+  const counts = db.prepare(FLOOR_COUNTS).get()
+  const feedEndDate = db
+    .prepare("SELECT feed_end_date FROM meta LIMIT 1")
+    .get().feed_end_date
+  db.close()
 
   // The only thing standing between a bad upstream feed and a shipped one. A
   // truncated zip builds a database that is perfectly valid and perfectly
@@ -206,28 +232,34 @@ export async function pkg(sourceSha256, { built = BUILT, dist = DIST } = {}) {
   if (!meetsFloor(counts)) {
     throw new Error(
       `Refusing to publish: built database fails the floor — ${JSON.stringify(counts)}. ` +
-        'The upstream feed is most likely truncated.',
-    );
+        "The upstream feed is most likely truncated.",
+    )
   }
 
   // Colons are legal in a filename and a nuisance in every tool that handles
   // one, so the stamp is the compact ISO 8601 form. `builtAt` in the manifest
   // keeps the full timestamp, which is what the app compares. Both generations
   // share it, because they are one build.
-  const builtAt = new Date().toISOString().replace(/\.\d+Z$/, 'Z');
-  const stamp = builtAt.replace(/[-:]/g, '');
-  const shared = { builtAt, stamp, sourceSha256, feedEndDate };
+  const builtAt = new Date().toISOString().replace(/\.\d+Z$/, "Z")
+  const stamp = builtAt.replace(/[-:]/g, "")
+  const shared = { builtAt, stamp, sourceSha256, feedEndDate }
 
-  await mkdir(dist, { recursive: true });
+  await mkdir(dist, { recursive: true })
 
-  const current = await stageGeneration(built, dist, { ...shared, schemaVersion: SCHEMA_VERSION });
+  const current = await stageGeneration(built, dist, {
+    ...shared,
+    schemaVersion: SCHEMA_VERSION,
+  })
 
-  const legacyPath = path.join(dist, 'gtfs-v1-source.db');
-  await downgradeToV1(built, legacyPath);
-  const legacy = await stageGeneration(legacyPath, dist, { ...shared, schemaVersion: 1 });
-  await rm(legacyPath, { force: true });
+  const legacyPath = path.join(dist, "gtfs-v1-source.db")
+  await downgradeToV1(built, legacyPath)
+  const legacy = await stageGeneration(legacyPath, dist, {
+    ...shared,
+    schemaVersion: 1,
+  })
+  await rm(legacyPath, { force: true })
 
-  console.log(JSON.stringify({ current, legacy, counts }, null, 2));
+  console.log(JSON.stringify({ current, legacy, counts }, null, 2))
   // The manifest names are emitted rather than spelled out in the workflow.
   // `manifest-v2.json` was written there as a literal, which meant the day
   // `SCHEMA_VERSION` became 3 the upload step would go looking for a file this
@@ -238,8 +270,8 @@ export async function pkg(sourceSha256, { built = BUILT, dist = DIST } = {}) {
     legacy_file: legacy.file,
     manifest: manifestNameFor(SCHEMA_VERSION),
     legacy_manifest: manifestNameFor(1),
-  });
-  return { current, legacy };
+  })
+  return { current, legacy }
 }
 
 /**
@@ -250,17 +282,20 @@ export async function pkg(sourceSha256, { built = BUILT, dist = DIST } = {}) {
  * the test process before a single assertion. The failure reads as the whole
  * suite refusing to start rather than as an import doing something.
  */
-if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
-  const [command, argument] = process.argv.slice(2);
-  const commands = { check, package: () => pkg(argument) };
+if (
+  process.argv[1] &&
+  pathToFileURL(process.argv[1]).href === import.meta.url
+) {
+  const [command, argument] = process.argv.slice(2)
+  const commands = { check, package: () => pkg(argument) }
 
   if (!Object.hasOwn(commands, command)) {
-    console.error(`usage: publish.mjs <${Object.keys(commands).join('|')}>`);
-    process.exit(2);
+    console.error(`usage: publish.mjs <${Object.keys(commands).join("|")}>`)
+    process.exit(2)
   }
 
-  commands[command]().catch((error) => {
-    console.error(error);
-    process.exit(1);
-  });
+  commands[command]().catch(error => {
+    console.error(error)
+    process.exit(1)
+  })
 }

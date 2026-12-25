@@ -1,7 +1,7 @@
-import { schedule } from '../../lib/schedule';
-import { parseArrivals } from './parse';
-import { parseVehicles } from './vehicles';
-import type { ArrivalsResult, FleetResult } from './types';
+import { schedule } from "../../lib/schedule"
+import { parseArrivals } from "./parse"
+import { parseVehicles } from "./vehicles"
+import type { ArrivalsResult, FleetResult } from "./types"
 
 /**
  * The one place in the app that talks to the network.
@@ -18,16 +18,16 @@ import type { ArrivalsResult, FleetResult } from './types';
  * `fetch` satisfies it without a cast and a test can supply a plain object.
  */
 export type HttpResponse = {
-  readonly ok: boolean;
-  readonly status: number;
-  readonly headers: { get(name: string): string | null };
-  text(): Promise<string>;
-};
+  readonly ok: boolean
+  readonly status: number
+  readonly headers: { get(name: string): string | null }
+  text(): Promise<string>
+}
 
 export type FetchLike = (
   url: string,
   init?: { signal?: AbortSignal },
-) => Promise<HttpResponse>;
+) => Promise<HttpResponse>
 
 export interface TheBusClient {
   /**
@@ -47,7 +47,7 @@ export interface TheBusClient {
   arrivals(
     stopCode: string,
     options?: { signal?: AbortSignal; fresh?: boolean },
-  ): Promise<ArrivalsResult>;
+  ): Promise<ArrivalsResult>
 
   /**
    * Every bus on Oahu, in one request.
@@ -68,35 +68,41 @@ export interface TheBusClient {
    * one place — applied in both directions, so a bus leaves the map the same way
    * it arrives — is worth more than trimming the array early.
    */
-  vehicles(options?: { signal?: AbortSignal }): Promise<FleetResult>;
+  vehicles(options?: { signal?: AbortSignal }): Promise<FleetResult>
 }
 
 export type TheBusClientConfig = {
-  appId: string;
-  baseUrl?: string;
+  appId: string
+  baseUrl?: string
   /** Per attempt, not for the call as a whole. */
-  timeoutMs?: number;
-  retryDelayMs?: number;
-  fetch?: FetchLike;
-};
+  timeoutMs?: number
+  retryDelayMs?: number
+  fetch?: FetchLike
+}
 
 /**
  * `https`, though the vendor documents only `http`. iOS App Transport
  * Security blocks cleartext, so the documented URL fails on a device while
  * working in Node; the TLS host is verified and serves every endpoint.
  */
-const BASE_URL = 'https://api.thebus.org';
-const TIMEOUT_MS = 15_000;
-const RETRY_DELAY_MS = 1_000;
+const BASE_URL = "https://api.thebus.org"
+const TIMEOUT_MS = 15_000
+const RETRY_DELAY_MS = 1_000
 
 /** One retry, so two attempts in total. */
-const ATTEMPTS = 2;
+const ATTEMPTS = 2
 
-const unreachable: ArrivalsResult = { ok: false, failure: { kind: 'unreachable' } };
-const fleetUnreachable: FleetResult = { ok: false, failure: { kind: 'unreachable' } };
+const unreachable: ArrivalsResult = {
+  ok: false,
+  failure: { kind: "unreachable" },
+}
+const fleetUnreachable: FleetResult = {
+  ok: false,
+  failure: { kind: "unreachable" },
+}
 
 function isJson(response: HttpResponse): boolean {
-  return response.headers.get('content-type')?.includes('json') ?? false;
+  return response.headers.get("content-type")?.includes("json") ?? false
 }
 
 export function createTheBusClient(config: TheBusClientConfig): TheBusClient {
@@ -106,7 +112,7 @@ export function createTheBusClient(config: TheBusClientConfig): TheBusClient {
     timeoutMs = TIMEOUT_MS,
     retryDelayMs = RETRY_DELAY_MS,
     fetch: fetchImpl = globalThis.fetch,
-  } = config;
+  } = config
 
   /**
    * One attempt, bounded by `timeoutMs`.
@@ -119,24 +125,27 @@ export function createTheBusClient(config: TheBusClientConfig): TheBusClient {
    * A response that arrives and is merely wrong is not this function's
    * business — it comes back as an `HttpResponse` for the caller to read.
    */
-  async function attempt(url: string, signal?: AbortSignal): Promise<HttpResponse | null> {
-    const controller = new AbortController();
-    const abort = () => controller.abort();
-    signal?.addEventListener('abort', abort);
-    const cancelTimeout = schedule(abort, timeoutMs);
+  async function attempt(
+    url: string,
+    signal?: AbortSignal,
+  ): Promise<HttpResponse | null> {
+    const controller = new AbortController()
+    const abort = () => controller.abort()
+    signal?.addEventListener("abort", abort)
+    const cancelTimeout = schedule(abort, timeoutMs)
 
     try {
-      return await fetchImpl(url, { signal: controller.signal });
+      return await fetchImpl(url, { signal: controller.signal })
     } catch {
       // Deliberately swallowed rather than rethrown or logged. The rejection
       // reason from `fetch` can contain the full request URL, and that URL
       // carries the AppID — now the user's own credential, read out of the
       // keychain, which makes keeping it out of logs and screens a stronger
       // obligation than it was when every install shared one.
-      return null;
+      return null
     } finally {
-      cancelTimeout();
-      signal?.removeEventListener('abort', abort);
+      cancelTimeout()
+      signal?.removeEventListener("abort", abort)
     }
   }
 
@@ -146,12 +155,12 @@ export function createTheBusClient(config: TheBusClientConfig): TheBusClient {
   ): Promise<ArrivalsResult> {
     const url =
       `${baseUrl}/arrivalsJSON/?key=${encodeURIComponent(appId)}` +
-      `&stop=${encodeURIComponent(stopCode)}`;
+      `&stop=${encodeURIComponent(stopCode)}`
 
     for (let remaining = ATTEMPTS; remaining > 0; remaining -= 1) {
-      if (options?.signal?.aborted) return unreachable;
+      if (options?.signal?.aborted) return unreachable
 
-      const response = await attempt(url, options?.signal);
+      const response = await attempt(url, options?.signal)
 
       if (response !== null) {
         // A 404 is an IIS HTML page and a 5xx has no body worth reading;
@@ -159,28 +168,28 @@ export function createTheBusClient(config: TheBusClientConfig): TheBusClient {
         // content-type check is what keeps `JSON.parse` from throwing on that
         // HTML and turning an outage into a crash.
         if (response.ok && isJson(response)) {
-          const text = await response.text();
+          const text = await response.text()
           try {
-            return parseArrivals(JSON.parse(text));
+            return parseArrivals(JSON.parse(text))
           } catch {
             // Well-formed HTTP carrying malformed JSON. Retrying will not fix
             // it, and it is not an outage.
-            return { ok: false, failure: { kind: 'malformed' } };
+            return { ok: false, failure: { kind: "malformed" } }
           }
         }
         // A 4xx is the server's settled answer — a wrong path, a rejected
         // request — and asking again produces the same page while spending
         // another request against a quota shared by every install. Only a 5xx
         // and a dropped connection are worth a second attempt.
-        if (response.status >= 400 && response.status < 500) return unreachable;
+        if (response.status >= 400 && response.status < 500) return unreachable
       }
 
-      const last = remaining === 1;
-      if (last || options?.signal?.aborted) break;
-      await new Promise<void>((resolve) => schedule(resolve, retryDelayMs));
+      const last = remaining === 1
+      if (last || options?.signal?.aborted) break
+      await new Promise<void>(resolve => schedule(resolve, retryDelayMs))
     }
 
-    return unreachable;
+    return unreachable
   }
 
   /**
@@ -193,28 +202,31 @@ export function createTheBusClient(config: TheBusClientConfig): TheBusClient {
    * depending on a header. The vendor documents this endpoint as XML only and
    * there is no working JSON form.
    */
-  async function vehicles(options?: { signal?: AbortSignal }): Promise<FleetResult> {
-    const url = `${baseUrl}/vehicle/?key=${encodeURIComponent(appId)}`;
+  async function vehicles(options?: {
+    signal?: AbortSignal
+  }): Promise<FleetResult> {
+    const url = `${baseUrl}/vehicle/?key=${encodeURIComponent(appId)}`
 
     for (let remaining = ATTEMPTS; remaining > 0; remaining -= 1) {
-      if (options?.signal?.aborted) return fleetUnreachable;
+      if (options?.signal?.aborted) return fleetUnreachable
 
-      const response = await attempt(url, options?.signal);
+      const response = await attempt(url, options?.signal)
 
       if (response !== null) {
-        if (response.ok) return parseVehicles(await response.text());
+        if (response.ok) return parseVehicles(await response.text())
         // A 4xx is the server's settled answer; only a 5xx and a dropped
         // connection are worth a second attempt. Same reasoning as `arrivals`.
-        if (response.status >= 400 && response.status < 500) return fleetUnreachable;
+        if (response.status >= 400 && response.status < 500)
+          return fleetUnreachable
       }
 
-      const last = remaining === 1;
-      if (last || options?.signal?.aborted) break;
-      await new Promise<void>((resolve) => schedule(resolve, retryDelayMs));
+      const last = remaining === 1
+      if (last || options?.signal?.aborted) break
+      await new Promise<void>(resolve => schedule(resolve, retryDelayMs))
     }
 
-    return fleetUnreachable;
+    return fleetUnreachable
   }
 
-  return { arrivals, vehicles };
+  return { arrivals, vehicles }
 }

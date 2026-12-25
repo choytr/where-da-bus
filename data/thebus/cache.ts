@@ -1,5 +1,5 @@
-import type { TheBusClient } from './client';
-import type { ArrivalsResult } from './types';
+import type { TheBusClient } from "./client"
+import type { ArrivalsResult } from "./types"
 
 /**
  * Two requests for the same stop should cost one request.
@@ -24,74 +24,77 @@ import type { ArrivalsResult } from './types';
  */
 
 /** Shorter than the 60 s poll, so the cache can never suppress a scheduled refresh. */
-const TTL_MS = 30_000;
+const TTL_MS = 30_000
 
 type Entry = {
-  promise: Promise<ArrivalsResult>;
-  controller: AbortController;
+  promise: Promise<ArrivalsResult>
+  controller: AbortController
   /** How many callers still want this result. See the abort handling below. */
-  waiting: number;
-};
+  waiting: number
+}
 
 export type CacheOptions = {
-  ttlMs?: number;
+  ttlMs?: number
   /** Injectable so tests do not depend on wall-clock time. */
-  now?: () => number;
-};
+  now?: () => number
+}
 
-export function withCache(inner: TheBusClient, options: CacheOptions = {}): TheBusClient {
-  const { ttlMs = TTL_MS, now = Date.now } = options;
+export function withCache(
+  inner: TheBusClient,
+  options: CacheOptions = {},
+): TheBusClient {
+  const { ttlMs = TTL_MS, now = Date.now } = options
 
-  const fresh = new Map<string, { result: ArrivalsResult; at: number }>();
-  const inFlight = new Map<string, Entry>();
+  const fresh = new Map<string, { result: ArrivalsResult; at: number }>()
+  const inFlight = new Map<string, Entry>()
 
   function cached(stopCode: string): ArrivalsResult | null {
-    const hit = fresh.get(stopCode);
-    if (hit === undefined) return null;
+    const hit = fresh.get(stopCode)
+    if (hit === undefined) return null
     if (now() - hit.at >= ttlMs) {
-      fresh.delete(stopCode);
-      return null;
+      fresh.delete(stopCode)
+      return null
     }
-    return hit.result;
+    return hit.result
   }
 
   function start(stopCode: string): Entry {
-    const controller = new AbortController();
+    const controller = new AbortController()
 
     const promise = inner
       .arrivals(stopCode, { signal: controller.signal })
-      .then((result) => {
-        if (result.ok) fresh.set(stopCode, { result, at: now() });
-        return result;
+      .then(result => {
+        if (result.ok) fresh.set(stopCode, { result, at: now() })
+        return result
       })
       .finally(() => {
-        inFlight.delete(stopCode);
-      });
+        inFlight.delete(stopCode)
+      })
 
-    const entry: Entry = { promise, controller, waiting: 0 };
-    inFlight.set(stopCode, entry);
-    return entry;
+    const entry: Entry = { promise, controller, waiting: 0 }
+    inFlight.set(stopCode, entry)
+    return entry
   }
 
   async function arrivals(
     stopCode: string,
     requestOptions?: { signal?: AbortSignal; fresh?: boolean },
   ): Promise<ArrivalsResult> {
-    const wantsFresh = requestOptions?.fresh === true;
-    const signal = requestOptions?.signal;
+    const wantsFresh = requestOptions?.fresh === true
+    const signal = requestOptions?.signal
 
     if (!wantsFresh) {
-      const hit = cached(stopCode);
-      if (hit !== null) return hit;
+      const hit = cached(stopCode)
+      if (hit !== null) return hit
     }
 
     // A caller demanding fresh data drops the cached copy so that everyone
     // else stops being served it too — a pull-to-refresh means "this is stale",
     // and that is true for every screen, not just the one that pulled.
-    if (wantsFresh) fresh.delete(stopCode);
+    if (wantsFresh) fresh.delete(stopCode)
 
-    const entry = inFlight.get(stopCode) ?? start(stopCode);
-    entry.waiting += 1;
+    const entry = inFlight.get(stopCode) ?? start(stopCode)
+    entry.waiting += 1
 
     /**
      * One caller's abort must not cancel a request another caller is still
@@ -100,12 +103,12 @@ export function withCache(inner: TheBusClient, options: CacheOptions = {}): TheB
      * cancelled only once *every* caller has walked away, which is also what
      * keeps an unmount from leaving a request running for nobody.
      */
-    let released = false;
+    let released = false
     const release = () => {
-      if (released) return;
-      released = true;
-      entry.waiting -= 1;
-      if (entry.waiting > 0) return;
+      if (released) return
+      released = true
+      entry.waiting -= 1
+      if (entry.waiting > 0) return
 
       // Nobody is left waiting, so this request is abandoned. It has to leave
       // the in-flight map *before* being aborted, or a caller arriving in the
@@ -113,19 +116,19 @@ export function withCache(inner: TheBusClient, options: CacheOptions = {}): TheB
       // that is already dead and be handed its failure as if it were an answer.
       // That window is one tap wide: select a pin, select another, select the
       // first again.
-      if (inFlight.get(stopCode) === entry) inFlight.delete(stopCode);
-      entry.controller.abort();
-    };
+      if (inFlight.get(stopCode) === entry) inFlight.delete(stopCode)
+      entry.controller.abort()
+    }
 
-    signal?.addEventListener('abort', release);
+    signal?.addEventListener("abort", release)
 
     try {
-      return await entry.promise;
+      return await entry.promise
     } finally {
-      signal?.removeEventListener('abort', release);
+      signal?.removeEventListener("abort", release)
       if (!released) {
-        released = true;
-        entry.waiting -= 1;
+        released = true
+        entry.waiting -= 1
       }
     }
   }
@@ -136,5 +139,5 @@ export function withCache(inner: TheBusClient, options: CacheOptions = {}): TheB
    * by one screen, and a second layer of staleness under a view whose entire
    * job is to say how old each bus's position is would be actively wrong.
    */
-  return { arrivals, vehicles: (options) => inner.vehicles(options) };
+  return { arrivals, vehicles: options => inner.vehicles(options) }
 }

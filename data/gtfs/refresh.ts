@@ -1,5 +1,5 @@
-import { SCHEMA_VERSION, meetsFloor } from './sql';
-import type { DatabaseFiles } from './files';
+import { SCHEMA_VERSION, meetsFloor } from "./sql"
+import type { DatabaseFiles } from "./files"
 
 /**
  * Deciding whether a newer build of the stop data exists, and getting it onto
@@ -25,7 +25,8 @@ import type { DatabaseFiles } from './files';
  * repository, and a setting whose only correct value is the default is a way to
  * get it wrong.
  */
-const RELEASE_BASE = 'https://github.com/choytr/where-da-bus/releases/download/data';
+const RELEASE_BASE =
+  "https://github.com/choytr/where-da-bus/releases/download/data"
 
 /**
  * The manifest describing builds **this binary can read**, named for its schema.
@@ -47,7 +48,7 @@ const RELEASE_BASE = 'https://github.com/choytr/where-da-bus/releases/download/d
  * alive is the publisher's job, and `manifestNameFor` in
  * `scripts/build-gtfs/publish.mjs` is where it is done.
  */
-export const MANIFEST_URL = `${RELEASE_BASE}/manifest-v${SCHEMA_VERSION}.json`;
+export const MANIFEST_URL = `${RELEASE_BASE}/manifest-v${SCHEMA_VERSION}.json`
 
 /**
  * What the Action publishes alongside each build.
@@ -58,26 +59,26 @@ export const MANIFEST_URL = `${RELEASE_BASE}/manifest-v${SCHEMA_VERSION}.json`;
  * that would have stopped refreshing exactly when it mattered most.
  */
 export type Manifest = {
-  schemaVersion: number;
-  builtAt: string;
-  file: string;
-  bytes: number;
-  sha256: string;
-  feedEndDate: string | null;
-};
+  schemaVersion: number
+  builtAt: string
+  file: string
+  bytes: number
+  sha256: string
+  feedEndDate: string | null
+}
 
 function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
+  return typeof value === "object" && value !== null && !Array.isArray(value)
 }
 
 function text(source: Record<string, unknown>, key: string): string | null {
-  const value = source[key];
-  return typeof value === 'string' && value !== '' ? value : null;
+  const value = source[key]
+  return typeof value === "string" && value !== "" ? value : null
 }
 
 function count(source: Record<string, unknown>, key: string): number | null {
-  const value = source[key];
-  return typeof value === 'number' && Number.isFinite(value) ? value : null;
+  const value = source[key]
+  return typeof value === "number" && Number.isFinite(value) ? value : null
 }
 
 /**
@@ -91,25 +92,25 @@ function count(source: Record<string, unknown>, key: string): number | null {
  * otherwise re-download on every launch forever.
  */
 export function parseManifest(value: unknown): Manifest | null {
-  if (!isRecord(value)) return null;
+  if (!isRecord(value)) return null
 
-  const schemaVersion = count(value, 'schemaVersion');
-  const builtAt = text(value, 'builtAt');
-  const file = text(value, 'file');
-  const bytes = count(value, 'bytes');
-  const sha256 = text(value, 'sha256');
-  const feedEndDate = text(value, 'feedEndDate');
+  const schemaVersion = count(value, "schemaVersion")
+  const builtAt = text(value, "builtAt")
+  const file = text(value, "file")
+  const bytes = count(value, "bytes")
+  const sha256 = text(value, "sha256")
+  const feedEndDate = text(value, "feedEndDate")
 
-  if (schemaVersion === null || builtAt === null || file === null) return null;
-  if (bytes === null || sha256 === null) return null;
-  if (Number.isNaN(Date.parse(builtAt))) return null;
+  if (schemaVersion === null || builtAt === null || file === null) return null
+  if (bytes === null || sha256 === null) return null
+  if (Number.isNaN(Date.parse(builtAt))) return null
 
   // A generation name is used as a filename and as `databaseName` for
   // expo-sqlite. A published manifest naming `../something` would be a
   // path, and this is the one place that can still say no.
-  if (file.includes('/') || file.includes('\\')) return null;
+  if (file.includes("/") || file.includes("\\")) return null
 
-  return { schemaVersion, builtAt, file, bytes, sha256, feedEndDate };
+  return { schemaVersion, builtAt, file, bytes, sha256, feedEndDate }
 }
 
 /**
@@ -120,7 +121,7 @@ export function parseManifest(value: unknown): Manifest | null {
  */
 export type FetchManifest = (
   url: string,
-) => Promise<{ ok: boolean; status: number; json(): Promise<unknown> }>;
+) => Promise<{ ok: boolean; status: number; json(): Promise<unknown> }>
 
 /**
  * The published build, if it is newer than the one in use and readable by this
@@ -136,24 +137,28 @@ export async function checkForUpdate(
   fetchImpl: FetchManifest,
   currentBuiltAt: string | null,
 ): Promise<Manifest | null> {
-  const response = await fetchImpl(MANIFEST_URL);
+  const response = await fetchImpl(MANIFEST_URL)
   if (!response.ok) {
-    throw new Error(`Could not read the stop-data manifest: HTTP ${response.status}`);
+    throw new Error(
+      `Could not read the stop-data manifest: HTTP ${response.status}`,
+    )
   }
 
-  const manifest = parseManifest(await response.json());
+  const manifest = parseManifest(await response.json())
   if (manifest === null) {
-    throw new Error('The stop-data manifest could not be read.');
+    throw new Error("The stop-data manifest could not be read.")
   }
 
   // Belt to the filename's braces. The app only ever asks for its own schema's
   // filename, so this should be unreachable — which is exactly why it is
   // checked rather than assumed, since the day it is reachable is the day a
   // publish went out under the wrong name and nothing else would notice.
-  if (manifest.schemaVersion !== SCHEMA_VERSION) return null;
+  if (manifest.schemaVersion !== SCHEMA_VERSION) return null
 
-  if (currentBuiltAt === null) return manifest;
-  return Date.parse(manifest.builtAt) > Date.parse(currentBuiltAt) ? manifest : null;
+  if (currentBuiltAt === null) return manifest
+  return Date.parse(manifest.builtAt) > Date.parse(currentBuiltAt)
+    ? manifest
+    : null
 }
 
 /**
@@ -175,23 +180,23 @@ export async function downloadDatabase(
   manifest: Manifest,
   files: DatabaseFiles,
 ): Promise<string> {
-  const part = `${manifest.file}.part`;
+  const part = `${manifest.file}.part`
 
   // A previous run killed mid-download leaves one of these behind, and
   // `downloadFileAsync` is not required to overwrite.
-  files.remove(part);
-  await files.download(`${RELEASE_BASE}/${manifest.file}`, part);
+  files.remove(part)
+  await files.download(`${RELEASE_BASE}/${manifest.file}`, part)
 
-  const digest = await files.sha256(part);
+  const digest = await files.sha256(part)
   if (digest !== manifest.sha256) {
-    files.remove(part);
+    files.remove(part)
     throw new Error(
       `Downloaded stop data did not match its checksum (expected ${manifest.sha256}, got ${digest}).`,
-    );
+    )
   }
 
-  files.rename(part, manifest.file);
-  return manifest.file;
+  files.rename(part, manifest.file)
+  return manifest.file
 }
 
 /**
@@ -217,28 +222,30 @@ export async function installUpdate(
   manifest: Manifest,
   files: DatabaseFiles,
 ): Promise<{ file: string; builtAt: string }> {
-  const file = await downloadDatabase(manifest, files);
+  const file = await downloadDatabase(manifest, files)
 
   try {
-    const { schemaVersion, counts } = await files.inspect(file);
+    const { schemaVersion, counts } = await files.inspect(file)
     if (schemaVersion !== null && schemaVersion !== SCHEMA_VERSION) {
-      throw new Error(`Downloaded stop data is schema v${schemaVersion}, not v${SCHEMA_VERSION}.`);
+      throw new Error(
+        `Downloaded stop data is schema v${schemaVersion}, not v${SCHEMA_VERSION}.`,
+      )
     }
     if (!meetsFloor(counts)) {
       throw new Error(
         `Downloaded stop data is too small to be a whole feed (${JSON.stringify(counts)}).`,
-      );
+      )
     }
   } catch (error) {
-    files.remove(file);
-    throw error;
+    files.remove(file)
+    throw error
   }
 
-  return { file, builtAt: manifest.builtAt };
+  return { file, builtAt: manifest.builtAt }
 }
 
 /** Every generation this publisher has ever produced, of any schema. */
-const GENERATION_PREFIX = 'gtfs-v';
+const GENERATION_PREFIX = "gtfs-v"
 
 /**
  * Whether this binary can open `file` at all.
@@ -256,7 +263,7 @@ const GENERATION_PREFIX = 'gtfs-v';
  * timestamps with one it cannot use.
  */
 export function isReadableGeneration(file: string): boolean {
-  return file.startsWith(`${GENERATION_PREFIX}${SCHEMA_VERSION}-`);
+  return file.startsWith(`${GENERATION_PREFIX}${SCHEMA_VERSION}-`)
 }
 
 /**
@@ -275,8 +282,13 @@ export function isReadableGeneration(file: string): boolean {
  * sweep is sequenced before the refresh at launch, so there is never a
  * generation on disk that the pointer has not yet been moved onto.
  */
-export function staleGenerations(names: readonly string[], keep: string | null): string[] {
+export function staleGenerations(
+  names: readonly string[],
+  keep: string | null,
+): string[] {
   return names.filter(
-    (name) => name.startsWith(GENERATION_PREFIX) && (keep === null || !name.startsWith(keep)),
-  );
+    name =>
+      name.startsWith(GENERATION_PREFIX) &&
+      (keep === null || !name.startsWith(keep)),
+  )
 }

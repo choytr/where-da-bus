@@ -1,5 +1,5 @@
-import { adherenceOf } from './adherence';
-import type { BusOnMap } from './useVehicles';
+import { adherenceOf } from "./adherence"
+import type { BusOnMap } from "./useVehicles"
 
 /**
  * What a bus says about itself, in words, for the popup that opens when one is
@@ -24,11 +24,11 @@ import type { BusOnMap } from './useVehicles';
  * current, and every change costs a re-snapshot of the marker.
  */
 export function ageWords(ageMs: number): string {
-  const seconds = Math.floor(ageMs / 1000);
-  if (seconds < 15) return 'here now';
-  if (seconds < 60) return `here ${Math.floor(seconds / 15) * 15} s ago`;
-  const minutes = Math.floor(seconds / 60);
-  return `here ${minutes} min ago`;
+  const seconds = Math.floor(ageMs / 1000)
+  if (seconds < 15) return "here now"
+  if (seconds < 60) return `here ${Math.floor(seconds / 15) * 15} s ago`
+  const minutes = Math.floor(seconds / 60)
+  return `here ${minutes} min ago`
 }
 
 /**
@@ -46,14 +46,14 @@ export function ageWords(ageMs: number): string {
  */
 export function latenessWords(adherence: number | null): string {
   switch (adherenceOf(adherence)) {
-    case 'unknown':
-      return 'Not reporting';
-    case 'onTime':
-      return 'On time';
-    case 'early':
-      return `${Math.round(adherence ?? 0)} min ahead`;
-    case 'late':
-      return `${Math.abs(Math.round(adherence ?? 0))} min behind`;
+    case "unknown":
+      return "Not reporting"
+    case "onTime":
+      return "On time"
+    case "early":
+      return `${Math.round(adherence ?? 0)} min ahead`
+    case "late":
+      return `${Math.abs(Math.round(adherence ?? 0))} min behind`
   }
 }
 
@@ -70,7 +70,7 @@ export function latenessWords(adherence: number | null): string {
  * nobody is reading.
  */
 export function busLabel(bus: BusOnMap): string {
-  return bus.vehicle.number;
+  return bus.vehicle.number
 }
 
 /**
@@ -81,5 +81,9 @@ export function busLabel(bus: BusOnMap): string {
  * must never be displayed, logged or persisted.
  */
 export function busDetailLines(bus: BusOnMap): readonly string[] {
-  return [busLabel(bus), latenessWords(bus.vehicle.adherence), ageWords(bus.ageMs)];
+  return [
+    busLabel(bus),
+    latenessWords(bus.vehicle.adherence),
+    ageWords(bus.ageMs),
+  ]
 }

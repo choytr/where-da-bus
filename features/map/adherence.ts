@@ -12,7 +12,7 @@
  */
 
 /** The four states. `unknown` is a bus that did not say, not a bus that is fine. */
-export type Adherence = 'late' | 'early' | 'onTime' | 'unknown';
+export type Adherence = "late" | "early" | "onTime" | "unknown"
 
 /**
  * The band around zero that counts as on time, in minutes.
@@ -26,8 +26,8 @@ export type Adherence = 'late' | 'early' | 'onTime' | 'unknown';
  * Both are tuning knobs. Neither is measured, and the right band is a judgement
  * only a device can settle.
  */
-const LATE_MINUTES = 5;
-const EARLY_MINUTES = 2;
+const LATE_MINUTES = 5
+const EARLY_MINUTES = 2
 
 /**
  * **Positive minutes mean EARLY.** The vendor's sign convention, recorded in
@@ -40,8 +40,8 @@ const EARLY_MINUTES = 2;
  * outside any plausible range still has to resolve rather than fall through.
  */
 export function adherenceOf(minutes: number | null): Adherence {
-  if (minutes === null) return 'unknown';
-  if (minutes <= -LATE_MINUTES) return 'late';
-  if (minutes >= EARLY_MINUTES) return 'early';
-  return 'onTime';
+  if (minutes === null) return "unknown"
+  if (minutes <= -LATE_MINUTES) return "late"
+  if (minutes >= EARLY_MINUTES) return "early"
+  return "onTime"
 }

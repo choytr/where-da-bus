@@ -1,6 +1,6 @@
-import { useSyncExternalStore } from 'react';
-import { router } from 'expo-router';
-import { enterRouteMode } from './routeMode';
+import { useSyncExternalStore } from "react"
+import { router } from "expo-router"
+import { enterRouteMode } from "./routeMode"
 
 /**
  * *Show me that on the map* — asked from anywhere, answered by `MapScreen`.
@@ -23,12 +23,12 @@ import { enterRouteMode } from './routeMode';
 
 export type MapRequest =
   /** Anchor here, frame the camera and open this stop's card. */
-  | { readonly kind: 'stop'; readonly stopId: string }
+  | { readonly kind: "stop"; readonly stopId: string }
   /**
    * Draw this route. Carries `route_id`, because that is what `routeMode` and
    * every GTFS query key on.
    */
-  | { readonly kind: 'route'; readonly routeId: string }
+  | { readonly kind: "route"; readonly routeId: string }
   /**
    * Draw the route an arrival is for, from the stop it was read at.
    *
@@ -43,9 +43,9 @@ export type MapRequest =
    * only where one is actually reporting.
    */
   | {
-      readonly kind: 'arrival';
-      readonly routeName: string;
-      readonly tripId: string | null;
+      readonly kind: "arrival"
+      readonly routeName: string
+      readonly tripId: string | null
       /**
        * The sign on the front of the bus, which is what tells the map **which
        * way** to open.
@@ -56,45 +56,45 @@ export type MapRequest =
        * turns this into a direction; null, or a sign the asset does not carry,
        * leaves the direction alone rather than guessing.
        */
-      readonly headsign: string | null;
+      readonly headsign: string | null
       /**
        * The stop the arrival was read at, whose card the map opens so the rider
        * lands on the board they came from. Null while that row is still being
        * resolved on `/stop/[code]`, in which case the route is drawn and no
        * card opens.
        */
-      readonly stopId: string | null;
-    };
+      readonly stopId: string | null
+    }
 
-let current: MapRequest | null = null;
-const listeners = new Set<() => void>();
+let current: MapRequest | null = null
+const listeners = new Set<() => void>()
 
 function subscribe(listener: () => void): () => void {
-  listeners.add(listener);
+  listeners.add(listener)
   return () => {
-    listeners.delete(listener);
-  };
+    listeners.delete(listener)
+  }
 }
 
 function snapshot(): MapRequest | null {
-  return current;
+  return current
 }
 
 function set(next: MapRequest | null): void {
   // `useSyncExternalStore` compares by identity, so an unchanged value handed
   // out as a fresh object would re-render every subscriber.
-  if (current === next) return;
-  current = next;
-  for (const listener of listeners) listener();
+  if (current === next) return
+  current = next
+  for (const listener of listeners) listener()
 }
 
 export function useMapRequest(): MapRequest | null {
-  return useSyncExternalStore(subscribe, snapshot);
+  return useSyncExternalStore(subscribe, snapshot)
 }
 
 /** Taken by `MapScreen` once it has acted, so it cannot be acted on twice. */
 export function clearMapRequest(): void {
-  set(null);
+  set(null)
 }
 
 /**
@@ -119,8 +119,8 @@ export function showOnMap(request: MapRequest): void {
   // Route mode is entered here rather than in `MapScreen` for the one request
   // that can: it survives leaving the tab, so setting it at the source means
   // the map is already drawing the right route on its very first frame.
-  if (request.kind === 'route') enterRouteMode(request.routeId);
-  set(request);
-  if (router.canDismiss()) router.dismissAll();
-  router.navigate('/');
+  if (request.kind === "route") enterRouteMode(request.routeId)
+  set(request)
+  if (router.canDismiss()) router.dismissAll()
+  router.navigate("/")
 }

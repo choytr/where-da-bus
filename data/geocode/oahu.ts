@@ -1,4 +1,4 @@
-import type { Coords } from '../../lib/distance';
+import type { Coords } from "../../lib/distance"
 
 /**
  * Turning what someone typed into a point on Oahu, or admitting it is not one.
@@ -53,7 +53,7 @@ export const OAHU_BOUNDS = {
   maxLat: 21.75,
   minLon: -158.35,
   maxLon: -157.6,
-} as const;
+} as const
 
 export function isOnOahu({ lat, lon }: Coords): boolean {
   return (
@@ -61,11 +61,12 @@ export function isOnOahu({ lat, lon }: Coords): boolean {
     lat <= OAHU_BOUNDS.maxLat &&
     lon >= OAHU_BOUNDS.minLon &&
     lon <= OAHU_BOUNDS.maxLon
-  );
+  )
 }
 
 /** Already names the state or the city, so appending would only confuse it. */
-const NAMES_THE_PLACE = /\b(hi|hawaii|hawai'i|hawaiʻi|honolulu|oahu|o'ahu|oʻahu)\b/i;
+const NAMES_THE_PLACE =
+  /\b(hi|hawaii|hawai'i|hawaiʻi|honolulu|oahu|o'ahu|oʻahu)\b/i
 
 /**
  * What actually gets asked. Exported because it is the half of the fix that is
@@ -73,60 +74,65 @@ const NAMES_THE_PLACE = /\b(hi|hawaii|hawai'i|hawaiʻi|honolulu|oahu|o'ahu|oʻah
  * more than the comment above it.
  */
 export function biasedQuery(query: string): string {
-  const trimmed = query.trim();
-  if (trimmed === '') return trimmed;
-  return NAMES_THE_PLACE.test(trimmed) ? trimmed : `${trimmed}, HI`;
+  const trimmed = query.trim()
+  if (trimmed === "") return trimmed
+  return NAMES_THE_PLACE.test(trimmed) ? trimmed : `${trimmed}, HI`
 }
 
 export type GeocodeResult =
   /** A point on the island, ready to anchor the map on. */
-  | { kind: 'found'; coords: Coords }
+  | { kind: "found"; coords: Coords }
   /** The geocoder was sure, and it was somewhere else entirely. */
-  | { kind: 'offIsland' }
+  | { kind: "offIsland" }
   /** Nothing matched at all. */
-  | { kind: 'none' }
+  | { kind: "none" }
   /** The lookup itself failed — offline, rate-limited, refused. */
-  | { kind: 'failed' };
+  | { kind: "failed" }
 
 /** Just enough of `expo-location` to be substituted in a test. */
-export type GeocodeFn = (address: string) => Promise<{ latitude: number; longitude: number }[]>;
+export type GeocodeFn = (
+  address: string,
+) => Promise<{ latitude: number; longitude: number }[]>
 
 /**
  * `geocode` is injected rather than imported so this can be tested without the
  * native module, and so the one place that knows about `expo-location` stays
  * the caller. Everything above is arithmetic and string handling.
  */
-export async function findOnOahu(query: string, geocode: GeocodeFn): Promise<GeocodeResult> {
-  const plain = query.trim();
-  if (plain === '') return { kind: 'none' };
+export async function findOnOahu(
+  query: string,
+  geocode: GeocodeFn,
+): Promise<GeocodeResult> {
+  const plain = query.trim()
+  if (plain === "") return { kind: "none" }
 
-  const biased = biasedQuery(plain);
+  const biased = biasedQuery(plain)
   // Only worth a second attempt when the two are actually different questions.
-  const attempts = biased === plain ? [plain] : [biased, plain];
+  const attempts = biased === plain ? [plain] : [biased, plain]
 
-  let sawSomething = false;
+  let sawSomething = false
 
   for (const address of attempts) {
-    let results: { latitude: number; longitude: number }[];
+    let results: { latitude: number; longitude: number }[]
     try {
-      results = await geocode(address);
+      results = await geocode(address)
     } catch {
       // A thrown lookup is not "no such place" — the phone may simply be
       // offline, and saying "nothing matched" to that would be a lie.
-      return { kind: 'failed' };
+      return { kind: "failed" }
     }
 
     // The first result *on the island*, not the first result. The geocoder has
     // returned one match every time it has been watched, but nothing documents
     // that, and taking the first blindly is how Pennsylvania got on screen.
     for (const result of results) {
-      const coords = { lat: result.latitude, lon: result.longitude };
-      if (isOnOahu(coords)) return { kind: 'found', coords };
+      const coords = { lat: result.latitude, lon: result.longitude }
+      if (isOnOahu(coords)) return { kind: "found", coords }
     }
 
-    sawSomething ||= results.length > 0;
+    sawSomething ||= results.length > 0
   }
 
   // Something matched, somewhere, and none of it was here.
-  return sawSomething ? { kind: 'offIsland' } : { kind: 'none' };
+  return sawSomething ? { kind: "offIsland" } : { kind: "none" }
 }

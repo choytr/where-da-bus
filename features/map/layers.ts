@@ -39,9 +39,4 @@
  * - the **dropped pin** is a question waiting for an answer, and the answer is a
  *   tap on it, so nothing may cover it.
  */
-export const Z = {
-  arrow: 1,
-  stop: 2,
-  bus: 3,
-  pending: 4,
-} as const;
+export const Z = { arrow: 1, stop: 2, bus: 3, pending: 4 } as const

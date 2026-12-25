@@ -1,4 +1,4 @@
-import type { OtherMatches, SearchFilter, SearchState } from './useSearch';
+import type { OtherMatches, SearchFilter, SearchState } from "./useSearch"
 
 /**
  * What each filter is called — on its chip, and in the sentence offering to
@@ -6,23 +6,23 @@ import type { OtherMatches, SearchFilter, SearchState } from './useSearch';
  * the nudge's whole job is to name a chip the rider can then go and find.
  */
 export const FILTER_LABELS: Record<SearchFilter, string> = {
-  address: 'Address',
-  stops: 'Stops',
-  routes: 'Routes',
-};
+  address: "Address",
+  stops: "Stops",
+  routes: "Routes",
+}
 
 /** A line offering the filter that would have answered, and the filter itself. */
-export type Nudge = { text: string; to: SearchFilter };
+export type Nudge = { text: string; to: SearchFilter }
 
 export type NudgeInput = {
   /** As typed. An empty field is not a failed search, and gets no nudge. */
-  query: string;
-  filter: SearchFilter;
+  query: string
+  filter: SearchFilter
   /** Which filters this host offers. The Stops tab has no Address. */
-  filters: readonly SearchFilter[];
-  state: SearchState;
-  matches: OtherMatches;
-};
+  filters: readonly SearchFilter[]
+  state: SearchState
+  matches: OtherMatches
+}
 
 /**
  * What to say when the selected filter has nothing to show, and another one
@@ -39,49 +39,63 @@ export type NudgeInput = {
  * it, and offering a filter that also just failed sends the rider in a circle),
  * or a selected filter that found something.
  */
-export function nudgeFor({ query, filter, filters, state, matches }: NudgeInput): Nudge | null {
-  if (query.trim() === '') return null;
+export function nudgeFor({
+  query,
+  filter,
+  filters,
+  state,
+  matches,
+}: NudgeInput): Nudge | null {
+  if (query.trim() === "") return null
 
   // Address never shows local results — it is waiting for a submit — so `off`
   // is its resting state and the one where a nudge is most useful. Everywhere
   // else `off` means an empty field, which the guard above has taken.
   const empty =
-    state.state === 'off' || (state.state === 'done' && state.results.length === 0);
-  if (!empty) return null;
+    state.state === "off" ||
+    (state.state === "done" && state.results.length === 0)
+  if (!empty) return null
 
   const offered = (candidate: SearchFilter) =>
-    candidate !== filter && filters.some((f) => f === candidate);
+    candidate !== filter && filters.some(f => f === candidate)
 
-  const stops = offered('stops') ? matches.stops : 0;
-  const routes = offered('routes') ? matches.routes : 0;
+  const stops = offered("stops") ? matches.stops : 0
+  const routes = offered("routes") ? matches.routes : 0
 
   if (stops > 0 || routes > 0) {
     // Both matched: send them to the one with more to show, and to Stops on a
     // tie, which is the commoner thing to be looking for with a map open.
-    const to: SearchFilter = stops >= routes ? 'stops' : 'routes';
-    return { text: `${countPhrase(stops, routes)} — switch to ${FILTER_LABELS[to]}`, to };
+    const to: SearchFilter = stops >= routes ? "stops" : "routes"
+    return {
+      text: `${countPhrase(stops, routes)} — switch to ${FILTER_LABELS[to]}`,
+      to,
+    }
   }
 
   // Nothing in the bundled data matched at all. If this host can geocode, that
   // is the thing left to try — and `2500 campus rd` is exactly the query that
   // lands here.
-  if (offered('address')) {
-    return { text: `No ${noun(filter)} match — search as an address`, to: 'address' };
+  if (offered("address")) {
+    return {
+      text: `No ${noun(filter)} match — search as an address`,
+      to: "address",
+    }
   }
 
-  return null;
+  return null
 }
 
-const noun = (filter: SearchFilter): string => (filter === 'routes' ? 'routes' : 'stops');
+const noun = (filter: SearchFilter): string =>
+  filter === "routes" ? "routes" : "stops"
 
 const count = (n: number, one: string, many: string): string =>
-  `${n} ${n === 1 ? one : many}`;
+  `${n} ${n === 1 ? one : many}`
 
 /** "5 stops and 1 route match", but "1 route matches" when it stands alone. */
 function countPhrase(stops: number, routes: number): string {
-  const parts: string[] = [];
-  if (stops > 0) parts.push(count(stops, 'stop', 'stops'));
-  if (routes > 0) parts.push(count(routes, 'route', 'routes'));
-  const singular = parts.length === 1 && stops + routes === 1;
-  return `${parts.join(' and ')} ${singular ? 'matches' : 'match'}`;
+  const parts: string[] = []
+  if (stops > 0) parts.push(count(stops, "stop", "stops"))
+  if (routes > 0) parts.push(count(routes, "route", "routes"))
+  const singular = parts.length === 1 && stops + routes === 1
+  return `${parts.join(" and ")} ${singular ? "matches" : "match"}`
 }

@@ -9,13 +9,18 @@ export type {
   Fleet,
   FleetResult,
   Vehicle,
-} from './types';
-export type { FetchLike, HttpResponse, TheBusClient, TheBusClientConfig } from './client';
-export { createTheBusClient } from './client';
-export { parseArrivals } from './parse';
-export { parseVehicles } from './vehicles';
-export { withCache } from './cache';
-export { hawaiiDateTime, hawaiiTimestamp } from './time';
+} from "./types"
+export type {
+  FetchLike,
+  HttpResponse,
+  TheBusClient,
+  TheBusClientConfig,
+} from "./client"
+export { createTheBusClient } from "./client"
+export { parseArrivals } from "./parse"
+export { parseVehicles } from "./vehicles"
+export { withCache } from "./cache"
+export { hawaiiDateTime, hawaiiTimestamp } from "./time"
 
 /**
  * There is no module-level client any more.
@@ -31,5 +36,5 @@ export { hawaiiDateTime, hawaiiTimestamp } from './time';
  * client rather than reaching for a shared one, and the components that mount
  * them read it from `useTheBus()`.
  */
-export { TheBusProvider, useTheBus } from './provider';
-export type { ApiKeyStorage, TheBus } from './provider';
+export { TheBusProvider, useTheBus } from "./provider"
+export type { ApiKeyStorage, TheBus } from "./provider"

@@ -1,4 +1,4 @@
-import type { Coords } from '../../lib/distance';
+import type { Coords } from "../../lib/distance"
 
 /**
  * Google's encoded-polyline format, at precision 5 (~1.1 m).
@@ -22,7 +22,7 @@ import type { Coords } from '../../lib/distance';
  */
 
 /** Five decimal places. Changing this changes every stored polyline. */
-const PRECISION = 1e5;
+const PRECISION = 1e5
 
 /**
  * Five-bit chunks, ASCII-shifted by 63 so every byte is printable.
@@ -30,10 +30,10 @@ const PRECISION = 1e5;
  * 0x20 is the continuation bit: it is set on every chunk except the last of a
  * value, which is what lets a reader find the boundary without a separator.
  */
-const CHUNK_BITS = 5;
-const CHUNK_MASK = 0x1f;
-const CONTINUATION = 0x20;
-const ASCII_OFFSET = 63;
+const CHUNK_BITS = 5
+const CHUNK_MASK = 0x1f
+const CONTINUATION = 0x20
+const ASCII_OFFSET = 63
 
 /**
  * One signed value, zigzagged so that small negatives cost one byte rather
@@ -44,13 +44,15 @@ const ASCII_OFFSET = 63;
  * magnitude of the original rather than to its sign.
  */
 function encodeValue(value: number): string {
-  let zigzag = value < 0 ? ~(value << 1) : value << 1;
-  let out = '';
+  let zigzag = value < 0 ? ~(value << 1) : value << 1
+  let out = ""
   while (zigzag >= CONTINUATION) {
-    out += String.fromCharCode((CONTINUATION | (zigzag & CHUNK_MASK)) + ASCII_OFFSET);
-    zigzag >>= CHUNK_BITS;
+    out += String.fromCharCode(
+      (CONTINUATION | (zigzag & CHUNK_MASK)) + ASCII_OFFSET,
+    )
+    zigzag >>= CHUNK_BITS
   }
-  return out + String.fromCharCode(zigzag + ASCII_OFFSET);
+  return out + String.fromCharCode(zigzag + ASCII_OFFSET)
 }
 
 /**
@@ -62,20 +64,20 @@ function encodeValue(value: number): string {
  * a failure that looks like bad source data rather than like arithmetic.
  */
 export function encodePolyline(points: readonly Coords[]): string {
-  let previousLat = 0;
-  let previousLon = 0;
-  let out = '';
+  let previousLat = 0
+  let previousLon = 0
+  let out = ""
 
   for (const point of points) {
-    const lat = Math.round(point.lat * PRECISION);
-    const lon = Math.round(point.lon * PRECISION);
-    out += encodeValue(lat - previousLat);
-    out += encodeValue(lon - previousLon);
-    previousLat = lat;
-    previousLon = lon;
+    const lat = Math.round(point.lat * PRECISION)
+    const lon = Math.round(point.lon * PRECISION)
+    out += encodeValue(lat - previousLat)
+    out += encodeValue(lon - previousLon)
+    previousLat = lat
+    previousLon = lon
   }
 
-  return out;
+  return out
 }
 
 /**
@@ -87,39 +89,39 @@ export function encodePolyline(points: readonly Coords[]): string {
  * than a screen that does not draw.
  */
 export function decodePolyline(encoded: string): Coords[] {
-  const points: Coords[] = [];
-  let index = 0;
-  let lat = 0;
-  let lon = 0;
+  const points: Coords[] = []
+  let index = 0
+  let lat = 0
+  let lon = 0
 
   while (index < encoded.length) {
-    let shift = 0;
-    let result = 0;
-    let byte = 0;
+    let shift = 0
+    let result = 0
+    let byte = 0
 
     do {
-      byte = encoded.charCodeAt(index) - ASCII_OFFSET;
-      index += 1;
-      result |= (byte & CHUNK_MASK) << shift;
-      shift += CHUNK_BITS;
-    } while (byte >= CONTINUATION && index < encoded.length);
-    lat += result & 1 ? ~(result >> 1) : result >> 1;
+      byte = encoded.charCodeAt(index) - ASCII_OFFSET
+      index += 1
+      result |= (byte & CHUNK_MASK) << shift
+      shift += CHUNK_BITS
+    } while (byte >= CONTINUATION && index < encoded.length)
+    lat += result & 1 ? ~(result >> 1) : result >> 1
 
     // A value whose companion is missing is a truncated pair, not a point.
-    if (index >= encoded.length) break;
+    if (index >= encoded.length) break
 
-    shift = 0;
-    result = 0;
+    shift = 0
+    result = 0
     do {
-      byte = encoded.charCodeAt(index) - ASCII_OFFSET;
-      index += 1;
-      result |= (byte & CHUNK_MASK) << shift;
-      shift += CHUNK_BITS;
-    } while (byte >= CONTINUATION && index < encoded.length);
-    lon += result & 1 ? ~(result >> 1) : result >> 1;
+      byte = encoded.charCodeAt(index) - ASCII_OFFSET
+      index += 1
+      result |= (byte & CHUNK_MASK) << shift
+      shift += CHUNK_BITS
+    } while (byte >= CONTINUATION && index < encoded.length)
+    lon += result & 1 ? ~(result >> 1) : result >> 1
 
-    points.push({ lat: lat / PRECISION, lon: lon / PRECISION });
+    points.push({ lat: lat / PRECISION, lon: lon / PRECISION })
   }
 
-  return points;
+  return points
 }

@@ -1,8 +1,8 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { useTheme } from '../../lib/theme';
-import { showRowMenu } from '../../lib/rowMenu';
-import { showOnMap } from '../map/showOnMap';
-import type { RouteSummary } from '../../data/gtfs/types';
+import { Pressable, StyleSheet, Text, View } from "react-native"
+import { useTheme } from "../../lib/theme"
+import { showRowMenu } from "../../lib/rowMenu"
+import { showOnMap } from "../map/showOnMap"
+import type { RouteSummary } from "../../data/gtfs/types"
 
 /**
  * One route in a result list: the number on the bus, and where it goes.
@@ -17,18 +17,20 @@ import type { RouteSummary } from '../../data/gtfs/types';
  * carries the row on its own.
  */
 export type RouteRowProps = {
-  route: RouteSummary;
-  onPress: (route: RouteSummary) => void;
-};
+  route: RouteSummary
+  onPress: (route: RouteSummary) => void
+}
 
 export function RouteRow({ route, onPress }: RouteRowProps) {
-  const { palette } = useTheme();
-  const numbered = route.short_name !== '';
+  const { palette } = useTheme()
+  const numbered = route.short_name !== ""
 
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={numbered ? `Route ${route.short_name}` : route.long_name}
+      accessibilityLabel={
+        numbered ? `Route ${route.short_name}` : route.long_name
+      }
       onPress={() => onPress(route)}
       // A tap opens the route's stop list; a long press draws it on the map.
       // Two different questions about the same route, and the second one is
@@ -36,8 +38,8 @@ export function RouteRow({ route, onPress }: RouteRowProps) {
       onLongPress={() =>
         void showRowMenu([
           {
-            label: 'Show route on map',
-            run: () => showOnMap({ kind: 'route', routeId: route.route_id }),
+            label: "Show route on map",
+            run: () => showOnMap({ kind: "route", routeId: route.route_id }),
           },
         ])
       }
@@ -45,31 +47,38 @@ export function RouteRow({ route, onPress }: RouteRowProps) {
     >
       {numbered ? (
         <View style={[styles.badge, { backgroundColor: palette.chip }]}>
-          <Text style={[styles.badgeText, { color: palette.text }]}>{route.short_name}</Text>
+          <Text style={[styles.badgeText, { color: palette.text }]}>
+            {route.short_name}
+          </Text>
         </View>
       ) : null}
       <Text style={[styles.name, { color: palette.text }]} numberOfLines={2}>
         {route.long_name}
       </Text>
     </Pressable>
-  );
+  )
 }
 
 const styles = StyleSheet.create({
   row: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: 12,
     paddingVertical: 14,
     paddingHorizontal: 16,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
-  badge: { minWidth: 44, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 6 },
+  badge: {
+    minWidth: 44,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 6,
+  },
   badgeText: {
     fontSize: 15,
-    fontWeight: '700',
-    textAlign: 'center',
-    fontVariant: ['tabular-nums'],
+    fontWeight: "700",
+    textAlign: "center",
+    fontVariant: ["tabular-nums"],
   },
   name: { flex: 1, fontSize: 16 },
-});
+})

@@ -1,7 +1,14 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import type { ReactNode } from 'react';
-import { withCache } from './cache';
-import { createTheBusClient, type TheBusClient } from './client';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from "react"
+import type { ReactNode } from "react"
+import { withCache } from "./cache"
+import { createTheBusClient, type TheBusClient } from "./client"
 
 /**
  * The client, rebuilt whenever the key changes.
@@ -19,21 +26,21 @@ import { createTheBusClient, type TheBusClient } from './client';
  * the coupling lib/legal.ts and ThemeProvider both exist to break.
  */
 export type ApiKeyStorage = {
-  load: () => Promise<string | null>;
-  save: (key: string) => Promise<void>;
-  clear: () => Promise<void>;
-};
+  load: () => Promise<string | null>
+  save: (key: string) => Promise<void>
+  clear: () => Promise<void>
+}
 
 export type TheBus = {
   /** `null` exactly when there is no key. The gate means no screen sees that. */
-  client: TheBusClient | null;
-  key: string | null;
+  client: TheBusClient | null
+  key: string | null
   /** True until the stored key has been read. See KeyGate for why it renders nothing. */
-  loading: boolean;
+  loading: boolean
   /** Rejects if the key could not be persisted, leaving the state unchanged. */
-  setKey: (key: string) => Promise<void>;
-  clearKey: () => Promise<void>;
-};
+  setKey: (key: string) => Promise<void>
+  clearKey: () => Promise<void>
+}
 
 /**
  * No default value, so useTheBus can tell "outside a provider" from "inside one
@@ -41,29 +48,29 @@ export type TheBus = {
  * exactly like a user who has not registered — a state the app now renders a
  * whole screen for, so the mistake would be invisible.
  */
-const TheBusContext = createContext<TheBus | null>(null);
+const TheBusContext = createContext<TheBus | null>(null)
 
 export function TheBusProvider({
   children,
   storage,
 }: {
-  children: ReactNode;
-  storage: ApiKeyStorage;
+  children: ReactNode
+  storage: ApiKeyStorage
 }): React.JSX.Element {
-  const [key, setKeyState] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [key, setKeyState] = useState<string | null>(null)
+  const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    let cancelled = false;
-    void storage.load().then((stored) => {
-      if (cancelled) return;
-      setKeyState(stored);
-      setLoading(false);
-    });
+    let cancelled = false
+    void storage.load().then(stored => {
+      if (cancelled) return
+      setKeyState(stored)
+      setLoading(false)
+    })
     return () => {
-      cancelled = true;
-    };
-  }, [storage]);
+      cancelled = true
+    }
+  }, [storage])
 
   /**
    * A new key means a new client, and therefore a new cache.
@@ -78,7 +85,7 @@ export function TheBusProvider({
   const client = useMemo(
     () => (key === null ? null : withCache(createTheBusClient({ appId: key }))),
     [key],
-  );
+  )
 
   /**
    * Persist first, then apply. The reverse order — the optimistic one
@@ -88,29 +95,31 @@ export function TheBusProvider({
    */
   const setKey = useCallback(
     async (next: string) => {
-      await storage.save(next);
-      setKeyState(next);
+      await storage.save(next)
+      setKeyState(next)
     },
     [storage],
-  );
+  )
 
   const clearKey = useCallback(async () => {
-    await storage.clear();
-    setKeyState(null);
-  }, [storage]);
+    await storage.clear()
+    setKeyState(null)
+  }, [storage])
 
   const value = useMemo<TheBus>(
     () => ({ client, key, loading, setKey, clearKey }),
     [client, key, loading, setKey, clearKey],
-  );
+  )
 
-  return <TheBusContext.Provider value={value}>{children}</TheBusContext.Provider>;
+  return (
+    <TheBusContext.Provider value={value}>{children}</TheBusContext.Provider>
+  )
 }
 
 export function useTheBus(): TheBus {
-  const theBus = useContext(TheBusContext);
+  const theBus = useContext(TheBusContext)
   if (theBus === null) {
-    throw new Error('useTheBus must be used inside a TheBusProvider');
+    throw new Error("useTheBus must be used inside a TheBusProvider")
   }
-  return theBus;
+  return theBus
 }

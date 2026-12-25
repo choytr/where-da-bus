@@ -1,6 +1,6 @@
-import { StyleSheet, Text, View } from 'react-native';
-import { useTheme } from './theme';
-import { ATTRIBUTION } from './legal';
+import { StyleSheet, Text, View } from "react-native"
+import { useTheme } from "./theme"
+import { ATTRIBUTION } from "./legal"
 
 /**
  * The provider's legend, rendered the same way everywhere it is owed.
@@ -41,19 +41,19 @@ import { ATTRIBUTION } from './legal';
  * that also reserves it is reserving it twice, and the result was a band of
  * dead space between the last row and the legend — reported 2026-08-09.
  */
-export const LEGEND_GAP = 8;
+export const LEGEND_GAP = 8
 
 export function Attribution() {
-  const { palette } = useTheme();
+  const { palette } = useTheme()
 
   return (
     <View style={styles.block}>
       <Text style={[styles.text, { color: palette.muted }]}>{ATTRIBUTION}</Text>
     </View>
-  );
+  )
 }
 
 const styles = StyleSheet.create({
   block: { paddingHorizontal: 16, paddingTop: 16, paddingBottom: 4 },
   text: { fontSize: 11, lineHeight: 15 },
-});
+})

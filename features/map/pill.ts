@@ -15,4 +15,4 @@ export const PILL = {
   /** A stadium, at any height. */
   radius: 17,
   fontSize: 14,
-} as const;
+} as const

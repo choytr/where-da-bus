@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import {
   ActivityIndicator,
   Pressable,
@@ -7,21 +7,24 @@ import {
   View,
   useWindowDimensions,
   type LayoutChangeEvent,
-} from 'react-native';
-import * as Linking from 'expo-linking';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import MapView, { type LongPressEvent, type MarkerPressEvent } from 'react-native-maps';
-import type BottomSheet from '@gorhom/bottom-sheet';
-import { schedule } from '../../lib/schedule';
-import { useAnchoredStops } from './useAnchoredStops';
-import { StopMarker } from './StopMarker';
-import { labelledMapIds, scaleOf } from './labels';
-import { isOnLine, nextStopAlong } from './nextStop';
-import { PendingMarker } from './PendingMarker';
-import { RouteLine } from './RouteLine';
-import { RouteArrows } from './RouteArrows';
-import { BusMarker } from './BusMarker';
-import { sameRoute, useVehicles, type BusOnMap } from './useVehicles';
+} from "react-native"
+import * as Linking from "expo-linking"
+import { useSafeAreaInsets } from "react-native-safe-area-context"
+import MapView, {
+  type LongPressEvent,
+  type MarkerPressEvent,
+} from "react-native-maps"
+import type BottomSheet from "@gorhom/bottom-sheet"
+import { schedule } from "../../lib/schedule"
+import { useAnchoredStops } from "./useAnchoredStops"
+import { StopMarker } from "./StopMarker"
+import { labelledMapIds, scaleOf } from "./labels"
+import { isOnLine, nextStopAlong } from "./nextStop"
+import { PendingMarker } from "./PendingMarker"
+import { RouteLine } from "./RouteLine"
+import { RouteArrows } from "./RouteArrows"
+import { BusMarker } from "./BusMarker"
+import { sameRoute, useVehicles, type BusOnMap } from "./useVehicles"
 import {
   centeredOn,
   hasDriftedFrom,
@@ -29,7 +32,7 @@ import {
   regionAround,
   visibleCenter,
   type Region,
-} from './region';
+} from "./region"
 import {
   StopSheet,
   busLayerFor,
@@ -39,24 +42,37 @@ import {
   MEDIUM_DETENT,
   PEEK_DETENT,
   visibleAbove,
-} from './StopSheet';
-import { SearchBar, SEARCH_BAR_ALLOWANCE } from './SearchBar';
-import { RoutePill, ROUTE_PILL_ALLOWANCE } from './RoutePill';
-import { PILL } from './pill';
-import { SearchOverlay } from './SearchOverlay';
-import { directionIndexFor } from './direction';
-import { enterRouteMode, flipDirection, leaveRouteMode, useRouteMode } from './routeMode';
-import { clearMapRequest, useMapRequest, type MapRequest } from './showOnMap';
-import { useStopQueries, NEARBY_RADIUS_METERS, type RouteDirection } from '../../data/gtfs/db';
+} from "./StopSheet"
+import { SearchBar, SEARCH_BAR_ALLOWANCE } from "./SearchBar"
+import { RoutePill, ROUTE_PILL_ALLOWANCE } from "./RoutePill"
+import { PILL } from "./pill"
+import { SearchOverlay } from "./SearchOverlay"
+import { directionIndexFor } from "./direction"
+import {
+  enterRouteMode,
+  flipDirection,
+  leaveRouteMode,
+  useRouteMode,
+} from "./routeMode"
+import { clearMapRequest, useMapRequest, type MapRequest } from "./showOnMap"
+import {
+  useStopQueries,
+  NEARBY_RADIUS_METERS,
+  type RouteDirection,
+} from "../../data/gtfs/db"
 import {
   addFavorite,
   loadFavorites,
   removeFavorite,
-} from '../../data/storage/favorites';
-import type { Arrival, TheBusClient } from '../../data/thebus';
-import { useTheme } from '../../lib/theme';
-import type { RouteSummary, Stop, StopWithDistance } from '../../data/gtfs/types';
-import { metersBetween, type Coords } from '../../lib/distance';
+} from "../../data/storage/favorites"
+import type { Arrival, TheBusClient } from "../../data/thebus"
+import { useTheme } from "../../lib/theme"
+import type {
+  RouteSummary,
+  Stop,
+  StopWithDistance,
+} from "../../data/gtfs/types"
+import { metersBetween, type Coords } from "../../lib/distance"
 
 /**
  * The map tab: stops around one anchor, as pins and as a list, which are two
@@ -78,8 +94,8 @@ import { metersBetween, type Coords } from '../../lib/distance';
  * decides whether to offer.
  */
 
-const RECENTER_LABEL = 'Center on my location';
-const SETTINGS_LABEL = 'Turn on location in Settings';
+const RECENTER_LABEL = "Center on my location"
+const SETTINGS_LABEL = "Turn on location in Settings"
 
 /**
  * One line per way of having *asked* and not got a location, and neither of
@@ -99,9 +115,10 @@ const SETTINGS_LABEL = 'Turn on location in Settings';
  * `denied` or `error`, and both of those say what to do about it. The window
  * the prompt lived in was never one anyone could read, let alone act on.
  */
-const LOCATION_DENIED = 'Location is off for this app. Tap ⌖ to turn it on in Settings.';
-const LOCATION_ERROR = 'Could not get your location. Tap ⌖ to try again.';
-export const SEARCH_AREA_LABEL = 'Search this area';
+const LOCATION_DENIED =
+  "Location is off for this app. Tap ⌖ to turn it on in Settings."
+const LOCATION_ERROR = "Could not get your location. Tap ⌖ to try again."
+export const SEARCH_AREA_LABEL = "Search this area"
 
 /**
  * How far the camera has to be carried from the anchor before *Search this
@@ -112,7 +129,7 @@ export const SEARCH_AREA_LABEL = 'Search this area';
  * have deliberately gone looking somewhere else. Named so that tuning it is a
  * one-line change.
  */
-const DRIFT_FRACTION = 0.25;
+const DRIFT_FRACTION = 0.25
 
 /**
  * How far the camera has to be *pushed around*, in screens, before *Search this
@@ -124,7 +141,7 @@ const DRIFT_FRACTION = 0.25;
  * thumb slips. A guess, to be tuned on a device, and the counter resets every
  * time the anchor moves.
  */
-const PAN_SCREENS_FOR_OFFER = 1.5;
+const PAN_SCREENS_FOR_OFFER = 1.5
 
 /**
  * How far below the safe area the map's chrome starts — the search bar, and
@@ -140,12 +157,12 @@ const PAN_SCREENS_FOR_OFFER = 1.5;
  * on screen pushes what follows it down, so the common case is tight and the
  * rare case still does not collide.
  */
-const CONTROL_INSET = 12;
+const CONTROL_INSET = 12
 /** ⌖'s diameter, and the pill's height beside it. */
-const CONTROL_SIZE = 44;
+const CONTROL_SIZE = 44
 
 /** How far in from the screen's right edge ⌖ sits. The compass lines up with it. */
-const CONTROL_EDGE_INSET = 12;
+const CONTROL_EDGE_INSET = 12
 
 /**
  * The gap between what we hand `mapPadding` and where MapKit actually draws the
@@ -167,12 +184,12 @@ const CONTROL_EDGE_INSET = 12;
  * recomputing anything below.** Everything else on this screen is a real
  * position; only this pair is a correction for someone else's layout.
  */
-export const COMPASS_LAYOUT_OFFSET = { top: 54, right: 5 } as const;
+export const COMPASS_LAYOUT_OFFSET = { top: 54, right: 5 } as const
 /** Cleared only when the banner is actually up. Its height plus its gap. */
-const BANNER_ALLOWANCE = 52;
+const BANNER_ALLOWANCE = 52
 
 /** Long enough to read as travel rather than a cut, short enough not to wait. */
-const CAMERA_MS = 350;
+const CAMERA_MS = 350
 
 /**
  * How much ground to show around a bus a rider tapped an arrival for.
@@ -190,7 +207,7 @@ const CAMERA_MS = 350;
  *
  * A comfort knob, so it is named: Truman turns it.
  */
-const BUS_FRAME_METERS = 500;
+const BUS_FRAME_METERS = 500
 
 /**
  * How long one wholesale marker swap owns the map. See `swapBusyUntil`.
@@ -201,7 +218,7 @@ const BUS_FRAME_METERS = 500;
  * the same commit starts both. A constant picked independently would be a guess
  * that drifts out of agreement with the animation it is shadowing.
  */
-const SWAP_LOCKOUT_MS = CAMERA_MS;
+const SWAP_LOCKOUT_MS = CAMERA_MS
 
 /**
  * How long the map refuses to zoom after a pin is tapped.
@@ -222,7 +239,7 @@ const SWAP_LOCKOUT_MS = CAMERA_MS;
  * a pin does nothing. Truman chose this over living with the zoom, knowing
  * that, and over a native fix that would leave the Expo Go loop.
  */
-const ZOOM_LOCKOUT_MS = 320;
+const ZOOM_LOCKOUT_MS = 320
 
 export type MapScreenProps = {
   /**
@@ -230,7 +247,7 @@ export type MapScreenProps = {
    * here. Keeping the screen a plain function of its props is what lets its
    * test drive it with a stub client and no provider.
    */
-  client: TheBusClient;
+  client: TheBusClient
   /**
    * Read from `useBottomTabBarHeight()` by the route and handed down, for the
    * same reason `client` is: it is a React context that **throws** outside a
@@ -238,13 +255,13 @@ export type MapScreenProps = {
    * already includes the bottom safe-area inset, which is what retires the
    * 49 + 34 guess about what UIKit does on a Dynamic Island phone.
    */
-  tabBarHeight: number;
-};
+  tabBarHeight: number
+}
 
 export function MapScreen({ client, tabBarHeight }: MapScreenProps) {
-  const { palette } = useTheme();
-  const insets = useSafeAreaInsets();
-  const { width: windowWidth, height: windowHeight } = useWindowDimensions();
+  const { palette } = useTheme()
+  const insets = useSafeAreaInsets()
+  const { width: windowWidth, height: windowHeight } = useWindowDimensions()
 
   /**
    * The height of this screen's own root view — the map's height, and the
@@ -257,17 +274,17 @@ export function MapScreen({ client, tabBarHeight }: MapScreenProps) {
    * reading the library can. `windowHeight` until the first layout, being the
    * closest thing to an answer available before one.
    */
-  const [measured, setMeasured] = useState<number | null>(null);
+  const [measured, setMeasured] = useState<number | null>(null)
   const onScreenLayout = useCallback((event: LayoutChangeEvent) => {
-    setMeasured(event.nativeEvent.layout.height);
-  }, []);
-  const mapHeight = measured ?? windowHeight;
+    setMeasured(event.nativeEvent.layout.height)
+  }, [])
+  const mapHeight = measured ?? windowHeight
 
-  const tabBarOverlap = tabBarOverlapOf(mapHeight, windowHeight, tabBarHeight);
+  const tabBarOverlap = tabBarOverlapOf(mapHeight, windowHeight, tabBarHeight)
   const detents = useMemo(
     () => detentsFor(mapHeight, tabBarOverlap, insets.top),
     [mapHeight, tabBarOverlap, insets.top],
-  );
+  )
   const {
     anchor,
     region,
@@ -278,19 +295,27 @@ export function MapScreen({ client, tabBarHeight }: MapScreenProps) {
     recenter,
     requestLocation,
     locationStatus,
-  } = useAnchoredStops();
-  const { routesForStops, routeById, routeByShortName, routeStops, shapeById, stopsByIds } =
-    useStopQueries();
+  } = useAnchoredStops()
+  const {
+    routesForStops,
+    routeById,
+    routeByShortName,
+    routeStops,
+    shapeById,
+    stopsByIds,
+  } = useStopQueries()
 
-  const map = useRef<MapView | null>(null);
-  const sheet = useRef<BottomSheet | null>(null);
-  const [selectedStop, setSelectedStop] = useState<StopWithDistance | null>(null);
+  const map = useRef<MapView | null>(null)
+  const sheet = useRef<BottomSheet | null>(null)
+  const [selectedStop, setSelectedStop] = useState<StopWithDistance | null>(
+    null,
+  )
   /** The detent the sheet last settled on. `index={0}` is where it starts. */
-  const [detent, setDetent] = useState<number>(PEEK_DETENT);
+  const [detent, setDetent] = useState<number>(PEEK_DETENT)
   /** Where a long press landed, waiting for its callout to be taken up. */
-  const [pending, setPending] = useState<Coords | null>(null);
+  const [pending, setPending] = useState<Coords | null>(null)
   /** Where the camera settled last. `null` until it has moved at all. */
-  const [camera, setCamera] = useState<Region | null>(null);
+  const [camera, setCamera] = useState<Region | null>(null)
 
   /**
    * Which way the map itself is turned, in degrees clockwise from north.
@@ -305,20 +330,20 @@ export function MapScreen({ client, tabBarHeight }: MapScreenProps) {
    * `Region` carries no heading, so it comes from `getCamera()` — one native
    * round trip per settle, the same cadence the labeller already runs at.
    */
-  const [heading, setHeading] = useState(0);
+  const [heading, setHeading] = useState(0)
   /**
    * The anchor the drift offer belongs to, or null. Storing *which* anchor
    * rather than a bare flag is what makes the offer sticky without making it
    * stuck: it stands until the anchor moves, and moving the anchor is the only
    * thing that can answer it.
    */
-  const [offeredFor, setOfferedFor] = useState<Coords | null>(null);
+  const [offeredFor, setOfferedFor] = useState<Coords | null>(null)
   /**
    * How much the camera has been pushed around since the anchor last moved, in
    * screens. **Travelled, not displaced** — see `panScreensBetween`.
    */
-  const panned = useRef(0);
-  const lastCamera = useRef<Region | null>(null);
+  const panned = useRef(0)
+  const lastCamera = useRef<Region | null>(null)
 
   /**
    * Any anchor move spends the wandering that earned the offer — ⌖, a long
@@ -327,30 +352,32 @@ export function MapScreen({ client, tabBarHeight }: MapScreenProps) {
    * moves, so no path can forget to do it.
    */
   useEffect(() => {
-    panned.current = 0;
-    lastCamera.current = null;
-  }, [anchor]);
+    panned.current = 0
+    lastCamera.current = null
+  }, [anchor])
   /** A fix is in flight, so ⌖ says so rather than looking inert. */
-  const [locating, setLocating] = useState(false);
+  const [locating, setLocating] = useState(false)
   /** Whether the fullscreen search is over the map. */
-  const [searching, setSearching] = useState(false);
+  const [searching, setSearching] = useState(false)
   /** False for `ZOOM_LOCKOUT_MS` after a pin tap. See that constant. */
-  const [zoomEnabled, setZoomEnabled] = useState(true);
-  const releaseZoom = useRef<(() => void) | null>(null);
-  const [routesByStop, setRoutesByStop] = useState<Map<string, RouteSummary[]>>(new Map());
+  const [zoomEnabled, setZoomEnabled] = useState(true)
+  const releaseZoom = useRef<(() => void) | null>(null)
+  const [routesByStop, setRoutesByStop] = useState<Map<string, RouteSummary[]>>(
+    new Map(),
+  )
   /**
    * The route the map is drawing, from a module-level store rather than from
    * this component's state — see `routeMode.ts`. Leaving the tab and coming
    * back must not drop it, and holding it here would make that a bet on whether
    * React Navigation keeps a tab scene mounted.
    */
-  const routeMode = useRouteMode();
+  const routeMode = useRouteMode()
   const [routeDetail, setRouteDetail] = useState<{
-    routeId: string;
-    route: RouteSummary | null;
-    directions: RouteDirection[];
-  } | null>(null);
-  const [favoriteIds, setFavoriteIds] = useState<string[]>([]);
+    routeId: string
+    route: RouteSummary | null
+    directions: RouteDirection[]
+  } | null>(null)
+  const [favoriteIds, setFavoriteIds] = useState<string[]>([])
 
   /**
    * Drift is judged once per *settled* camera, and the answer sticks.
@@ -367,17 +394,17 @@ export function MapScreen({ client, tabBarHeight }: MapScreenProps) {
    */
   const onCameraSettled = useCallback(
     (region: Region) => {
-      setCamera(region);
+      setCamera(region)
       // Asked for rather than read off `region`, which describes an
       // axis-aligned box and says nothing about rotation.
       void map.current
         ?.getCamera()
-        .then((view) => {
-          if (typeof view?.heading === 'number') setHeading(view.heading);
+        .then(view => {
+          if (typeof view?.heading === "number") setHeading(view.heading)
         })
         // The heading only turns the arrowheads. Failing to read it must leave
         // them pointing at the last known angle, not take the map down.
-        .catch(() => {});
+        .catch(() => {})
 
       /**
        * **Two ways to earn the offer, and the second is the one Truman asked
@@ -390,21 +417,27 @@ export function MapScreen({ client, tabBarHeight }: MapScreenProps) {
        * the case it was written for: one deliberate sweep across town should
        * not have to be paid for twice.
        */
-      const previous = lastCamera.current;
-      if (previous !== null) panned.current += panScreensBetween(previous, region);
-      lastCamera.current = region;
+      const previous = lastCamera.current
+      if (previous !== null)
+        panned.current += panScreensBetween(previous, region)
+      lastCamera.current = region
 
       // Against the *visible* center, not the window's — the window's center is
       // under the sheet on purpose, see `regionAround`.
       if (
-        hasDriftedFrom(anchor, region, DRIFT_FRACTION, visibleAbove(detents, detent, mapHeight)) ||
+        hasDriftedFrom(
+          anchor,
+          region,
+          DRIFT_FRACTION,
+          visibleAbove(detents, detent, mapHeight),
+        ) ||
         panned.current > PAN_SCREENS_FOR_OFFER
       ) {
-        setOfferedFor(anchor);
+        setOfferedFor(anchor)
       }
     },
     [anchor, detent, detents, mapHeight],
-  );
+  )
 
   /**
    * Offered rather than taken: the stops on screen are still the ones the
@@ -417,7 +450,7 @@ export function MapScreen({ client, tabBarHeight }: MapScreenProps) {
    * set, and in route mode that set is not what the pins are showing, so taking
    * it up would appear to do nothing at all.
    */
-  const offering = offeredFor === anchor && routeMode === null;
+  const offering = offeredFor === anchor && routeMode === null
 
   /**
    * The map's chrome, stacked downward from the safe area: the search bar
@@ -428,8 +461,9 @@ export function MapScreen({ client, tabBarHeight }: MapScreenProps) {
    * exactly its allowance — which reopened Increment 6's deferral of persistent
    * chrome at the map's edges. Truman reopened it knowingly on 2026-08-09.
    */
-  const bannerShowing = locationStatus === 'denied' || locationStatus === 'error';
-  const barTop = insets.top + CONTROL_INSET;
+  const bannerShowing =
+    locationStatus === "denied" || locationStatus === "error"
+  const barTop = insets.top + CONTROL_INSET
   /**
    * Directly under the bar, because it names what the map is currently showing
    * and the bar is what a rider used to change that. Everything below it — the
@@ -440,9 +474,9 @@ export function MapScreen({ client, tabBarHeight }: MapScreenProps) {
    * ⌖ and the compass down would be a visible shudder every time a route is
    * opened.
    */
-  const pillTop = barTop + SEARCH_BAR_ALLOWANCE;
-  const bannerTop = pillTop + (routeMode === null ? 0 : ROUTE_PILL_ALLOWANCE);
-  const controlsTop = bannerTop + (bannerShowing ? BANNER_ALLOWANCE : 0);
+  const pillTop = barTop + SEARCH_BAR_ALLOWANCE
+  const bannerTop = pillTop + (routeMode === null ? 0 : ROUTE_PILL_ALLOWANCE)
+  const controlsTop = bannerTop + (bannerShowing ? BANNER_ALLOWANCE : 0)
 
   /**
    * **Not** the centring mechanism — `regionAround` does that, and says why.
@@ -490,7 +524,7 @@ export function MapScreen({ client, tabBarHeight }: MapScreenProps) {
    * three. The two edges of the stack read off the same `CONTROL_INSET`, which
    * is what makes the spacing visibly even rather than accidentally so.
    */
-  const compassTop = controlsTop + CONTROL_SIZE + CONTROL_INSET;
+  const compassTop = controlsTop + CONTROL_SIZE + CONTROL_INSET
 
   const mapPadding = useMemo(
     () => ({
@@ -501,7 +535,7 @@ export function MapScreen({ client, tabBarHeight }: MapScreenProps) {
       bottom: detents[PEEK_DETENT],
     }),
     [compassTop, detents],
-  );
+  )
 
   /**
    * The camera moves in exactly four situations: a ⌖ recenter, the first time
@@ -523,7 +557,11 @@ export function MapScreen({ client, tabBarHeight }: MapScreenProps) {
    * sheet is settled on — the same parameter, for the same reason, as `panTo`'s.
    */
   const frameOn = useCallback(
-    (center: Coords, against: number = detent, radiusMeters: number = NEARBY_RADIUS_METERS) => {
+    (
+      center: Coords,
+      against: number = detent,
+      radiusMeters: number = NEARBY_RADIUS_METERS,
+    ) => {
       map.current?.animateToRegion(
         regionAround(
           center,
@@ -531,10 +569,10 @@ export function MapScreen({ client, tabBarHeight }: MapScreenProps) {
           visibleAbove(detents, against, mapHeight),
         ),
         CAMERA_MS,
-      );
+      )
     },
     [detent, detents, mapHeight],
-  );
+  )
 
   /**
    * Travel without zooming: the window keeps the spans it already has and only
@@ -551,35 +589,35 @@ export function MapScreen({ client, tabBarHeight }: MapScreenProps) {
       // `camera` is null only before the map has ever reported a region, in
       // which case what is on screen is `initialRegion` — so its spans are the
       // ones to preserve.
-      const base = camera ?? region;
+      const base = camera ?? region
       map.current?.animateToRegion(
         centeredOn(base, center, visibleAbove(detents, against, mapHeight)),
         CAMERA_MS,
-      );
+      )
     },
     [camera, region, detent, detents, mapHeight],
-  );
+  )
 
   /** Set once the camera has been put on the rider, so it is not done twice. */
-  const framedOnRider = useRef(false);
+  const framedOnRider = useRef(false)
 
   useEffect(() => {
-    if (framedOnRider.current || source !== 'location') return;
-    framedOnRider.current = true;
-    frameOn(anchor);
-  }, [source, anchor, frameOn]);
+    if (framedOnRider.current || source !== "location") return
+    framedOnRider.current = true
+    frameOn(anchor)
+  }, [source, anchor, frameOn])
 
   useEffect(() => {
-    let cancelled = false;
+    let cancelled = false
     loadFavorites()
-      .then((ids) => {
-        if (!cancelled) setFavoriteIds(ids);
+      .then(ids => {
+        if (!cancelled) setFavoriteIds(ids)
       })
-      .catch(() => { });
+      .catch(() => {})
     return () => {
-      cancelled = true;
-    };
-  }, []);
+      cancelled = true
+    }
+  }, [])
 
   /**
    * The route's stops and identity, loaded when route mode changes.
@@ -594,33 +632,34 @@ export function MapScreen({ client, tabBarHeight }: MapScreenProps) {
    */
   useEffect(() => {
     if (routeMode === null) {
-      setRouteDetail(null);
-      return;
+      setRouteDetail(null)
+      return
     }
-    const { routeId } = routeMode;
-    let cancelled = false;
+    const { routeId } = routeMode
+    let cancelled = false
     void Promise.all([routeById(routeId), routeStops(routeId)])
       .then(([route, directions]) => {
-        if (!cancelled) setRouteDetail({ routeId, route, directions });
+        if (!cancelled) setRouteDetail({ routeId, route, directions })
       })
       .catch(() => {
-        if (!cancelled) setRouteDetail({ routeId, route: null, directions: [] });
-      });
+        if (!cancelled) setRouteDetail({ routeId, route: null, directions: [] })
+      })
     return () => {
-      cancelled = true;
-    };
-  }, [routeMode, routeById, routeStops]);
+      cancelled = true
+    }
+  }, [routeMode, routeById, routeStops])
 
   /** Null unless the loaded detail is for the route currently being shown. */
-  const loadedRoute = routeDetail?.routeId === routeMode?.routeId ? routeDetail : null;
+  const loadedRoute =
+    routeDetail?.routeId === routeMode?.routeId ? routeDetail : null
 
   /**
    * The number on the buses the map is currently fetching, through a ref so
    * that reading it does not give `selectArrival` a new identity on every
    * camera move — the same idiom, for the same reason, as `selectFromSearchRef`.
    */
-  const drawnRouteRef = useRef<string | null>(null);
-  drawnRouteRef.current = loadedRoute?.route?.short_name ?? null;
+  const drawnRouteRef = useRef<string | null>(null)
+  drawnRouteRef.current = loadedRoute?.route?.short_name ?? null
 
   /**
    * The direction being drawn, clamped: `routeMode` stores an index because it
@@ -628,10 +667,14 @@ export function MapScreen({ client, tabBarHeight }: MapScreenProps) {
    * only one way.
    */
   const direction = useMemo(() => {
-    const directions = loadedRoute?.directions ?? [];
-    if (directions.length === 0) return null;
-    return directions[Math.min(routeMode?.directionIndex ?? 0, directions.length - 1)] ?? null;
-  }, [loadedRoute, routeMode]);
+    const directions = loadedRoute?.directions ?? []
+    if (directions.length === 0) return null
+    return (
+      directions[
+        Math.min(routeMode?.directionIndex ?? 0, directions.length - 1)
+      ] ?? null
+    )
+  }, [loadedRoute, routeMode])
 
   /**
    * The route's stops carrying their distance from the anchor.
@@ -643,12 +686,12 @@ export function MapScreen({ client, tabBarHeight }: MapScreenProps) {
    */
   const routeStopsInOrder = useMemo(
     () =>
-      (direction?.stops ?? []).map((stop) => ({
+      (direction?.stops ?? []).map(stop => ({
         ...stop,
         meters: metersBetween(anchor, stop),
       })),
     [direction, anchor],
-  );
+  )
 
   /**
    * One marker per *stop*, where the list above is one row per *call*.
@@ -667,13 +710,13 @@ export function MapScreen({ client, tabBarHeight }: MapScreenProps) {
    * `RouteScreen` had already dealt with its half of it.
    */
   const routePins = useMemo(() => {
-    const seen = new Set<string>();
-    return routeStopsInOrder.filter((stop) => {
-      if (seen.has(stop.stop_id)) return false;
-      seen.add(stop.stop_id);
-      return true;
-    });
-  }, [routeStopsInOrder]);
+    const seen = new Set<string>()
+    return routeStopsInOrder.filter(stop => {
+      if (seen.has(stop.stop_id)) return false
+      seen.add(stop.stop_id)
+      return true
+    })
+  }, [routeStopsInOrder])
 
   /**
    * Which way the drawn direction is signed, and which ways the route is signed
@@ -685,12 +728,12 @@ export function MapScreen({ client, tabBarHeight }: MapScreenProps) {
    * than an empty map that fills in.
    */
   const directionFilter = useMemo(() => {
-    if (direction === null) return null;
+    if (direction === null) return null
     return {
       showing: direction.headsigns,
-      known: (loadedRoute?.directions ?? []).flatMap((each) => each.headsigns),
-    };
-  }, [direction, loadedRoute]);
+      known: (loadedRoute?.directions ?? []).flatMap(each => each.headsigns),
+    }
+  }, [direction, loadedRoute])
 
   /**
    * The buses on this route, right now.
@@ -699,11 +742,16 @@ export function MapScreen({ client, tabBarHeight }: MapScreenProps) {
    * the fleet response carries. Null when no route is showing, and then nothing
    * is requested at all.
    */
-  const { buses, failure: busFailure, fetchedAt: busesFetchedAt, lateCount } = useVehicles(
+  const {
+    buses,
+    failure: busFailure,
+    fetchedAt: busesFetchedAt,
+    lateCount,
+  } = useVehicles(
     client,
     loadedRoute?.route?.short_name ?? null,
     directionFilter,
-  );
+  )
 
   /**
    * What the route band says about the live layer.
@@ -720,7 +768,7 @@ export function MapScreen({ client, tabBarHeight }: MapScreenProps) {
   const busLayer = useMemo(
     () => busLayerFor(buses.length, lateCount, busFailure, busesFetchedAt),
     [buses.length, lateCount, busFailure, busesFetchedAt],
-  );
+  )
 
   /**
    * The arrival a rider tapped in the card, or null.
@@ -732,11 +780,11 @@ export function MapScreen({ client, tabBarHeight }: MapScreenProps) {
    * carries, so a rider who taps a short-turn sees the road that bus is
    * actually on even when its position is unknown.
    */
-  const [selectedArrival, setSelectedArrival] = useState<Arrival | null>(null);
+  const [selectedArrival, setSelectedArrival] = useState<Arrival | null>(null)
 
   /** Read by the effect below without making it a dependency of one. */
-  const selectedArrivalRef = useRef<Arrival | null>(null);
-  selectedArrivalRef.current = selectedArrival;
+  const selectedArrivalRef = useRef<Arrival | null>(null)
+  selectedArrivalRef.current = selectedArrival
 
   /**
    * The arrival whose own selection is *causing* the route to change, by id.
@@ -745,7 +793,7 @@ export function MapScreen({ client, tabBarHeight }: MapScreenProps) {
    * "draw that route instead" — and the route change that follows would
    * otherwise clear, one commit later, the very selection that asked for it.
    */
-  const switchingRouteFor = useRef<string | null>(null);
+  const switchingRouteFor = useRef<string | null>(null)
 
   /**
    * A new stop is a new board; the arrival selected on the last one is gone.
@@ -760,11 +808,11 @@ export function MapScreen({ client, tabBarHeight }: MapScreenProps) {
       switchingRouteFor.current !== null &&
       switchingRouteFor.current === selectedArrivalRef.current?.id
     ) {
-      switchingRouteFor.current = null;
-      return;
+      switchingRouteFor.current = null
+      return
     }
-    setSelectedArrival(null);
-  }, [selectedStop?.stop_id, routeMode?.routeId, routeMode?.directionIndex]);
+    setSelectedArrival(null)
+  }, [selectedStop?.stop_id, routeMode?.routeId, routeMode?.directionIndex])
 
   /**
    * The bus a rider tapped, by fleet number, or null.
@@ -775,7 +823,9 @@ export function MapScreen({ client, tabBarHeight }: MapScreenProps) {
    * position is. The fleet number is the only stable identity a bus has, which
    * is also why `BusMarker` is keyed on it.
    */
-  const [selectedBusNumber, setSelectedBusNumber] = useState<string | null>(null);
+  const [selectedBusNumber, setSelectedBusNumber] = useState<string | null>(
+    null,
+  )
 
   /**
    * Leaving route mode, flipping direction, or changing route drops the
@@ -783,8 +833,8 @@ export function MapScreen({ client, tabBarHeight }: MapScreenProps) {
    * open popup would be a popup for a bus no longer drawn.
    */
   useEffect(() => {
-    setSelectedBusNumber(null);
-  }, [routeMode?.routeId, routeMode?.directionIndex]);
+    setSelectedBusNumber(null)
+  }, [routeMode?.routeId, routeMode?.directionIndex])
 
   /**
    * The drawn bus behind the selected arrival, or null.
@@ -808,15 +858,19 @@ export function MapScreen({ client, tabBarHeight }: MapScreenProps) {
    * every arrival carries.
    */
   const highlightedBus = useMemo(() => {
-    if (selectedArrival === null) return null;
+    if (selectedArrival === null) return null
     const onTrip = buses.find(
-      (bus) => bus.vehicle.tripId !== null && bus.vehicle.tripId === selectedArrival.tripId,
-    );
-    if (onTrip !== undefined) return onTrip;
-    const number = selectedArrival.vehicle;
-    if (number === null) return null;
-    return buses.find((bus) => bus.vehicle.number.trim() === number.trim()) ?? null;
-  }, [buses, selectedArrival]);
+      bus =>
+        bus.vehicle.tripId !== null &&
+        bus.vehicle.tripId === selectedArrival.tripId,
+    )
+    if (onTrip !== undefined) return onTrip
+    const number = selectedArrival.vehicle
+    if (number === null) return null
+    return (
+      buses.find(bus => bus.vehicle.number.trim() === number.trim()) ?? null
+    )
+  }, [buses, selectedArrival])
 
   /**
    * A bus that has aged off the map, or moved onto the other direction's line,
@@ -824,9 +878,9 @@ export function MapScreen({ client, tabBarHeight }: MapScreenProps) {
    * rather than remembered, so the selection cannot outlive what it names.
    */
   const selectedBus = useMemo(
-    () => buses.find((bus) => bus.vehicle.number === selectedBusNumber) ?? null,
+    () => buses.find(bus => bus.vehicle.number === selectedBusNumber) ?? null,
     [buses, selectedBusNumber],
-  );
+  )
 
   /**
    * Tapping a live arrival takes the rider **to the bus**: centered, at street
@@ -850,27 +904,27 @@ export function MapScreen({ client, tabBarHeight }: MapScreenProps) {
    * both change identity as the camera settles, so without it the map would
    * drag itself back onto the bus every time the rider panned away.
    */
-  const centeredForArrival = useRef<string | null>(null);
+  const centeredForArrival = useRef<string | null>(null)
 
   useEffect(() => {
     if (selectedArrival === null) {
-      centeredForArrival.current = null;
-      return;
+      centeredForArrival.current = null
+      return
     }
-    if (highlightedBus === null) return;
-    if (centeredForArrival.current === selectedArrival.id) return;
-    centeredForArrival.current = selectedArrival.id;
+    if (highlightedBus === null) return
+    if (centeredForArrival.current === selectedArrival.id) return
+    centeredForArrival.current = selectedArrival.id
 
-    setSelectedBusNumber(highlightedBus.vehicle.number);
+    setSelectedBusNumber(highlightedBus.vehicle.number)
     // A sheet at full height hides the bus it just centered on. Down to medium,
     // never up: a rider at peek asked for the map, and the bus is on it.
-    if (detent > MEDIUM_DETENT) sheet.current?.snapToIndex(MEDIUM_DETENT);
+    if (detent > MEDIUM_DETENT) sheet.current?.snapToIndex(MEDIUM_DETENT)
     frameOn(
       highlightedBus.vehicle.position,
       Math.min(detent, MEDIUM_DETENT),
       BUS_FRAME_METERS,
-    );
-  }, [selectedArrival, highlightedBus, detent, frameOn]);
+    )
+  }, [selectedArrival, highlightedBus, detent, frameOn])
 
   /**
    * The trip of a row that promised a live bus the map has not got.
@@ -897,13 +951,13 @@ export function MapScreen({ client, tabBarHeight }: MapScreenProps) {
    */
   const arrivalWithoutBus =
     selectedArrival !== null &&
-    selectedArrival.estimate === 'live' &&
+    selectedArrival.estimate === "live" &&
     selectedArrival.vehicle !== null &&
     highlightedBus === null &&
     busesFetchedAt !== null &&
     sameRoute(selectedArrival.route, loadedRoute?.route?.short_name ?? null)
       ? selectedArrival.tripId
-      : null;
+      : null
 
   /**
    * The line the map draws, decoded from the direction's representative shape.
@@ -914,52 +968,52 @@ export function MapScreen({ client, tabBarHeight }: MapScreenProps) {
    * it does **not** fall back to joining the stops up, which is 1.3 km wrong at
    * p90.
    */
-  const [linePoints, setLinePoints] = useState<readonly Coords[]>([]);
+  const [linePoints, setLinePoints] = useState<readonly Coords[]>([])
 
   useEffect(() => {
     // A selected arrival names the exact variant its bus is running, which is
     // not necessarily the representative the route view draws — a short-turn or
     // an express is a different line. Present on every arrival, unlike a
     // position.
-    const shapeId = selectedArrival?.shape ?? direction?.shapeId ?? null;
+    const shapeId = selectedArrival?.shape ?? direction?.shapeId ?? null
     if (shapeId === null) {
-      setLinePoints([]);
-      return;
+      setLinePoints([])
+      return
     }
-    let cancelled = false;
+    let cancelled = false
     void shapeById(shapeId)
-      .then((points) => {
-        if (!cancelled) setLinePoints(points ?? []);
+      .then(points => {
+        if (!cancelled) setLinePoints(points ?? [])
       })
       .catch(() => {
-        if (!cancelled) setLinePoints([]);
-      });
+        if (!cancelled) setLinePoints([])
+      })
     return () => {
-      cancelled = true;
-    };
-  }, [selectedArrival, direction, shapeById]);
+      cancelled = true
+    }
+  }, [selectedArrival, direction, shapeById])
 
   /**
    * What the map draws pins for: the route's stops in route mode, the anchor's
    * otherwise. **One set, never both** — two overlapping stop sets on one map is
    * how a rider stops being able to tell what they are looking at.
    */
-  const pins = routeMode === null ? stops : routePins;
+  const pins = routeMode === null ? stops : routePins
 
   useEffect(() => {
-    const ids = pins.map((stop) => stop.stop_id);
-    if (ids.length === 0) return;
+    const ids = pins.map(stop => stop.stop_id)
+    if (ids.length === 0) return
 
-    let cancelled = false;
+    let cancelled = false
     routesForStops(ids)
-      .then((routes) => {
-        if (!cancelled) setRoutesByStop(routes);
+      .then(routes => {
+        if (!cancelled) setRoutesByStop(routes)
       })
-      .catch(() => { });
+      .catch(() => {})
     return () => {
-      cancelled = true;
-    };
-  }, [pins, routesForStops]);
+      cancelled = true
+    }
+  }, [pins, routesForStops])
 
   /**
    * Pin tap and row tap take exactly this path, so the two cannot drift into
@@ -986,7 +1040,7 @@ export function MapScreen({ client, tabBarHeight }: MapScreenProps) {
    */
   const select = useCallback(
     (stop: StopWithDistance, { pan }: { pan: boolean }) => {
-      setSelectedStop(stop);
+      setSelectedStop(stop)
       // **Both ways to medium, and coming down is the newer half.** Raising
       // from peek was always here. Coming down from full is Truman's call from
       // the round-4 device pass: selecting a stop while the sheet covers the
@@ -995,25 +1049,25 @@ export function MapScreen({ client, tabBarHeight }: MapScreenProps) {
       // sheet moves the row out from under the thumb that just touched it —
       // does not apply to a *stop*: selecting one replaces the whole list with
       // that stop's card, so there is no row left under the thumb either way.
-      if (detent !== MEDIUM_DETENT) sheet.current?.snapToIndex(MEDIUM_DETENT);
+      if (detent !== MEDIUM_DETENT) sheet.current?.snapToIndex(MEDIUM_DETENT)
       // Against the detent the sheet is *heading to*, not the one it is
       // leaving. Selection raises the sheet, so framing against the peek would
       // put the stop under where the sheet is about to be.
-      if (pan) panTo(stop, MEDIUM_DETENT);
+      if (pan) panTo(stop, MEDIUM_DETENT)
     },
     [detent, panTo],
-  );
+  )
 
   /** The sheet's rows. The map travels; see `select`. */
   const selectFromList = useCallback(
     (stop: StopWithDistance) => select(stop, { pan: true }),
     [select],
-  );
+  )
 
   /** Back out of the card to the nearby list. The sheet keeps its height. */
   const clearSelection = useCallback(() => {
-    setSelectedStop(null);
-  }, []);
+    setSelectedStop(null)
+  }, [])
 
   /**
    * A tap on empty map dismisses, and dismisses only. It used to move the
@@ -1021,13 +1075,13 @@ export function MapScreen({ client, tabBarHeight }: MapScreenProps) {
    * the stop set and the card being read.
    */
   const onMapPress = useCallback(() => {
-    setSelectedStop(null);
-    setPending(null);
+    setSelectedStop(null)
+    setPending(null)
     // A tap on the map dismisses everything it can dismiss. Before this the
     // only way to close a bus popup was to find and re-tap that exact dot,
     // which is a small target and not where anyone reaches to dismiss.
-    setSelectedBusNumber(null);
-  }, []);
+    setSelectedBusNumber(null)
+  }, [])
 
   /**
    * A long press does not search. It drops a marker and offers to, so a stray
@@ -1043,23 +1097,23 @@ export function MapScreen({ client, tabBarHeight }: MapScreenProps) {
    */
   const onMapLongPress = useCallback(
     (event: LongPressEvent) => {
-      if (routeMode !== null) return;
-      const { latitude, longitude } = event.nativeEvent.coordinate;
-      setPending({ lat: latitude, lon: longitude });
+      if (routeMode !== null) return
+      const { latitude, longitude } = event.nativeEvent.coordinate
+      setPending({ lat: latitude, lon: longitude })
     },
     [routeMode],
-  );
+  )
 
   const searchFrom = useCallback(
     (coords: Coords) => {
-      setPending(null);
+      setPending(null)
       // The set behind the card is about to be replaced, and a card for a stop
       // no longer in the list would keep polling for it.
-      setSelectedStop(null);
-      setAnchor(coords);
+      setSelectedStop(null)
+      setAnchor(coords)
     },
     [setAnchor],
-  );
+  )
 
   /**
    * A long press is the one anchor gesture that *does* move the camera.
@@ -1077,16 +1131,16 @@ export function MapScreen({ client, tabBarHeight }: MapScreenProps) {
    */
   const searchHere = useCallback(
     (coords: Coords) => {
-      searchFrom(coords);
-      panTo(coords);
+      searchFrom(coords)
+      panTo(coords)
     },
     [searchFrom, panTo],
-  );
+  )
 
   const searchThisArea = useCallback(() => {
-    if (camera === null) return;
-    searchFrom(visibleCenter(camera, visibleAbove(detents, detent, mapHeight)));
-  }, [camera, detent, detents, mapHeight, searchFrom]);
+    if (camera === null) return
+    searchFrom(visibleCenter(camera, visibleAbove(detents, detent, mapHeight)))
+  }, [camera, detent, detents, mapHeight, searchFrom])
 
   /**
    * Restarted on every pin tap rather than left to run out, so tapping through
@@ -1094,12 +1148,12 @@ export function MapScreen({ client, tabBarHeight }: MapScreenProps) {
    * zoom back in between the third and the fourth.
    */
   const holdZoomOff = useCallback(() => {
-    releaseZoom.current?.();
-    setZoomEnabled(false);
-    releaseZoom.current = schedule(() => setZoomEnabled(true), ZOOM_LOCKOUT_MS);
-  }, []);
+    releaseZoom.current?.()
+    setZoomEnabled(false)
+    releaseZoom.current = schedule(() => setZoomEnabled(true), ZOOM_LOCKOUT_MS)
+  }, [])
 
-  useEffect(() => () => releaseZoom.current?.(), []);
+  useEffect(() => () => releaseZoom.current?.(), [])
 
   /**
    * The latest `select`, held in a ref so `onPinPress` can be handed to every
@@ -1123,21 +1177,21 @@ export function MapScreen({ client, tabBarHeight }: MapScreenProps) {
    * a `select` from before the last commit — which is what the note below was
    * guarding against.
    */
-  const selectRef = useRef(select);
-  selectRef.current = select;
+  const selectRef = useRef(select)
+  selectRef.current = select
 
   const onPinPress = useCallback(
     (stop: StopWithDistance, event: MarkerPressEvent) => {
       // Without this the press also reaches `MapView`'s `onPress`, and the tap
       // that selected a stop dismisses it again in the same gesture.
-      event.stopPropagation();
-      holdZoomOff();
+      event.stopPropagation()
+      holdZoomOff()
       // Through the ref: `select` reads the settled detent, so a captured copy
       // would be one that thinks the sheet is still at peek — and would lower it.
-      selectRef.current(stop, { pan: false });
+      selectRef.current(stop, { pan: false })
     },
     [holdZoomOff],
-  );
+  )
 
   /**
    * Where the selected bus is heading next — the extra line in its popup, and
@@ -1154,11 +1208,11 @@ export function MapScreen({ client, tabBarHeight }: MapScreenProps) {
    * confident answer about a road it is not on.
    */
   const nextStopForSelectedBus = useMemo(() => {
-    if (selectedBus === null || linePoints.length < 2) return null;
-    const at = selectedBus.vehicle.position;
-    if (!isOnLine(linePoints, at)) return null;
-    return nextStopAlong(linePoints, routeStopsInOrder, at);
-  }, [selectedBus, linePoints, routeStopsInOrder]);
+    if (selectedBus === null || linePoints.length < 2) return null
+    const at = selectedBus.vehicle.position
+    if (!isOnLine(linePoints, at)) return null
+    return nextStopAlong(linePoints, routeStopsInOrder, at)
+  }, [selectedBus, linePoints, routeStopsInOrder])
 
   /**
    * A tap on a bus, which is now the bus's own.
@@ -1180,19 +1234,21 @@ export function MapScreen({ client, tabBarHeight }: MapScreenProps) {
    * identity when the camera settled would re-render every bus on the map on
    * every pan.
    */
-  const busPressRef = useRef<(bus: BusOnMap, event: MarkerPressEvent) => void>(() => {});
+  const busPressRef = useRef<(bus: BusOnMap, event: MarkerPressEvent) => void>(
+    () => {},
+  )
   busPressRef.current = (bus, event) => {
     // Without this the press also reaches `MapView`'s `onPress`, which would
     // dismiss the popup in the same gesture that opened it.
-    event.stopPropagation();
-    holdZoomOff();
-    setSelectedBusNumber((current) =>
+    event.stopPropagation()
+    holdZoomOff()
+    setSelectedBusNumber(current =>
       current === bus.vehicle.number ? null : bus.vehicle.number,
-    );
-  };
+    )
+  }
   const onBusPress = useCallback((bus: BusOnMap, event: MarkerPressEvent) => {
-    busPressRef.current(bus, event);
-  }, []);
+    busPressRef.current(bus, event)
+  }, [])
 
   /**
    * The popup's next-stop line, taken. Selecting the stop closes the popup.
@@ -1202,19 +1258,21 @@ export function MapScreen({ client, tabBarHeight }: MapScreenProps) {
    * `routeStopsInOrder`, which carries the distance `select` wants. Taking it
    * from the ref keeps that rather than looking the row up again.
    */
-  const nextStopPressRef = useRef<() => void>(() => {});
+  const nextStopPressRef = useRef<() => void>(() => {})
   nextStopPressRef.current = () => {
-    const stop = nextStopForSelectedBus;
-    if (stop === null) return;
-    const withDistance = routeStopsInOrder.find((row) => row.stop_id === stop.stop_id);
-    if (withDistance === undefined) return;
-    setSelectedBusNumber(null);
-    holdZoomOff();
-    selectRef.current(withDistance, { pan: false });
-  };
+    const stop = nextStopForSelectedBus
+    if (stop === null) return
+    const withDistance = routeStopsInOrder.find(
+      row => row.stop_id === stop.stop_id,
+    )
+    if (withDistance === undefined) return
+    setSelectedBusNumber(null)
+    holdZoomOff()
+    selectRef.current(withDistance, { pan: false })
+  }
   const onPressNextStop = useCallback(() => {
-    nextStopPressRef.current();
-  }, []);
+    nextStopPressRef.current()
+  }, [])
 
   /**
    * Picking a route **on the map** draws it here rather than pushing
@@ -1248,11 +1306,11 @@ export function MapScreen({ client, tabBarHeight }: MapScreenProps) {
    * every street, which is a worse map. Serialising the swaps is the only join
    * this app owns.
    */
-  const swapBusyUntil = useRef(0);
-  const cancelDeferredLeave = useRef<(() => void) | null>(null);
+  const swapBusyUntil = useRef(0)
+  const cancelDeferredLeave = useRef<(() => void) | null>(null)
 
   /** A close held over the window must not fire into an unmounted screen. */
-  useEffect(() => () => cancelDeferredLeave.current?.(), []);
+  useEffect(() => () => cancelDeferredLeave.current?.(), [])
 
   /**
    * Entering is a wholesale swap too, and deliberately does **not** arm the
@@ -1263,10 +1321,10 @@ export function MapScreen({ client, tabBarHeight }: MapScreenProps) {
    * immediately after a route opens.
    */
   const openRoute = useCallback((route: RouteSummary) => {
-    setSelectedStop(null);
-    setPending(null);
-    enterRouteMode(route.route_id);
-  }, []);
+    setSelectedStop(null)
+    setPending(null)
+    enterRouteMode(route.route_id)
+  }, [])
 
   /**
    * The X, and the only thing that leaves route mode. Panning does not, and
@@ -1280,22 +1338,22 @@ export function MapScreen({ client, tabBarHeight }: MapScreenProps) {
    */
   const leaveRoute = useCallback(() => {
     const swap = () => {
-      swapBusyUntil.current = Date.now() + SWAP_LOCKOUT_MS;
-      setSelectedStop(null);
-      leaveRouteMode();
-    };
-
-    const wait = swapBusyUntil.current - Date.now();
-    if (wait <= 0) {
-      swap();
-      return;
+      swapBusyUntil.current = Date.now() + SWAP_LOCKOUT_MS
+      setSelectedStop(null)
+      leaveRouteMode()
     }
-    cancelDeferredLeave.current?.();
+
+    const wait = swapBusyUntil.current - Date.now()
+    if (wait <= 0) {
+      swap()
+      return
+    }
+    cancelDeferredLeave.current?.()
     cancelDeferredLeave.current = schedule(() => {
-      cancelDeferredLeave.current = null;
-      swap();
-    }, wait);
-  }, []);
+      cancelDeferredLeave.current = null
+      swap()
+    }, wait)
+  }, [])
 
   /**
    * A flip, unless a swap is still landing.
@@ -1305,11 +1363,11 @@ export function MapScreen({ client, tabBarHeight }: MapScreenProps) {
    * started; the flip they can see is the one they asked for.
    */
   const flipRoute = useCallback(() => {
-    const now = Date.now();
-    if (now < swapBusyUntil.current) return;
-    swapBusyUntil.current = now + SWAP_LOCKOUT_MS;
-    flipDirection();
-  }, []);
+    const now = Date.now()
+    if (now < swapBusyUntil.current) return
+    swapBusyUntil.current = now + SWAP_LOCKOUT_MS
+    flipDirection()
+  }, [])
 
   /**
    * A stop picked out of the search, which is the only thing this search does
@@ -1329,18 +1387,18 @@ export function MapScreen({ client, tabBarHeight }: MapScreenProps) {
    */
   const selectFromSearch = useCallback(
     (stop: Stop) => {
-      const at: Coords = { lat: stop.lat, lon: stop.lon };
-      setSearching(false);
+      const at: Coords = { lat: stop.lat, lon: stop.lon }
+      setSearching(false)
       // A long press left waiting for an answer is about somewhere else now.
-      setPending(null);
-      setAnchor(at);
-      select({ ...stop, meters: 0 }, { pan: false });
+      setPending(null)
+      setAnchor(at)
+      select({ ...stop, meters: 0 }, { pan: false })
       // Against the detent the sheet is heading to, not the one it is leaving —
       // see `select`.
-      frameOn(at, MEDIUM_DETENT);
+      frameOn(at, MEDIUM_DETENT)
     },
     [setAnchor, select, frameOn],
-  );
+  )
 
   /**
    * A confirmed address, which moves the anchor and nothing else.
@@ -1357,12 +1415,12 @@ export function MapScreen({ client, tabBarHeight }: MapScreenProps) {
    */
   const searchAddress = useCallback(
     (coords: Coords) => {
-      setSearching(false);
-      searchFrom(coords);
-      frameOn(coords);
+      setSearching(false)
+      searchFrom(coords)
+      frameOn(coords)
     },
     [searchFrom, frameOn],
-  );
+  )
 
   /**
    * A route picked out of the search draws it here. The search closes first, so
@@ -1371,11 +1429,11 @@ export function MapScreen({ client, tabBarHeight }: MapScreenProps) {
    */
   const openRouteFromSearch = useCallback(
     (route: RouteSummary) => {
-      setSearching(false);
-      openRoute(route);
+      setSearching(false)
+      openRoute(route)
     },
     [openRoute],
-  );
+  )
 
   /**
    * *Show me that on the map*, arriving from a long press somewhere else.
@@ -1393,28 +1451,31 @@ export function MapScreen({ client, tabBarHeight }: MapScreenProps) {
    * frame the camera and open the card, rather than one of them growing a
    * subtly different version of it.
    */
-  const [preselect, setPreselect] = useState<{ stopId: string; tripId: string } | null>(null);
-  const request = useMapRequest();
-  const applyRequest = useRef<(request: MapRequest) => void>(() => {});
-  applyRequest.current = (asked) => {
-    if (asked.kind === 'route') {
+  const [preselect, setPreselect] = useState<{
+    stopId: string
+    tripId: string
+  } | null>(null)
+  const request = useMapRequest()
+  const applyRequest = useRef<(request: MapRequest) => void>(() => {})
+  applyRequest.current = asked => {
+    if (asked.kind === "route") {
       // `showOnMap` already entered route mode, so the map was drawing it
       // before this screen even rendered. Nothing left to do.
-      return;
+      return
     }
 
-    if (asked.kind === 'stop') {
+    if (asked.kind === "stop") {
       void stopsByIds([asked.stopId]).then(([stop]) => {
-        if (stop !== undefined) selectFromSearchRef.current(stop);
-      });
-      return;
+        if (stop !== undefined) selectFromSearchRef.current(stop)
+      })
+      return
     }
 
     void (async () => {
       // `short_name` is all an arrival has, and `routeMode` keys on `route_id`.
       // A route the asset does not carry leaves the map where it was rather
       // than half-entering route mode.
-      const route = await routeByShortName(asked.routeName);
+      const route = await routeByShortName(asked.routeName)
       if (route !== null) {
         // **Which way, resolved before entering rather than after.** Entering
         // at 0 and correcting would fire every effect keyed on
@@ -1422,20 +1483,23 @@ export function MapScreen({ client, tabBarHeight }: MapScreenProps) {
         // the middle of making — and flash the wrong direction's line on the
         // way past. One extra local query buys the map opening right the first
         // time. `undefined` leaves the direction alone; see `directionIndexFor`.
-        const directions = await routeStops(route.route_id);
-        enterRouteMode(route.route_id, directionIndexFor(directions, asked.headsign));
+        const directions = await routeStops(route.route_id)
+        enterRouteMode(
+          route.route_id,
+          directionIndexFor(directions, asked.headsign),
+        )
       }
-      if (asked.stopId === null) return;
+      if (asked.stopId === null) return
       // **Only with a route to draw.** `onSelectArrival` is wired to route
       // mode, so a trip recorded without one could never be consumed — it
       // would sit waiting to fire at some later selection of the same stop.
       if (asked.tripId !== null && route !== null) {
-        setPreselect({ stopId: asked.stopId, tripId: asked.tripId });
+        setPreselect({ stopId: asked.stopId, tripId: asked.tripId })
       }
-      const [stop] = await stopsByIds([asked.stopId]);
-      if (stop !== undefined) selectFromSearchRef.current(stop);
-    })();
-  };
+      const [stop] = await stopsByIds([asked.stopId])
+      if (stop !== undefined) selectFromSearchRef.current(stop)
+    })()
+  }
 
   /**
    * Through a ref, like every other handler on this screen: `selectFromSearch`
@@ -1443,14 +1507,14 @@ export function MapScreen({ client, tabBarHeight }: MapScreenProps) {
    * depending on it would re-run — re-applying a request that has already been
    * cleared, or worse, one that has not.
    */
-  const selectFromSearchRef = useRef(selectFromSearch);
-  selectFromSearchRef.current = selectFromSearch;
+  const selectFromSearchRef = useRef(selectFromSearch)
+  selectFromSearchRef.current = selectFromSearch
 
   useEffect(() => {
-    if (request === null) return;
-    clearMapRequest();
-    applyRequest.current(request);
-  }, [request]);
+    if (request === null) return
+    clearMapRequest()
+    applyRequest.current(request)
+  }, [request])
 
   /**
    * The trip to preselect, but only while the card showing is the one it was
@@ -1463,7 +1527,9 @@ export function MapScreen({ client, tabBarHeight }: MapScreenProps) {
    * matching.
    */
   const preselectTripId =
-    preselect !== null && preselect.stopId === selectedStop?.stop_id ? preselect.tripId : null;
+    preselect !== null && preselect.stopId === selectedStop?.stop_id
+      ? preselect.tripId
+      : null
 
   /**
    * An arrival being selected — by the popup's own request or by the rider
@@ -1477,8 +1543,8 @@ export function MapScreen({ client, tabBarHeight }: MapScreenProps) {
    */
   const selectArrival = useCallback(
     (arrival: Arrival) => {
-      setSelectedArrival(arrival);
-      setPreselect(null);
+      setSelectedArrival(arrival)
+      setPreselect(null)
 
       /**
        * **A row for another route redraws the map as that route.**
@@ -1494,40 +1560,43 @@ export function MapScreen({ client, tabBarHeight }: MapScreenProps) {
        * Opened in the tapped bus's own direction, for the same reason every
        * other entry point now is.
        */
-      const drawn = drawnRouteRef.current;
-      if (drawn === null || sameRoute(arrival.route, drawn)) return;
+      const drawn = drawnRouteRef.current
+      if (drawn === null || sameRoute(arrival.route, drawn)) return
 
-      switchingRouteFor.current = arrival.id;
+      switchingRouteFor.current = arrival.id
       void (async () => {
-        const route = await routeByShortName(arrival.route);
+        const route = await routeByShortName(arrival.route)
         if (route === null) {
           // A route the asset does not carry leaves the map where it was, and
           // the flag with it — otherwise the next unrelated route change would
           // spare a selection that has nothing to do with it.
-          switchingRouteFor.current = null;
-          return;
+          switchingRouteFor.current = null
+          return
         }
-        const directions = await routeStops(route.route_id);
-        enterRouteMode(route.route_id, directionIndexFor(directions, arrival.headsign));
-      })();
+        const directions = await routeStops(route.route_id)
+        enterRouteMode(
+          route.route_id,
+          directionIndexFor(directions, arrival.headsign),
+        )
+      })()
     },
     [routeByShortName, routeStops],
-  );
+  )
 
   const toggleFavorite = useCallback(
     async (stopId: string) => {
       try {
         const next = favoriteIds.includes(stopId)
           ? await removeFavorite(stopId)
-          : await addFavorite(stopId);
-        setFavoriteIds(next);
+          : await addFavorite(stopId)
+        setFavoriteIds(next)
       } catch {
         // Favorites are not what this screen is for; a failure to persist one
         // is not worth taking the map down over.
       }
     },
     [favoriteIds],
-  );
+  )
 
   /**
    * ⌖, and the recovery from every way of not having a location.
@@ -1539,25 +1608,25 @@ export function MapScreen({ client, tabBarHeight }: MapScreenProps) {
    * different — nothing was refused, so the fix is to ask again.
    */
   const onRecenter = useCallback(async () => {
-    if (locationStatus === 'denied') {
-      void Linking.openSettings();
-      return;
+    if (locationStatus === "denied") {
+      void Linking.openSettings()
+      return
     }
 
-    setSelectedStop(null);
-    setPending(null);
+    setSelectedStop(null)
+    setPending(null)
     // Claimed before the fix arrives so the first-fix effect does not animate
     // to the same place a moment later.
-    framedOnRider.current = true;
+    framedOnRider.current = true
 
-    setLocating(true);
+    setLocating(true)
     try {
-      const coords = await recenter();
-      if (coords !== null) frameOn(coords);
+      const coords = await recenter()
+      if (coords !== null) frameOn(coords)
     } finally {
-      setLocating(false);
+      setLocating(false)
     }
-  }, [locationStatus, recenter, frameOn]);
+  }, [locationStatus, recenter, frameOn])
 
   /**
    * The prompt is tied to *opening the map*, which is a deliberate act, rather
@@ -1566,9 +1635,9 @@ export function MapScreen({ client, tabBarHeight }: MapScreenProps) {
    * direction, asking again is either pointless or a second dialog.
    */
   const onMapReady = useCallback(() => {
-    if (locationStatus !== 'idle') return;
-    void requestLocation();
-  }, [locationStatus, requestLocation]);
+    if (locationStatus !== "idle") return
+    void requestLocation()
+  }, [locationStatus, requestLocation])
 
   /**
    * Which names go on the map, recomputed only when the camera settles.
@@ -1584,7 +1653,7 @@ export function MapScreen({ client, tabBarHeight }: MapScreenProps) {
         pins,
         // Reduced to what the labeller needs, so `labels.ts` does not have to
         // know what a `Vehicle` is.
-        buses.map((bus) => ({
+        buses.map(bus => ({
           number: bus.vehicle.number,
           lat: bus.vehicle.position.lat,
           lon: bus.vehicle.position.lon,
@@ -1595,7 +1664,9 @@ export function MapScreen({ client, tabBarHeight }: MapScreenProps) {
           // The whole window: the map is full-screen and the camera's region
           // spans all of it. `visibleHeight` is a separate question.
           height: mapHeight,
-          visibleHeight: Math.round(mapHeight * visibleAbove(detents, detent, mapHeight)),
+          visibleHeight: Math.round(
+            mapHeight * visibleAbove(detents, detent, mapHeight),
+          ),
         },
         {
           selectedStopId: selectedStop?.stop_id ?? null,
@@ -1622,16 +1693,16 @@ export function MapScreen({ client, tabBarHeight }: MapScreenProps) {
       detents,
       selectedStop,
     ],
-  );
+  )
 
   /**
    * Route scale or street scale, off the same settled camera the labeller
    * reads — so the pins and the names tier together rather than one lagging the
    * other by a frame.
    */
-  const scale = useMemo(() => scaleOf(camera ?? region), [camera, region]);
+  const scale = useMemo(() => scaleOf(camera ?? region), [camera, region])
 
-  const banner = locationStatus === 'denied' ? LOCATION_DENIED : LOCATION_ERROR;
+  const banner = locationStatus === "denied" ? LOCATION_DENIED : LOCATION_ERROR
 
   return (
     // No SafeAreaView around the map. A map is one of the few things that
@@ -1647,7 +1718,7 @@ export function MapScreen({ client, tabBarHeight }: MapScreenProps) {
       */}
       <View
         style={styles.fill}
-        pointerEvents={detent === FULL_DETENT ? 'none' : 'auto'}
+        pointerEvents={detent === FULL_DETENT ? "none" : "auto"}
       >
         <MapView
           ref={map}
@@ -1659,7 +1730,7 @@ export function MapScreen({ client, tabBarHeight }: MapScreenProps) {
           onMapReady={onMapReady}
           mapPadding={mapPadding}
           zoomEnabled={zoomEnabled}
-          showsUserLocation={locationStatus === 'granted'}
+          showsUserLocation={locationStatus === "granted"}
           showsMyLocationButton={false}
           toolbarEnabled={false}
         >
@@ -1679,7 +1750,7 @@ export function MapScreen({ client, tabBarHeight }: MapScreenProps) {
           */}
           <RouteArrows points={linePoints} heading={heading} />
 
-          {pins.map((stop) => (
+          {pins.map(stop => (
             <StopMarker
               key={stop.stop_id}
               stop={stop}
@@ -1729,9 +1800,9 @@ export function MapScreen({ client, tabBarHeight }: MapScreenProps) {
             The cost is a re-snapshot of the bus layer per flip — a dozen
             markers, at most once per `SWAP_LOCKOUT_MS`.
           */}
-          {buses.map((bus) => (
+          {buses.map(bus => (
             <BusMarker
-              key={`${routeMode?.directionIndex ?? 'none'}-${bus.vehicle.number}`}
+              key={`${routeMode?.directionIndex ?? "none"}-${bus.vehicle.number}`}
               bus={bus}
               highlighted={bus === highlightedBus}
               selected={bus === selectedBus}
@@ -1743,7 +1814,9 @@ export function MapScreen({ client, tabBarHeight }: MapScreenProps) {
             />
           ))}
 
-          {pending === null ? null : <PendingMarker at={pending} onTake={searchHere} />}
+          {pending === null ? null : (
+            <PendingMarker at={pending} onTake={searchHere} />
+          )}
         </MapView>
       </View>
 
@@ -1768,9 +1841,14 @@ export function MapScreen({ client, tabBarHeight }: MapScreenProps) {
 
       {bannerShowing ? (
         <View
-          style={[styles.prompt, { top: bannerTop, backgroundColor: palette.background }]}
+          style={[
+            styles.prompt,
+            { top: bannerTop, backgroundColor: palette.background },
+          ]}
         >
-          <Text style={[styles.promptText, { color: palette.text }]}>{banner}</Text>
+          <Text style={[styles.promptText, { color: palette.text }]}>
+            {banner}
+          </Text>
         </View>
       ) : null}
 
@@ -1779,12 +1857,18 @@ export function MapScreen({ client, tabBarHeight }: MapScreenProps) {
         // The label follows what the button will actually do. A ⌖ that opens
         // Settings and announces itself as "center on my location" is a lie to
         // exactly the riders who most need to be told.
-        accessibilityLabel={locationStatus === 'denied' ? SETTINGS_LABEL : RECENTER_LABEL}
+        accessibilityLabel={
+          locationStatus === "denied" ? SETTINGS_LABEL : RECENTER_LABEL
+        }
         accessibilityState={{ busy: locating }}
         onPress={onRecenter}
         style={[
           styles.recenter,
-          { top: controlsTop, backgroundColor: palette.background, borderColor: palette.border },
+          {
+            top: controlsTop,
+            backgroundColor: palette.background,
+            borderColor: palette.border,
+          },
         ]}
       >
         {locating ? (
@@ -1807,10 +1891,16 @@ export function MapScreen({ client, tabBarHeight }: MapScreenProps) {
           onPress={searchThisArea}
           style={[
             styles.searchArea,
-            { top: controlsTop, backgroundColor: palette.background, borderColor: palette.border },
+            {
+              top: controlsTop,
+              backgroundColor: palette.background,
+              borderColor: palette.border,
+            },
           ]}
         >
-          <Text style={[styles.searchAreaText, { color: palette.text }]}>{SEARCH_AREA_LABEL}</Text>
+          <Text style={[styles.searchAreaText, { color: palette.text }]}>
+            {SEARCH_AREA_LABEL}
+          </Text>
         </Pressable>
       ) : null}
 
@@ -1864,13 +1954,13 @@ export function MapScreen({ client, tabBarHeight }: MapScreenProps) {
         />
       ) : null}
     </View>
-  );
+  )
 }
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   prompt: {
-    position: 'absolute',
+    position: "absolute",
     left: 12,
     right: 12,
     paddingHorizontal: 12,
@@ -1880,7 +1970,7 @@ const styles = StyleSheet.create({
   },
   promptText: { fontSize: 13, lineHeight: 18 },
   recenter: {
-    position: 'absolute',
+    position: "absolute",
     // The same constants the compass lines itself up against, so the two
     // cannot drift apart by editing one of them.
     right: CONTROL_EDGE_INSET,
@@ -1888,20 +1978,20 @@ const styles = StyleSheet.create({
     height: CONTROL_SIZE,
     borderRadius: CONTROL_SIZE / 2,
     borderWidth: StyleSheet.hairlineWidth,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
   },
   recenterGlyph: { fontSize: 22, lineHeight: 26 },
   // Sized from `PILL`, not by eye — this and the route pill are meant to look
   // like the same object and were a couple of points apart.
   searchArea: {
-    position: 'absolute',
-    alignSelf: 'center',
+    position: "absolute",
+    alignSelf: "center",
     height: PILL.height,
-    justifyContent: 'center',
+    justifyContent: "center",
     paddingHorizontal: PILL.paddingHorizontal,
     borderRadius: PILL.radius,
     borderWidth: StyleSheet.hairlineWidth,
   },
-  searchAreaText: { fontSize: PILL.fontSize, fontWeight: '600' },
-});
+  searchAreaText: { fontSize: PILL.fontSize, fontWeight: "600" },
+})

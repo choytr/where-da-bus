@@ -1,5 +1,9 @@
-import type { ReactNode } from 'react';
-import { ThemeProvider, type ThemePreference, type ThemeStorage } from '../theme';
+import type { ReactNode } from "react"
+import {
+  ThemeProvider,
+  type ThemePreference,
+  type ThemeStorage,
+} from "../theme"
 
 /**
  * Test-only helpers for mounting a themed tree. Deliberately *not* under a
@@ -13,22 +17,28 @@ import { ThemeProvider, type ThemePreference, type ThemeStorage } from '../theme
  */
 
 /** A ThemeStorage backed by a variable. No AsyncStorage, nothing to reset. */
-export function memoryThemeStorage(initial: ThemePreference = 'automatic'): ThemeStorage {
-  let value = initial;
+export function memoryThemeStorage(
+  initial: ThemePreference = "automatic",
+): ThemeStorage {
+  let value = initial
   return {
     load: async () => value,
-    save: async (next) => {
-      value = next;
+    save: async next => {
+      value = next
     },
-  };
+  }
 }
 
 export function TestTheme({
   children,
-  preference = 'automatic',
+  preference = "automatic",
 }: {
-  children: ReactNode;
-  preference?: ThemePreference;
+  children: ReactNode
+  preference?: ThemePreference
 }) {
-  return <ThemeProvider storage={memoryThemeStorage(preference)}>{children}</ThemeProvider>;
+  return (
+    <ThemeProvider storage={memoryThemeStorage(preference)}>
+      {children}
+    </ThemeProvider>
+  )
 }

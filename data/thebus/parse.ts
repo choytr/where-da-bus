@@ -1,5 +1,5 @@
-import { hawaiiDateTime, hawaiiTimestamp } from './time';
-import type { Arrival, ArrivalEstimate, ArrivalsResult, Coords } from './types';
+import { hawaiiDateTime, hawaiiTimestamp } from "./time"
+import type { Arrival, ArrivalEstimate, ArrivalsResult, Coords } from "./types"
 
 /**
  * Vendor JSON in, app types out. This is the only place in the project that
@@ -13,8 +13,11 @@ import type { Arrival, ArrivalEstimate, ArrivalsResult, Coords } from './types';
  * as `malformed` instead of as `undefined` reaching a screen.
  */
 
-const malformed: ArrivalsResult = { ok: false, failure: { kind: 'malformed' } };
-const unauthorized: ArrivalsResult = { ok: false, failure: { kind: 'unauthorized' } };
+const malformed: ArrivalsResult = { ok: false, failure: { kind: "malformed" } }
+const unauthorized: ArrivalsResult = {
+  ok: false,
+  failure: { kind: "unauthorized" },
+}
 
 /**
  * How the vendor says "your key is no good", in the two wordings it is known
@@ -33,7 +36,10 @@ const unauthorized: ArrivalsResult = { ok: false, failure: { kind: 'unauthorized
  * different code path on the vendor's side, and the README's standing advice
  * is not to depend on that framing.
  */
-const KEY_REJECTED = ['invalid or unspecified api key', 'application key was not found'];
+const KEY_REJECTED = [
+  "invalid or unspecified api key",
+  "application key was not found",
+]
 
 /**
  * Deliberately narrow. `"Invalid or unspecified stop ID"` and `"Unspecified
@@ -44,22 +50,22 @@ const KEY_REJECTED = ['invalid or unspecified api key', 'application key was not
  * something that is not broken.
  */
 export function isKeyRejection(message: string): boolean {
-  const normalized = message.toLowerCase();
-  return KEY_REJECTED.some((known) => normalized.includes(known));
+  const normalized = message.toLowerCase()
+  return KEY_REJECTED.some(known => normalized.includes(known))
 }
 
 /** `""` is the vendor saying nothing, not saying empty. */
 function emptyToNull(value: string | null): string | null {
-  return value === null || value === '' ? null : value;
+  return value === null || value === "" ? null : value
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
+  return typeof value === "object" && value !== null && !Array.isArray(value)
 }
 
 function str(source: Record<string, unknown>, key: string): string | null {
-  const value = source[key];
-  return typeof value === 'string' ? value : null;
+  const value = source[key]
+  return typeof value === "string" ? value : null
 }
 
 /**
@@ -69,13 +75,16 @@ function str(source: Record<string, unknown>, key: string): string | null {
  * key. Taken literally it is a point in the Gulf of Guinea, roughly 6,000 km
  * from Oahu, so a map pin would land off the coast of Africa.
  */
-function position(latitude: string | null, longitude: string | null): Coords | null {
-  if (latitude === null || longitude === null) return null;
-  const lat = Number(latitude);
-  const lon = Number(longitude);
-  if (!Number.isFinite(lat) || !Number.isFinite(lon)) return null;
-  if (lat === 0 && lon === 0) return null;
-  return { lat, lon };
+function position(
+  latitude: string | null,
+  longitude: string | null,
+): Coords | null {
+  if (latitude === null || longitude === null) return null
+  const lat = Number(latitude)
+  const lon = Number(longitude)
+  if (!Number.isFinite(lat) || !Number.isFinite(lon)) return null
+  if (lat === 0 && lon === 0) return null
+  return { lat, lon }
 }
 
 /**
@@ -86,7 +95,7 @@ function position(latitude: string | null, longitude: string | null): Coords | n
  * have presented 1,225 of 1,269 sampled schedule guesses as tracked buses.
  */
 function estimate(estimated: string | null): ArrivalEstimate {
-  return estimated === '1' ? 'live' : 'scheduled';
+  return estimated === "1" ? "live" : "scheduled"
 }
 
 /**
@@ -97,15 +106,15 @@ function estimate(estimated: string | null): ArrivalEstimate {
  * error screen, and a board that silently loses one row is visibly a board.
  */
 function arrival(value: unknown): Arrival | null {
-  if (!isRecord(value)) return null;
+  if (!isRecord(value)) return null
 
-  const id = str(value, 'id');
-  const tripId = str(value, 'trip');
-  const route = str(value, 'route');
-  const headsign = str(value, 'headsign');
-  const direction = str(value, 'direction');
-  const date = str(value, 'date');
-  const stopTime = str(value, 'stopTime');
+  const id = str(value, "id")
+  const tripId = str(value, "trip")
+  const route = str(value, "route")
+  const headsign = str(value, "headsign")
+  const direction = str(value, "direction")
+  const date = str(value, "date")
+  const stopTime = str(value, "stopTime")
   if (
     id === null ||
     tripId === null ||
@@ -115,15 +124,15 @@ function arrival(value: unknown): Arrival | null {
     date === null ||
     stopTime === null
   ) {
-    return null;
+    return null
   }
 
   // `date` is load-bearing: the window routinely crosses midnight, so a time
   // read without its date can be a full day wrong.
-  const arrivesAt = hawaiiDateTime(date, stopTime);
-  if (arrivesAt === null) return null;
+  const arrivesAt = hawaiiDateTime(date, stopTime)
+  if (arrivesAt === null) return null
 
-  const vehicle = str(value, 'vehicle');
+  const vehicle = str(value, "vehicle")
 
   return {
     id,
@@ -132,15 +141,15 @@ function arrival(value: unknown): Arrival | null {
     headsign,
     direction,
     arrivesAt,
-    estimate: estimate(str(value, 'estimated')),
+    estimate: estimate(str(value, "estimated")),
     // "???" is a literal sentinel for "no bus assigned yet", not a number.
-    vehicle: vehicle === null || vehicle === '???' ? null : vehicle,
-    shape: emptyToNull(str(value, 'shape')),
-    position: position(str(value, 'latitude'), str(value, 'longitude')),
+    vehicle: vehicle === null || vehicle === "???" ? null : vehicle,
+    shape: emptyToNull(str(value, "shape")),
+    position: position(str(value, "latitude"), str(value, "longitude")),
     // "1" is canceled; "-1" means it was canceled and has been reinstated,
     // which is a bus that is running.
-    canceled: str(value, 'canceled') === '1',
-  };
+    canceled: str(value, "canceled") === "1",
+  }
 }
 
 /**
@@ -152,33 +161,35 @@ function arrival(value: unknown): Arrival | null {
  * API key" as a successful empty board.
  */
 export function parseArrivals(body: unknown): ArrivalsResult {
-  if (!isRecord(body)) return malformed;
+  if (!isRecord(body)) return malformed
 
-  const message = str(body, 'errorMessage');
+  const message = str(body, "errorMessage")
   if (message !== null) {
-    return isKeyRejection(message) ? unauthorized : { ok: false, failure: { kind: 'api', message } };
+    return isKeyRejection(message)
+      ? unauthorized
+      : { ok: false, failure: { kind: "api", message } }
   }
 
-  const stopCode = str(body, 'stop');
-  const timestamp = str(body, 'timestamp');
-  if (stopCode === null || timestamp === null) return malformed;
+  const stopCode = str(body, "stop")
+  const timestamp = str(body, "timestamp")
+  if (stopCode === null || timestamp === null) return malformed
 
-  const serverTime = hawaiiTimestamp(timestamp);
-  if (serverTime === null) return malformed;
+  const serverTime = hawaiiTimestamp(timestamp)
+  if (serverTime === null) return malformed
 
   // A missing array is malformed, never an empty board. The vendor's field
   // table calls this `arrival` while every example emits `arrivals`; if they
   // ever ship the singular, reporting "no buses coming" would be a lie that
   // looks exactly like the truth.
-  const raw = body['arrivals'];
-  if (!Array.isArray(raw)) return malformed;
+  const raw = body["arrivals"]
+  if (!Array.isArray(raw)) return malformed
 
   const arrivals = raw
     .map(arrival)
     .filter((a): a is Arrival => a !== null)
     // The API delivers these in order already; sorting makes the display
     // order a property of this module rather than a habit of the server.
-    .sort((a, b) => a.arrivesAt.getTime() - b.arrivesAt.getTime());
+    .sort((a, b) => a.arrivesAt.getTime() - b.arrivesAt.getTime())
 
-  return { ok: true, board: { stopCode, serverTime, arrivals } };
+  return { ok: true, board: { stopCode, serverTime, arrivals } }
 }

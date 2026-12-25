@@ -1,5 +1,5 @@
-import { useSQLiteContext } from 'expo-sqlite';
-import { useCallback } from 'react';
+import { useSQLiteContext } from "expo-sqlite"
+import { useCallback } from "react"
 import {
   DIRECTION_HEADSIGNS,
   FEED_END_DATE,
@@ -17,10 +17,10 @@ import {
   stopsByIdsSql,
   toFtsQuery,
   toLikeQuery,
-} from './sql';
-import { decodePolyline } from './polyline';
-import { metersBetween, type Coords } from '../../lib/distance';
-import type { RouteSummary, Stop, StopWithDistance } from './types';
+} from "./sql"
+import { decodePolyline } from "./polyline"
+import { metersBetween, type Coords } from "../../lib/distance"
+import type { RouteSummary, Stop, StopWithDistance } from "./types"
 
 /**
  * Exported because the map frames its camera on exactly this distance — see
@@ -28,9 +28,9 @@ import type { RouteSummary, Stop, StopWithDistance } from './types';
  * "nearby" reaches produce a map showing stops that are not in the list under
  * it, or a list of stops that are off screen.
  */
-export const NEARBY_RADIUS_METERS = 1500;
-const NEARBY_LIMIT = 25;
-const SEARCH_LIMIT = 30;
+export const NEARBY_RADIUS_METERS = 1500
+const NEARBY_LIMIT = 25
+const SEARCH_LIMIT = 30
 
 /**
  * `expo-sqlite`'s `getAllAsync`/`getFirstAsync` are generic in the row type,
@@ -45,32 +45,32 @@ const SEARCH_LIMIT = 30;
  */
 function isStop(value: unknown): value is Stop {
   return (
-    typeof value === 'object' &&
+    typeof value === "object" &&
     value !== null &&
-    'stop_id' in value &&
-    typeof value.stop_id === 'string' &&
-    'stop_code' in value &&
-    typeof value.stop_code === 'string' &&
-    'stop_name' in value &&
-    typeof value.stop_name === 'string' &&
-    'lat' in value &&
-    typeof value.lat === 'number' &&
-    'lon' in value &&
-    typeof value.lon === 'number'
-  );
+    "stop_id" in value &&
+    typeof value.stop_id === "string" &&
+    "stop_code" in value &&
+    typeof value.stop_code === "string" &&
+    "stop_name" in value &&
+    typeof value.stop_name === "string" &&
+    "lat" in value &&
+    typeof value.lat === "number" &&
+    "lon" in value &&
+    typeof value.lon === "number"
+  )
 }
 
 function isRouteSummary(value: unknown): value is RouteSummary {
   return (
-    typeof value === 'object' &&
+    typeof value === "object" &&
     value !== null &&
-    'route_id' in value &&
-    typeof value.route_id === 'string' &&
-    'short_name' in value &&
-    typeof value.short_name === 'string' &&
-    'long_name' in value &&
-    typeof value.long_name === 'string'
-  );
+    "route_id" in value &&
+    typeof value.route_id === "string" &&
+    "short_name" in value &&
+    typeof value.short_name === "string" &&
+    "long_name" in value &&
+    typeof value.long_name === "string"
+  )
 }
 
 /**
@@ -78,55 +78,59 @@ function isRouteSummary(value: unknown): value is RouteSummary {
  * wrote no end date stores SQL NULL, so `null` is a legitimate value and not a
  * failed guard.
  */
-function isFeedEndDateRow(value: unknown): value is { feed_end_date: string | null } {
+function isFeedEndDateRow(
+  value: unknown,
+): value is { feed_end_date: string | null } {
   return (
-    typeof value === 'object' &&
+    typeof value === "object" &&
     value !== null &&
-    'feed_end_date' in value &&
-    (typeof value.feed_end_date === 'string' || value.feed_end_date === null)
-  );
+    "feed_end_date" in value &&
+    (typeof value.feed_end_date === "string" || value.feed_end_date === null)
+  )
 }
 
 /**
  * A route row from the batched lookup, which carries the stop it belongs to so
  * one result set can be grouped back into per-stop lists.
  */
-type RouteForStop = RouteSummary & { stop_id: string };
+type RouteForStop = RouteSummary & { stop_id: string }
 
 function isRouteForStop(value: unknown): value is RouteForStop {
   return (
     isRouteSummary(value) &&
-    'stop_id' in value &&
-    typeof value.stop_id === 'string'
-  );
+    "stop_id" in value &&
+    typeof value.stop_id === "string"
+  )
 }
 
 /**
  * One stop on a route's run, carrying where it falls in that run. `seq` is
  * what makes the list a route rather than a set of stops.
  */
-type RouteStopRow = Stop & { direction_id: string; seq: number };
+type RouteStopRow = Stop & { direction_id: string; seq: number }
 
 function isRouteStopRow(value: unknown): value is RouteStopRow {
   return (
     isStop(value) &&
-    'direction_id' in value &&
-    typeof value.direction_id === 'string' &&
-    'seq' in value &&
-    typeof value.seq === 'number'
-  );
+    "direction_id" in value &&
+    typeof value.direction_id === "string" &&
+    "seq" in value &&
+    typeof value.seq === "number"
+  )
 }
 
 /** A `route_shapes` row: which variant one direction of a route is drawn with. */
-function isRouteShapeRow(value: unknown): value is { direction_id: string; shape_id: string } {
+function isRouteShapeRow(
+  value: unknown,
+): value is { direction_id: string; shape_id: string } {
   return (
-    typeof value === 'object' &&
+    typeof value === "object" &&
     value !== null &&
-    'direction_id' in value &&
-    typeof value.direction_id === 'string' &&
-    'shape_id' in value &&
-    typeof value.shape_id === 'string'
-  );
+    "direction_id" in value &&
+    typeof value.direction_id === "string" &&
+    "shape_id" in value &&
+    typeof value.shape_id === "string"
+  )
 }
 
 /** A `route_directions` row: one sign a direction of a route is run under. */
@@ -134,22 +138,22 @@ function isDirectionHeadsignRow(
   value: unknown,
 ): value is { direction_id: string; headsign: string } {
   return (
-    typeof value === 'object' &&
+    typeof value === "object" &&
     value !== null &&
-    'direction_id' in value &&
-    typeof value.direction_id === 'string' &&
-    'headsign' in value &&
-    typeof value.headsign === 'string'
-  );
+    "direction_id" in value &&
+    typeof value.direction_id === "string" &&
+    "headsign" in value &&
+    typeof value.headsign === "string"
+  )
 }
 
 function isShapeRow(value: unknown): value is { polyline: string } {
   return (
-    typeof value === 'object' &&
+    typeof value === "object" &&
     value !== null &&
-    'polyline' in value &&
-    typeof value.polyline === 'string'
-  );
+    "polyline" in value &&
+    typeof value.polyline === "string"
+  )
 }
 
 /**
@@ -168,11 +172,11 @@ function isShapeRow(value: unknown): value is { polyline: string } {
  * signed none, which reads as "cannot tell" and must not hide any bus.
  */
 export type RouteDirection = {
-  directionId: string;
-  shapeId: string | null;
-  headsigns: string[];
-  stops: Stop[];
-};
+  directionId: string
+  shapeId: string | null
+  headsigns: string[]
+  stops: Stop[]
+}
 
 /**
  * Typed query functions over the bundled, read-only GTFS database. Must be
@@ -182,49 +186,49 @@ export type RouteDirection = {
  * UI code.
  */
 export function useStopQueries() {
-  const db = useSQLiteContext();
+  const db = useSQLiteContext()
 
   const nearby = useCallback(
     async (center: Coords): Promise<StopWithDistance[]> => {
-      const box = boundingBox(center, NEARBY_RADIUS_METERS);
+      const box = boundingBox(center, NEARBY_RADIUS_METERS)
       const rows = await db.getAllAsync(
         NEARBY_IN_BOX,
         box.minLat,
         box.maxLat,
         box.minLon,
         box.maxLon,
-      );
+      )
 
       return rows
         .filter(isStop)
-        .map((stop) => ({ ...stop, meters: metersBetween(center, stop) }))
+        .map(stop => ({ ...stop, meters: metersBetween(center, stop) }))
         .sort((a, b) => a.meters - b.meters)
-        .slice(0, NEARBY_LIMIT);
+        .slice(0, NEARBY_LIMIT)
     },
     [db],
-  );
+  )
 
   const searchByName = useCallback(
     async (query: string): Promise<Stop[]> => {
-      const fts = toFtsQuery(query);
+      const fts = toFtsQuery(query)
       // No runnable query (empty input, or input that reduces to nothing
       // once quotes/wildcards/whitespace are stripped) reads as "no
       // results" rather than a syntax error — binding fts.match on the
       // null case is exactly what FtsQuery's wrapper type exists to block.
-      if (fts === null) return [];
-      const rows = await db.getAllAsync(SEARCH_BY_NAME, fts.match, SEARCH_LIMIT);
-      return rows.filter(isStop);
+      if (fts === null) return []
+      const rows = await db.getAllAsync(SEARCH_BY_NAME, fts.match, SEARCH_LIMIT)
+      return rows.filter(isStop)
     },
     [db],
-  );
+  )
 
   const searchByCode = useCallback(
     async (code: string): Promise<Stop | null> => {
-      const row = await db.getFirstAsync(SEARCH_BY_CODE, code.trim());
-      return isStop(row) ? row : null;
+      const row = await db.getFirstAsync(SEARCH_BY_CODE, code.trim())
+      return isStop(row) ? row : null
     },
     [db],
-  );
+  )
 
   /**
    * One query for the whole list, not one per stop. The caller is a scrolling
@@ -237,18 +241,23 @@ export function useStopQueries() {
     async (stopIds: string[]): Promise<Map<string, RouteSummary[]>> => {
       // Every requested id gets an entry, so "no route serves this stop" stays
       // distinguishable from "this stop was never looked up".
-      const result = new Map<string, RouteSummary[]>(stopIds.map((id) => [id, []]));
-      if (stopIds.length === 0) return result;
+      const result = new Map<string, RouteSummary[]>(
+        stopIds.map(id => [id, []]),
+      )
+      if (stopIds.length === 0) return result
 
-      const rows = await db.getAllAsync(routesForStopsSql(stopIds.length), ...stopIds);
+      const rows = await db.getAllAsync(
+        routesForStopsSql(stopIds.length),
+        ...stopIds,
+      )
       for (const row of rows.filter(isRouteForStop)) {
-        const { stop_id, ...route } = row;
-        result.get(stop_id)?.push(route);
+        const { stop_id, ...route } = row
+        result.get(stop_id)?.push(route)
       }
-      return result;
+      return result
     },
     [db],
-  );
+  )
 
   /**
    * Resolve stops by id. Favorites use this rather than reading out of the
@@ -258,12 +267,15 @@ export function useStopQueries() {
    */
   const stopsByIds = useCallback(
     async (stopIds: string[]): Promise<Stop[]> => {
-      if (stopIds.length === 0) return [];
-      const rows = await db.getAllAsync(stopsByIdsSql(stopIds.length), ...stopIds);
-      return rows.filter(isStop);
+      if (stopIds.length === 0) return []
+      const rows = await db.getAllAsync(
+        stopsByIdsSql(stopIds.length),
+        ...stopIds,
+      )
+      return rows.filter(isStop)
     },
     [db],
-  );
+  )
 
   /**
    * The last day the bundled feed is valid through, or null when the feed
@@ -272,9 +284,9 @@ export function useStopQueries() {
    * "still current". A failed read rejects — it is not a quiet null.
    */
   const feedEndDate = useCallback(async (): Promise<string | null> => {
-    const row = await db.getFirstAsync(FEED_END_DATE);
-    return isFeedEndDateRow(row) ? row.feed_end_date : null;
-  }, [db]);
+    const row = await db.getFirstAsync(FEED_END_DATE)
+    return isFeedEndDateRow(row) ? row.feed_end_date : null
+  }, [db])
 
   /**
    * Routes matching what a rider typed, by the number on the bus or by the
@@ -285,8 +297,8 @@ export function useStopQueries() {
    */
   const searchRoutes = useCallback(
     async (query: string): Promise<RouteSummary[]> => {
-      const like = toLikeQuery(query);
-      if (like === null) return [];
+      const like = toLikeQuery(query)
+      if (like === null) return []
       const rows = await db.getAllAsync(
         SEARCH_ROUTES,
         like.anywhere,
@@ -294,20 +306,20 @@ export function useStopQueries() {
         like.exact,
         like.prefix,
         SEARCH_LIMIT,
-      );
-      return rows.filter(isRouteSummary);
+      )
+      return rows.filter(isRouteSummary)
     },
     [db],
-  );
+  )
 
   /** One route by id, or null when the bundled feed does not carry it. */
   const routeById = useCallback(
     async (routeId: string): Promise<RouteSummary | null> => {
-      const row = await db.getFirstAsync(ROUTE_BY_ID, routeId);
-      return isRouteSummary(row) ? row : null;
+      const row = await db.getFirstAsync(ROUTE_BY_ID, routeId)
+      return isRouteSummary(row) ? row : null
     },
     [db],
-  );
+  )
 
   /**
    * One route by the number on the bus, or null.
@@ -318,11 +330,11 @@ export function useStopQueries() {
    */
   const routeByShortName = useCallback(
     async (shortName: string): Promise<RouteSummary | null> => {
-      const row = await db.getFirstAsync(ROUTE_BY_SHORT_NAME, shortName.trim());
-      return isRouteSummary(row) ? row : null;
+      const row = await db.getFirstAsync(ROUTE_BY_SHORT_NAME, shortName.trim())
+      return isRouteSummary(row) ? row : null
     },
     [db],
-  );
+  )
 
   /**
    * Every stop a route serves, split by direction and in order within each.
@@ -341,42 +353,43 @@ export function useStopQueries() {
         db.getAllAsync(ROUTE_STOPS, routeId),
         db.getAllAsync(ROUTE_SHAPES, routeId),
         db.getAllAsync(DIRECTION_HEADSIGNS, routeId),
-      ]);
+      ])
 
-      const shapeIds = new Map<string, string>();
+      const shapeIds = new Map<string, string>()
       for (const row of shapeRows.filter(isRouteShapeRow)) {
-        shapeIds.set(row.direction_id, row.shape_id);
+        shapeIds.set(row.direction_id, row.shape_id)
       }
 
-      const headsigns = new Map<string, string[]>();
+      const headsigns = new Map<string, string[]>()
       for (const row of headsignRows.filter(isDirectionHeadsignRow)) {
-        const existing = headsigns.get(row.direction_id);
-        if (existing === undefined) headsigns.set(row.direction_id, [row.headsign]);
-        else existing.push(row.headsign);
+        const existing = headsigns.get(row.direction_id)
+        if (existing === undefined)
+          headsigns.set(row.direction_id, [row.headsign])
+        else existing.push(row.headsign)
       }
 
-      const order: string[] = [];
-      const grouped = new Map<string, Stop[]>();
+      const order: string[] = []
+      const grouped = new Map<string, Stop[]>()
       for (const row of rows.filter(isRouteStopRow)) {
-        const { direction_id, seq, ...stop } = row;
-        const existing = grouped.get(direction_id);
+        const { direction_id, seq, ...stop } = row
+        const existing = grouped.get(direction_id)
         if (existing === undefined) {
-          order.push(direction_id);
-          grouped.set(direction_id, [stop]);
+          order.push(direction_id)
+          grouped.set(direction_id, [stop])
         } else {
-          existing.push(stop);
+          existing.push(stop)
         }
       }
 
-      return order.map((directionId) => ({
+      return order.map(directionId => ({
         directionId,
         shapeId: shapeIds.get(directionId) ?? null,
         headsigns: headsigns.get(directionId) ?? [],
         stops: grouped.get(directionId) ?? [],
-      }));
+      }))
     },
     [db],
-  );
+  )
 
   /**
    * One shape's points, decoded, or null when the asset does not carry it.
@@ -387,11 +400,11 @@ export function useStopQueries() {
    */
   const shapeById = useCallback(
     async (shapeId: string): Promise<Coords[] | null> => {
-      const row = await db.getFirstAsync(SHAPE_BY_ID, shapeId);
-      return isShapeRow(row) ? decodePolyline(row.polyline) : null;
+      const row = await db.getFirstAsync(SHAPE_BY_ID, shapeId)
+      return isShapeRow(row) ? decodePolyline(row.polyline) : null
     },
     [db],
-  );
+  )
 
   return {
     nearby,
@@ -405,5 +418,5 @@ export function useStopQueries() {
     routeByShortName,
     routeStops,
     shapeById,
-  };
+  }
 }

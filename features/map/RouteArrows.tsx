@@ -1,10 +1,10 @@
-import { memo, useEffect, useMemo, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
-import { Marker } from 'react-native-maps';
-import { schedule } from '../../lib/schedule';
-import { arrowPlacements } from './arrows';
-import { Z } from './layers';
-import type { Coords } from '../../lib/distance';
+import { memo, useEffect, useMemo, useState } from "react"
+import { StyleSheet, View } from "react-native"
+import { Marker } from "react-native-maps"
+import { schedule } from "../../lib/schedule"
+import { arrowPlacements } from "./arrows"
+import { Z } from "./layers"
+import type { Coords } from "../../lib/distance"
 
 /**
  * Which way the route line runs, at a glance.
@@ -59,30 +59,30 @@ import type { Coords } from '../../lib/distance';
  * and a slot costs an always-mounted marker parked out to sea. What a rider
  * sees at once is still only what fits on screen.
  */
-export const ARROW_COUNT = 40;
+export const ARROW_COUNT = 40
 
 /** Small enough not to be a tap target; big enough to read against a 4 pt line. */
-const SLOT = 20;
+const SLOT = 20
 
 /** The arrowhead itself. Points north at rest, which is bearing zero. */
-const ARROW_WIDTH = 11;
-const ARROW_HEIGHT = 12;
+const ARROW_WIDTH = 11
+const ARROW_HEIGHT = 12
 
 /**
  * Chosen against the route line it sits on, which is red in both themes — so
  * this is a constant rather than a palette entry. See the header.
  */
-const ARROW_COLOR = '#ffffff';
+const ARROW_COLOR = "#ffffff"
 
 /** The view is the glyph, so the coordinate sits at its center. */
-const ANCHOR = { x: 0.5, y: 0.5 };
+const ANCHOR = { x: 0.5, y: 0.5 }
 
 /** Long enough to capture a changed bitmap, short enough not to keep redrawing. */
-const TRACK_MS = 450;
+const TRACK_MS = 450
 
 export type RouteArrowsProps = {
   /** The drawn line's points, or empty when no route is showing. Never null. */
-  points: readonly Coords[];
+  points: readonly Coords[]
   /**
    * Which way the map is turned, degrees clockwise from north.
    *
@@ -91,8 +91,8 @@ export type RouteArrowsProps = {
    * them upright. Without it the arrows are correct only while the map faces
    * north.
    */
-  heading: number;
-};
+  heading: number
+}
 
 /**
  * One slot in the pool. Its own component so `tracksViewChanges` can pulse per
@@ -106,19 +106,19 @@ const Arrow = memo(function Arrow({
   color,
 }: {
   /** Which of the fixed pool this is. Stable for the life of the map. */
-  slot: number;
-  at: Coords;
-  bearingDeg: number;
-  visible: boolean;
-  color: string;
+  slot: number
+  at: Coords
+  bearingDeg: number
+  visible: boolean
+  color: string
 }) {
-  const [tracking, setTracking] = useState(true);
+  const [tracking, setTracking] = useState(true)
 
   // Mount included: the first bitmap has to be captured too.
   useEffect(() => {
-    setTracking(true);
-    return schedule(() => setTracking(false), TRACK_MS);
-  }, [bearingDeg, visible]);
+    setTracking(true)
+    return schedule(() => setTracking(false), TRACK_MS)
+  }, [bearingDeg, visible])
 
   return (
     <Marker
@@ -132,7 +132,10 @@ const Arrow = memo(function Arrow({
       // iOS too, so the wrapper is kept small instead.
       accessibilityElementsHidden
     >
-      <View style={[styles.slot, { opacity: visible ? 1 : 0 }]} pointerEvents="none">
+      <View
+        style={[styles.slot, { opacity: visible ? 1 : 0 }]}
+        pointerEvents="none"
+      >
         <View
           testID={`arrow-head-${slot}`}
           style={[
@@ -144,21 +147,27 @@ const Arrow = memo(function Arrow({
         />
       </View>
     </Marker>
-  );
-});
+  )
+})
 
-export const RouteArrows = memo(function RouteArrows({ points, heading }: RouteArrowsProps) {
+export const RouteArrows = memo(function RouteArrows({
+  points,
+  heading,
+}: RouteArrowsProps) {
   /**
    * **A function of the line alone**, so panning and zooming move nothing.
    * `points` changes only when the drawn route or direction does, which is the
    * one moment an arrow is allowed to move.
    */
-  const placements = useMemo(() => arrowPlacements(points, ARROW_COUNT), [points]);
+  const placements = useMemo(
+    () => arrowPlacements(points, ARROW_COUNT),
+    [points],
+  )
 
   return (
     <>
       {Array.from({ length: ARROW_COUNT }, (_, index) => {
-        const placement = placements[index];
+        const placement = placements[index]
         return (
           <Arrow
             key={index}
@@ -169,11 +178,11 @@ export const RouteArrows = memo(function RouteArrows({ points, heading }: RouteA
             visible={placement?.visible ?? false}
             color={ARROW_COLOR}
           />
-        );
+        )
       })}
     </>
-  );
-});
+  )
+})
 
 /**
  * Where an arrow sits before the map has reported a camera — the same place
@@ -181,10 +190,15 @@ export const RouteArrows = memo(function RouteArrows({ points, heading }: RouteA
  * never drawn, and an invisible marker should not be sitting over anything a
  * rider might be trying to tap.
  */
-const FALLBACK: Coords = { lat: 19.5, lon: -160.5 };
+const FALLBACK: Coords = { lat: 19.5, lon: -160.5 }
 
 const styles = StyleSheet.create({
-  slot: { width: SLOT, height: SLOT, alignItems: 'center', justifyContent: 'center' },
+  slot: {
+    width: SLOT,
+    height: SLOT,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   /**
    * A borders triangle rather than a `▲` glyph. The glyph was 11 pt of a font
    * whose metrics differ per platform, sat off-center in its line box, and
@@ -197,7 +211,7 @@ const styles = StyleSheet.create({
     borderLeftWidth: ARROW_WIDTH / 2,
     borderRightWidth: ARROW_WIDTH / 2,
     borderBottomWidth: ARROW_HEIGHT,
-    borderLeftColor: 'transparent',
-    borderRightColor: 'transparent',
+    borderLeftColor: "transparent",
+    borderRightColor: "transparent",
   },
-});
+})

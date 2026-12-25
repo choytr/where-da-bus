@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react';
+import { useSyncExternalStore } from "react"
 
 /**
  * Which route the map is drawing, and in which direction.
@@ -17,7 +17,7 @@ import { useSyncExternalStore } from 'react';
  */
 
 export type RouteMode = {
-  readonly routeId: string;
+  readonly routeId: string
   /**
    * Which of the route's directions is drawn, as an index into
    * `routeStops(routeId)`'s result rather than GTFS's `direction_id`.
@@ -26,33 +26,33 @@ export type RouteMode = {
    * most have two and some have one — so the consumer clamps it. Storing
    * `direction_id` would mean storing a value that might not exist in the feed.
    */
-  readonly directionIndex: number;
-};
+  readonly directionIndex: number
+}
 
-let current: RouteMode | null = null;
-const listeners = new Set<() => void>();
+let current: RouteMode | null = null
+const listeners = new Set<() => void>()
 
 function subscribe(listener: () => void): () => void {
-  listeners.add(listener);
+  listeners.add(listener)
   return () => {
-    listeners.delete(listener);
-  };
+    listeners.delete(listener)
+  }
 }
 
 function snapshot(): RouteMode | null {
-  return current;
+  return current
 }
 
 function set(next: RouteMode | null): void {
   // `useSyncExternalStore` compares snapshots by identity, so handing out a
   // fresh object for an unchanged value would re-render every subscriber.
-  if (current === next) return;
-  current = next;
-  for (const listener of listeners) listener();
+  if (current === next) return
+  current = next
+  for (const listener of listeners) listener()
 }
 
 export function useRouteMode(): RouteMode | null {
-  return useSyncExternalStore(subscribe, snapshot);
+  return useSyncExternalStore(subscribe, snapshot)
 }
 
 /**
@@ -76,20 +76,27 @@ export function enterRouteMode(routeId: string, directionIndex?: number): void {
   if (current?.routeId === routeId) {
     // Already showing, and the caller does not care which way: leave the
     // rider's own choice of direction alone.
-    if (directionIndex === undefined || current.directionIndex === directionIndex) return;
-    set({ routeId, directionIndex });
-    return;
+    if (
+      directionIndex === undefined ||
+      current.directionIndex === directionIndex
+    )
+      return
+    set({ routeId, directionIndex })
+    return
   }
-  set({ routeId, directionIndex: directionIndex ?? 0 });
+  set({ routeId, directionIndex: directionIndex ?? 0 })
 }
 
 /** The other direction. A route with only one is the consumer's clamp to make. */
 export function flipDirection(): void {
-  if (current === null) return;
-  set({ routeId: current.routeId, directionIndex: current.directionIndex === 0 ? 1 : 0 });
+  if (current === null) return
+  set({
+    routeId: current.routeId,
+    directionIndex: current.directionIndex === 0 ? 1 : 0,
+  })
 }
 
 /** The X, and the only thing that leaves. Panning does not; changing tab does not. */
 export function leaveRouteMode(): void {
-  set(null);
+  set(null)
 }

@@ -1,10 +1,22 @@
-import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
-import { RouteRow } from './RouteRow';
-import { SearchNudge } from './SearchNudge';
-import { nudgeFor } from './nudge';
-import { useTheme } from '../../lib/theme';
-import type { OtherMatches, SearchFilter, SearchResult, SearchState } from './useSearch';
-import type { RouteSummary, Stop } from '../../data/gtfs/types';
+import {
+  ActivityIndicator,
+  FlatList,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native"
+import { RouteRow } from "./RouteRow"
+import { SearchNudge } from "./SearchNudge"
+import { nudgeFor } from "./nudge"
+import { useTheme } from "../../lib/theme"
+import type {
+  OtherMatches,
+  SearchFilter,
+  SearchResult,
+  SearchState,
+} from "./useSearch"
+import type { RouteSummary, Stop } from "../../data/gtfs/types"
 
 /**
  * What a search found, or the reason it found nothing.
@@ -18,10 +30,10 @@ import type { RouteSummary, Stop } from '../../data/gtfs/types';
  * empty result and the other filters' counts.
  */
 
-const RUNNING = 'Searching…';
-const FAILED = 'Could not search the stop list on this device.';
+const RUNNING = "Searching…"
+const FAILED = "Could not search the stop list on this device."
 const emptyFor = (filter: SearchFilter): string =>
-  filter === 'routes' ? 'No routes match that.' : 'No stops match that.';
+  filter === "routes" ? "No routes match that." : "No stops match that."
 
 /**
  * What an empty field is for, per filter.
@@ -35,24 +47,24 @@ const emptyFor = (filter: SearchFilter): string =>
  * where typing is not enough.
  */
 const HINTS: Record<SearchFilter, string> = {
-  address: 'Type an address, then search.',
-  stops: 'Search for a stop by number or name.',
-  routes: 'Search for a route by number or name.',
-};
+  address: "Type an address, then search.",
+  stops: "Search for a stop by number or name.",
+  routes: "Search for a route by number or name.",
+}
 
 export type ResultListProps = {
   /** As typed, for the nudge — an empty field is not a failed search. */
-  query: string;
-  filter: SearchFilter;
-  filters: readonly SearchFilter[];
-  state: SearchState;
-  otherMatches: OtherMatches;
-  onSelectStop: (stop: Stop) => void;
-  onSelectRoute: (route: RouteSummary) => void;
-  onSwitchFilter: (filter: SearchFilter) => void;
+  query: string
+  filter: SearchFilter
+  filters: readonly SearchFilter[]
+  state: SearchState
+  otherMatches: OtherMatches
+  onSelectStop: (stop: Stop) => void
+  onSelectRoute: (route: RouteSummary) => void
+  onSwitchFilter: (filter: SearchFilter) => void
   /** Rendered above the results — the address confirmation, in Address mode. */
-  header?: React.ReactNode;
-};
+  header?: React.ReactNode
+}
 
 export function ResultList({
   query,
@@ -65,10 +77,17 @@ export function ResultList({
   onSwitchFilter,
   header,
 }: ResultListProps) {
-  const { palette } = useTheme();
-  const results = state.state === 'running' || state.state === 'done' ? state.results : [];
-  const searched = query.trim() !== '';
-  const nudge = nudgeFor({ query, filter, filters, state, matches: otherMatches });
+  const { palette } = useTheme()
+  const results =
+    state.state === "running" || state.state === "done" ? state.results : []
+  const searched = query.trim() !== ""
+  const nudge = nudgeFor({
+    query,
+    filter,
+    filters,
+    state,
+    matches: otherMatches,
+  })
 
   return (
     <View style={styles.fill}>
@@ -76,27 +95,35 @@ export function ResultList({
 
       <SearchNudge nudge={nudge} onSwitchFilter={onSwitchFilter} />
 
-      {state.state === 'running' ? (
+      {state.state === "running" ? (
         // Beside the results rather than instead of them.
         <View style={styles.busy}>
           <ActivityIndicator />
-          <Text style={[styles.notice, { color: palette.muted }]}>{RUNNING}</Text>
+          <Text style={[styles.notice, { color: palette.muted }]}>
+            {RUNNING}
+          </Text>
         </View>
       ) : null}
 
-      {state.state === 'failed' ? (
-        <Text style={[styles.notice, { color: palette.warning }]}>{FAILED}</Text>
+      {state.state === "failed" ? (
+        <Text style={[styles.notice, { color: palette.warning }]}>
+          {FAILED}
+        </Text>
       ) : null}
 
       {/* Suppressed under a nudge, which already says nothing matched and adds
           what to do about it — two lines saying the same thing is one too
           many. */}
-      {state.state === 'done' && results.length === 0 && nudge === null ? (
-        <Text style={[styles.notice, { color: palette.muted }]}>{emptyFor(filter)}</Text>
+      {state.state === "done" && results.length === 0 && nudge === null ? (
+        <Text style={[styles.notice, { color: palette.muted }]}>
+          {emptyFor(filter)}
+        </Text>
       ) : null}
 
       {searched ? null : (
-        <Text style={[styles.notice, { color: palette.muted }]}>{HINTS[filter]}</Text>
+        <Text style={[styles.notice, { color: palette.muted }]}>
+          {HINTS[filter]}
+        </Text>
       )}
 
       <FlatList
@@ -111,7 +138,7 @@ export function ResultList({
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         renderItem={({ item }) =>
-          item.kind === 'route' ? (
+          item.kind === "route" ? (
             <RouteRow route={item.route} onPress={onSelectRoute} />
           ) : (
             <StopResultRow stop={item.stop} onPress={onSelectStop} />
@@ -119,11 +146,13 @@ export function ResultList({
         }
       />
     </View>
-  );
+  )
 }
 
 const keyOf = (result: SearchResult): string =>
-  result.kind === 'stop' ? `stop:${result.stop.stop_id}` : `route:${result.route.route_id}`;
+  result.kind === "stop"
+    ? `stop:${result.stop.stop_id}`
+    : `route:${result.route.route_id}`
 
 /**
  * A search result is for *picking* a stop, so this is the name and the number
@@ -135,9 +164,15 @@ const keyOf = (result: SearchResult): string =>
  * other. A star that needed a second query per screenful of results would be
  * paying for a decoration.
  */
-function StopResultRow({ stop, onPress }: { stop: Stop; onPress: (stop: Stop) => void }) {
-  const { palette } = useTheme();
-  const code = stop.stop_code === '' ? stop.stop_id : stop.stop_code;
+function StopResultRow({
+  stop,
+  onPress,
+}: {
+  stop: Stop
+  onPress: (stop: Stop) => void
+}) {
+  const { palette } = useTheme()
+  const code = stop.stop_code === "" ? stop.stop_id : stop.stop_code
 
   return (
     <Pressable
@@ -146,21 +181,25 @@ function StopResultRow({ stop, onPress }: { stop: Stop; onPress: (stop: Stop) =>
       onPress={() => onPress(stop)}
       style={[styles.stop, { borderBottomColor: palette.border }]}
     >
-      <Text style={[styles.stopName, { color: palette.text }]}>{stop.stop_name}</Text>
-      <Text style={[styles.stopCode, { color: palette.muted }]}>Stop {code}</Text>
+      <Text style={[styles.stopName, { color: palette.text }]}>
+        {stop.stop_name}
+      </Text>
+      <Text style={[styles.stopCode, { color: palette.muted }]}>
+        Stop {code}
+      </Text>
     </Pressable>
-  );
+  )
 }
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  busy: { flexDirection: 'row', alignItems: 'center', paddingLeft: 16 },
+  busy: { flexDirection: "row", alignItems: "center", paddingLeft: 16 },
   notice: { paddingHorizontal: 16, paddingVertical: 12, fontSize: 14 },
   stop: {
     paddingVertical: 12,
     paddingHorizontal: 16,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
-  stopName: { fontSize: 16, fontWeight: '600' },
-  stopCode: { fontSize: 13, marginTop: 2, fontVariant: ['tabular-nums'] },
-});
+  stopName: { fontSize: 16, fontWeight: "600" },
+  stopCode: { fontSize: 13, marginTop: 2, fontVariant: ["tabular-nums"] },
+})

@@ -1,10 +1,10 @@
-import { useEffect, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
-import { Marker, type MarkerPressEvent } from 'react-native-maps';
-import { Z } from './layers';
-import { schedule } from '../../lib/schedule';
-import { useTheme } from '../../lib/theme';
-import type { Coords } from '../../lib/distance';
+import { useEffect, useState } from "react"
+import { StyleSheet, Text, View } from "react-native"
+import { Marker, type MarkerPressEvent } from "react-native-maps"
+import { Z } from "./layers"
+import { schedule } from "../../lib/schedule"
+import { useTheme } from "../../lib/theme"
+import type { Coords } from "../../lib/distance"
 
 /**
  * Where a long press landed, offering to search from there.
@@ -25,33 +25,33 @@ import type { Coords } from '../../lib/distance';
  * still calls `searchHere`, which still clears `pending`.
  */
 
-const LABEL = 'Search here';
+const LABEL = "Search here"
 
 /** Matched to `StopMarker`'s, so the two kinds of pin sit at the same scale. */
-const TILE = 26;
-const SLOT = 34;
-const GAP = 4;
-const PILL_HEIGHT = 30;
-const WIDTH = 132;
+const TILE = 26
+const SLOT = 34
+const GAP = 4
+const PILL_HEIGHT = 30
+const WIDTH = 132
 
-const ANCHOR = { x: 0.5, y: SLOT / 2 / (SLOT + GAP + PILL_HEIGHT) };
+const ANCHOR = { x: 0.5, y: SLOT / 2 / (SLOT + GAP + PILL_HEIGHT) }
 
 /** Long enough for the pill's bitmap to be captured. See `StopMarker`. */
-const TRACK_MS = 450;
+const TRACK_MS = 450
 
 export type PendingMarkerProps = {
-  at: Coords;
-  onTake: (coords: Coords) => void;
-};
+  at: Coords
+  onTake: (coords: Coords) => void
+}
 
 export function PendingMarker({ at, onTake }: PendingMarkerProps) {
-  const { palette } = useTheme();
-  const [tracking, setTracking] = useState(true);
+  const { palette } = useTheme()
+  const [tracking, setTracking] = useState(true)
 
   useEffect(() => {
-    setTracking(true);
-    return schedule(() => setTracking(false), TRACK_MS);
-  }, []);
+    setTracking(true)
+    return schedule(() => setTracking(false), TRACK_MS)
+  }, [])
 
   return (
     <Marker
@@ -81,8 +81,8 @@ export function PendingMarker({ at, onTake }: PendingMarkerProps) {
       onPress={(event: MarkerPressEvent) => {
         // Without this the press also reaches `MapView`'s `onPress`, which
         // dismisses the very marker being taken up.
-        event.stopPropagation();
-        onTake(at);
+        event.stopPropagation()
+        onTake(at)
       }}
     >
       <View style={styles.wrap} pointerEvents="none">
@@ -90,36 +90,46 @@ export function PendingMarker({ at, onTake }: PendingMarkerProps) {
           <View
             style={[
               styles.tile,
-              { backgroundColor: palette.text, borderColor: palette.background },
+              {
+                backgroundColor: palette.text,
+                borderColor: palette.background,
+              },
             ]}
           >
-            <View style={[styles.core, { backgroundColor: palette.background }]} />
+            <View
+              style={[styles.core, { backgroundColor: palette.background }]}
+            />
           </View>
         </View>
 
         <View
           style={[
             styles.pill,
-            { backgroundColor: palette.background, borderColor: palette.border },
+            {
+              backgroundColor: palette.background,
+              borderColor: palette.border,
+            },
           ]}
         >
-          <Text style={[styles.pillText, { color: palette.text }]}>{LABEL}</Text>
+          <Text style={[styles.pillText, { color: palette.text }]}>
+            {LABEL}
+          </Text>
         </View>
       </View>
     </Marker>
-  );
+  )
 }
 
 const styles = StyleSheet.create({
-  wrap: { width: WIDTH, alignItems: 'center' },
-  slot: { height: SLOT, justifyContent: 'center' },
+  wrap: { width: WIDTH, alignItems: "center" },
+  slot: { height: SLOT, justifyContent: "center" },
   tile: {
     width: TILE,
     height: TILE,
     borderRadius: TILE / 2,
     borderWidth: 2,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
   },
   core: { width: 8, height: 8, borderRadius: 4 },
   pill: {
@@ -128,8 +138,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     borderRadius: PILL_HEIGHT / 2,
     borderWidth: StyleSheet.hairlineWidth,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
   },
-  pillText: { fontSize: 13, fontWeight: '600' },
-});
+  pillText: { fontSize: 13, fontWeight: "600" },
+})

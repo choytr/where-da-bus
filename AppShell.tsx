@@ -1,20 +1,23 @@
-import { Component, Suspense, useEffect, useState, type ReactNode } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
-import { SQLiteProvider, type SQLiteDatabase } from 'expo-sqlite';
-import { StatusBar } from 'expo-status-bar';
-import { SafeAreaProvider, initialWindowMetrics } from 'react-native-safe-area-context';
-import { GestureHandlerRootView } from 'react-native-gesture-handler';
-import { DISCLAIMER } from './lib/legal';
-import { ThemeProvider, useTheme } from './lib/theme';
-import { themeStorage } from './data/storage/preferences';
-import { TheBusProvider } from './data/thebus';
-import { apiKeyStorage } from './data/storage/apiKey';
-import { BUNDLED_DATABASE, loadCurrentDatabase } from './data/storage/database';
-import { isReadableGeneration } from './data/gtfs/refresh';
-import { databaseFiles } from './data/gtfs/files';
-import { refreshStopData, sweepStaleGenerations } from './data/gtfs/dataRefresh';
-import { schedule } from './lib/schedule';
-import { KeyGate } from './features/onboarding/KeyGate';
+import { Component, Suspense, useEffect, useState, type ReactNode } from "react"
+import { ActivityIndicator, StyleSheet, Text, View } from "react-native"
+import { SQLiteProvider, type SQLiteDatabase } from "expo-sqlite"
+import { StatusBar } from "expo-status-bar"
+import {
+  SafeAreaProvider,
+  initialWindowMetrics,
+} from "react-native-safe-area-context"
+import { GestureHandlerRootView } from "react-native-gesture-handler"
+import { DISCLAIMER } from "./lib/legal"
+import { ThemeProvider, useTheme } from "./lib/theme"
+import { themeStorage } from "./data/storage/preferences"
+import { TheBusProvider } from "./data/thebus"
+import { apiKeyStorage } from "./data/storage/apiKey"
+import { BUNDLED_DATABASE, loadCurrentDatabase } from "./data/storage/database"
+import { isReadableGeneration } from "./data/gtfs/refresh"
+import { databaseFiles } from "./data/gtfs/files"
+import { refreshStopData, sweepStaleGenerations } from "./data/gtfs/dataRefresh"
+import { schedule } from "./lib/schedule"
+import { KeyGate } from "./features/onboarding/KeyGate"
 
 /**
  * Everything that must be true before any screen renders: the safe-area
@@ -43,7 +46,7 @@ import { KeyGate } from './features/onboarding/KeyGate';
  * quietly diverging local copy.
  */
 async function openReadOnly(db: SQLiteDatabase): Promise<void> {
-  await db.execAsync('PRAGMA query_only = ON;');
+  await db.execAsync("PRAGMA query_only = ON;")
 }
 
 /**
@@ -64,31 +67,31 @@ async function openReadOnly(db: SQLiteDatabase): Promise<void> {
  * "Opening stop data…" the database open already shows.
  */
 function useCurrentDatabaseName(): string | null {
-  const [name, setName] = useState<string | null>(null);
+  const [name, setName] = useState<string | null>(null)
 
   useEffect(() => {
-    let cancelled = false;
+    let cancelled = false
     loadCurrentDatabase()
-      .then((current) => {
-        if (cancelled) return;
+      .then(current => {
+        if (cancelled) return
         // A pointer naming another schema's generation is not a pointer: the
         // file is there and opens perfectly, and every query the newer schema
         // added then fails with "no such table". See `isReadableGeneration`.
-        const usable = current !== null && isReadableGeneration(current.file);
-        setName(usable ? generationOnDisk(current.file) : BUNDLED_DATABASE);
+        const usable = current !== null && isReadableGeneration(current.file)
+        setName(usable ? generationOnDisk(current.file) : BUNDLED_DATABASE)
       })
       // `loadCurrentDatabase` swallows its own failures, so this is belt to
       // braces — but a shell that never resolves would hang on the spinner
       // forever, and the floor is always a correct answer.
       .catch(() => {
-        if (!cancelled) setName(BUNDLED_DATABASE);
-      });
+        if (!cancelled) setName(BUNDLED_DATABASE)
+      })
     return () => {
-      cancelled = true;
-    };
-  }, []);
+      cancelled = true
+    }
+  }, [])
 
-  return name;
+  return name
 }
 
 /**
@@ -112,9 +115,9 @@ function useCurrentDatabaseName(): string | null {
  */
 function generationOnDisk(file: string): string {
   try {
-    return databaseFiles.list().includes(file) ? file : BUNDLED_DATABASE;
+    return databaseFiles.list().includes(file) ? file : BUNDLED_DATABASE
   } catch {
-    return BUNDLED_DATABASE;
+    return BUNDLED_DATABASE
   }
 }
 
@@ -192,7 +195,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </ThemeProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>
-  );
+  )
 }
 
 /**
@@ -201,7 +204,7 @@ export function AppShell({ children }: { children: ReactNode }) {
  * starting inside that window competes with the things the rider is waiting
  * for, and it is not waiting for this one.
  */
-const REFRESH_DELAY_MS = 2000;
+const REFRESH_DELAY_MS = 2000
 
 /**
  * Looks for a newer build of the stop data, in the background, after the app is
@@ -239,10 +242,10 @@ function useStopDataRefresh(): void {
         // the console and, in a release build, look like a crash report.
         void sweepStaleGenerations()
           .then(() => refreshStopData())
-          .catch(() => {});
+          .catch(() => {})
       }, REFRESH_DELAY_MS),
     [],
-  );
+  )
 }
 
 /**
@@ -257,26 +260,28 @@ function useStopDataRefresh(): void {
  * first-launch copy.
  */
 function StopData({ children }: { children: ReactNode }) {
-  const databaseName = useCurrentDatabaseName();
+  const databaseName = useCurrentDatabaseName()
   // Inside the suspense boundary, so the effect commits only once the database
   // is actually open — which is what makes the sweep safe: the generation being
   // kept is the one this provider has a handle on.
-  useStopDataRefresh();
-  if (databaseName === null) return <Waiting />;
+  useStopDataRefresh()
+  if (databaseName === null) return <Waiting />
 
-  const floor = databaseName === BUNDLED_DATABASE;
+  const floor = databaseName === BUNDLED_DATABASE
   return (
     <SQLiteProvider
       databaseName={databaseName}
       assetSource={
-        floor ? { assetId: require('./assets/db/gtfs.db'), forceOverwrite: true } : undefined
+        floor
+          ? { assetId: require("./assets/db/gtfs.db"), forceOverwrite: true }
+          : undefined
       }
       onInit={openReadOnly}
       useSuspense
     >
       {children}
     </SQLiteProvider>
-  );
+  )
 }
 
 /**
@@ -300,15 +305,18 @@ function StopData({ children }: { children: ReactNode }) {
  * `SQLiteProvider`'s children, which is what leaves it holding the open —
  * children get their own boundary, nearer, so their throws never reach here.
  */
-class DatabaseGate extends Component<{ children: ReactNode }, { failed: boolean }> {
-  state = { failed: false };
+class DatabaseGate extends Component<
+  { children: ReactNode },
+  { failed: boolean }
+> {
+  state = { failed: false }
 
   static getDerivedStateFromError() {
-    return { failed: true };
+    return { failed: true }
   }
 
   render() {
-    return this.state.failed ? <Unavailable /> : this.props.children;
+    return this.state.failed ? <Unavailable /> : this.props.children
   }
 }
 
@@ -332,15 +340,18 @@ class DatabaseGate extends Component<{ children: ReactNode }, { failed: boolean 
  * cause at this level, and this project does not render two different facts
  * alike — inventing a remedy here is exactly the mistake being fixed.
  */
-class AppErrorGate extends Component<{ children: ReactNode }, { failed: boolean }> {
-  state = { failed: false };
+class AppErrorGate extends Component<
+  { children: ReactNode },
+  { failed: boolean }
+> {
+  state = { failed: false }
 
   static getDerivedStateFromError() {
-    return { failed: true };
+    return { failed: true }
   }
 
   render() {
-    return this.state.failed ? <Unexpected /> : this.props.children;
+    return this.state.failed ? <Unexpected /> : this.props.children
   }
 }
 
@@ -352,32 +363,36 @@ class AppErrorGate extends Component<{ children: ReactNode }, { failed: boolean 
  * agrees with `auto` for everyone who has not overridden anything.
  */
 function ThemedStatusBar() {
-  const { scheme } = useTheme();
-  return <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />;
+  const { scheme } = useTheme()
+  return <StatusBar style={scheme === "dark" ? "light" : "dark"} />
 }
 
 function Waiting() {
-  const { palette } = useTheme();
+  const { palette } = useTheme()
   return (
     <View style={[styles.center, { backgroundColor: palette.background }]}>
       <ActivityIndicator />
-      <Text style={[styles.waitingText, { color: palette.muted }]}>Opening stop data…</Text>
+      <Text style={[styles.waitingText, { color: palette.muted }]}>
+        Opening stop data…
+      </Text>
     </View>
-  );
+  )
 }
 
 function Unavailable() {
-  const { palette } = useTheme();
+  const { palette } = useTheme()
   return (
     <View style={[styles.center, { backgroundColor: palette.background }]}>
-      <Text style={[styles.title, { color: palette.text }]}>Stop data unavailable</Text>
+      <Text style={[styles.title, { color: palette.text }]}>
+        Stop data unavailable
+      </Text>
       <Text style={[styles.body, { color: palette.muted }]}>
-        The stop information bundled with this app could not be opened, so there is
-        nothing to search or list. Reinstalling the app is the usual fix.
+        The stop information bundled with this app could not be opened, so there
+        is nothing to search or list. Reinstalling the app is the usual fix.
       </Text>
       <Text style={[styles.legal, { color: palette.muted }]}>{DISCLAIMER}</Text>
     </View>
-  );
+  )
 }
 
 /**
@@ -390,25 +405,33 @@ function Unavailable() {
  * nothing if it does not help.
  */
 function Unexpected() {
-  const { palette } = useTheme();
+  const { palette } = useTheme()
   return (
     <View style={[styles.center, { backgroundColor: palette.background }]}>
-      <Text style={[styles.title, { color: palette.text }]}>Something went wrong</Text>
+      <Text style={[styles.title, { color: palette.text }]}>
+        Something went wrong
+      </Text>
       <Text style={[styles.body, { color: palette.muted }]}>
-        The app ran into a problem it did not expect and could not finish drawing this
-        screen. Your saved key, favorites and stop data are untouched — closing the app
-        and opening it again is the thing to try.
+        The app ran into a problem it did not expect and could not finish
+        drawing this screen. Your saved key, favorites and stop data are
+        untouched — closing the app and opening it again is the thing to try.
       </Text>
       <Text style={[styles.legal, { color: palette.muted }]}>{DISCLAIMER}</Text>
     </View>
-  );
+  )
 }
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 12 },
+  center: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    padding: 24,
+    gap: 12,
+  },
   waitingText: { fontSize: 14 },
-  title: { fontSize: 20, fontWeight: '600', textAlign: 'center' },
-  body: { fontSize: 15, lineHeight: 21, textAlign: 'center', maxWidth: 320 },
-  legal: { fontSize: 11, lineHeight: 15, textAlign: 'center', marginTop: 12 },
-});
+  title: { fontSize: 20, fontWeight: "600", textAlign: "center" },
+  body: { fontSize: 15, lineHeight: 21, textAlign: "center", maxWidth: 320 },
+  legal: { fontSize: 11, lineHeight: 15, textAlign: "center", marginTop: 12 },
+})

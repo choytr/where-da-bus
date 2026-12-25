@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from "react"
 import {
   ActivityIndicator,
   Pressable,
@@ -6,17 +6,17 @@ import {
   Text,
   TextInput,
   View,
-} from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import * as Location from 'expo-location';
-import { FilterChips } from '../search/FilterChips';
-import { ResultList } from '../search/ResultList';
-import { useSearch, type SearchFilter } from '../search/useSearch';
-import { IDLE, LOOKING, lookUpAddress, type AddressLookup } from './address';
-import { Attribution } from '../../lib/Attribution';
-import { useTheme } from '../../lib/theme';
-import type { RouteSummary, Stop } from '../../data/gtfs/types';
-import type { Coords } from '../../lib/distance';
+} from "react-native"
+import { useSafeAreaInsets } from "react-native-safe-area-context"
+import * as Location from "expo-location"
+import { FilterChips } from "../search/FilterChips"
+import { ResultList } from "../search/ResultList"
+import { useSearch, type SearchFilter } from "../search/useSearch"
+import { IDLE, LOOKING, lookUpAddress, type AddressLookup } from "./address"
+import { Attribution } from "../../lib/Attribution"
+import { useTheme } from "../../lib/theme"
+import type { RouteSummary, Stop } from "../../data/gtfs/types"
+import type { Coords } from "../../lib/distance"
 
 /**
  * The map's fullscreen search.
@@ -39,24 +39,24 @@ import type { Coords } from '../../lib/distance';
  */
 
 /** All three, and it opens on the first. The Stops tab offers the other two. */
-const FILTERS: readonly SearchFilter[] = ['address', 'stops', 'routes'];
+const FILTERS: readonly SearchFilter[] = ["address", "stops", "routes"]
 
-const CANCEL = 'Cancel';
-const CLOSE_LABEL = 'Close search';
+const CANCEL = "Cancel"
+const CLOSE_LABEL = "Close search"
 
 /** The field says what the selected filter will actually search. */
 const PLACEHOLDERS: Record<SearchFilter, string> = {
-  address: 'Address or place',
-  stops: 'Stop number or name',
-  routes: 'Route number or name',
-};
+  address: "Address or place",
+  stops: "Stop number or name",
+  routes: "Route number or name",
+}
 
 /** What a rider who cannot see the chips is told the field is for. */
 const FIELD_LABELS: Record<SearchFilter, string> = {
-  address: 'Find an address',
-  stops: 'Find a stop by number or name',
-  routes: 'Find a route by number or name',
-};
+  address: "Find an address",
+  stops: "Find a stop by number or name",
+  routes: "Find a route by number or name",
+}
 
 /**
  * Every end an address lookup can reach, and no two of them alike.
@@ -64,28 +64,28 @@ const FIELD_LABELS: Record<SearchFilter, string> = {
  * `NO_ADDRESS` and `OFF_ISLAND` are different answers to different questions,
  * and `ADDRESS_FAILED` is not an answer at all — see `AddressLookup`.
  */
-const LOOKING_UP = 'Looking up that address…';
-const NO_ADDRESS = 'No address matched that.';
-const OFF_ISLAND = 'That address is real, but it is not on Oahu.';
-const ADDRESS_FAILED = 'Could not look up that address.';
-const GO = 'Go';
-const CANCEL_ADDRESS = 'Cancel';
-const didYouMean = (label: string): string => `Did you mean ${label}?`;
+const LOOKING_UP = "Looking up that address…"
+const NO_ADDRESS = "No address matched that."
+const OFF_ISLAND = "That address is real, but it is not on Oahu."
+const ADDRESS_FAILED = "Could not look up that address."
+const GO = "Go"
+const CANCEL_ADDRESS = "Cancel"
+const didYouMean = (label: string): string => `Did you mean ${label}?`
 
 export type SearchOverlayProps = {
-  onClose: () => void;
+  onClose: () => void
   /** Anchors the map on the stop and selects it; the rider stays on the map. */
-  onSelectStop: (stop: Stop) => void;
-  onSelectRoute: (route: RouteSummary) => void;
+  onSelectStop: (stop: Stop) => void
+  onSelectRoute: (route: RouteSummary) => void
   /** Anchors and frames the map on a confirmed address. */
-  onSelectAddress: (coords: Coords) => void;
+  onSelectAddress: (coords: Coords) => void
   /**
    * How much of this view's bottom edge the tab bar is drawn over, from
    * `tabBarOverlapOf` — zero when the scene is already inset above the bar.
    * Only the pinned legend needs it.
    */
-  tabBarOverlap: number;
-};
+  tabBarOverlap: number
+}
 
 export function SearchOverlay({
   onClose,
@@ -94,18 +94,18 @@ export function SearchOverlay({
   onSelectAddress,
   tabBarOverlap,
 }: SearchOverlayProps) {
-  const { palette } = useTheme();
-  const insets = useSafeAreaInsets();
+  const { palette } = useTheme()
+  const insets = useSafeAreaInsets()
 
-  const [query, setQuery] = useState('');
-  const [filter, setFilter] = useState<SearchFilter>('address');
-  const { state, otherMatches } = useSearch(query, filter);
+  const [query, setQuery] = useState("")
+  const [filter, setFilter] = useState<SearchFilter>("address")
+  const { state, otherMatches } = useSearch(query, filter)
 
   /**
    * Where the submitted address has got to. Only Address mode ever leaves
    * `idle`; the other two answer from the bundled database as you type.
    */
-  const [lookup, setLookup] = useState<AddressLookup>(IDLE);
+  const [lookup, setLookup] = useState<AddressLookup>(IDLE)
 
   /**
    * Which submission the answer on screen belongs to.
@@ -116,14 +116,14 @@ export function SearchOverlay({
    * an answer superseded by *typing* is dropped for the same reason as one
    * superseded by a second submit.
    */
-  const attempt = useRef(0);
+  const attempt = useRef(0)
 
   // Editing the query, or changing filter, retires whatever was being asked
   // about — the confirmation names an address that is no longer the question.
   useEffect(() => {
-    attempt.current += 1;
-    setLookup(IDLE);
-  }, [query, filter]);
+    attempt.current += 1
+    setLookup(IDLE)
+  }, [query, filter])
 
   /**
    * Run the lookup, whatever asked for it. There is no autocomplete and there
@@ -134,23 +134,23 @@ export function SearchOverlay({
    * 2026-08-09.
    */
   const runLookup = useCallback(async () => {
-    if (query.trim() === '') return;
+    if (query.trim() === "") return
 
-    const mine = (attempt.current += 1);
-    setLookup(LOOKING);
+    const mine = (attempt.current += 1)
+    setLookup(LOOKING)
     const result = await lookUpAddress(
       query,
       Location.geocodeAsync,
       Location.reverseGeocodeAsync,
-    );
-    if (attempt.current === mine) setLookup(result);
-  }, [query]);
+    )
+    if (attempt.current === mine) setLookup(result)
+  }, [query])
 
   /** The return key, which is Address mode's own trigger. */
   const submitAddress = useCallback(() => {
-    if (filter !== 'address') return;
-    void runLookup();
-  }, [filter, runLookup]);
+    if (filter !== "address") return
+    void runLookup()
+  }, [filter, runLookup])
 
   /**
    * Switching filter *from the nudge*, which is not the same act as tapping a
@@ -166,11 +166,11 @@ export function SearchOverlay({
    * text in the field is a mode change, and firing a geocode off the back of it
    * would be the app deciding it knew better.
    */
-  const [autoSubmit, setAutoSubmit] = useState(false);
+  const [autoSubmit, setAutoSubmit] = useState(false)
   const switchFromNudge = useCallback((next: SearchFilter) => {
-    setFilter(next);
-    if (next === 'address') setAutoSubmit(true);
-  }, []);
+    setFilter(next)
+    if (next === "address") setAutoSubmit(true)
+  }, [])
 
   /**
    * Declared *after* the reset effect above, which is what makes this work: on
@@ -180,17 +180,17 @@ export function SearchOverlay({
    * would be dropped on the floor.
    */
   useEffect(() => {
-    if (!autoSubmit || filter !== 'address') return;
-    setAutoSubmit(false);
-    void runLookup();
-  }, [autoSubmit, filter, runLookup]);
+    if (!autoSubmit || filter !== "address") return
+    setAutoSubmit(false)
+    void runLookup()
+  }, [autoSubmit, filter, runLookup])
 
   /** Back to the field, text intact. The rider said "not that place", not
    *  "forget what I typed". */
   const dismissAddress = useCallback(() => {
-    attempt.current += 1;
-    setLookup(IDLE);
-  }, []);
+    attempt.current += 1
+    setLookup(IDLE)
+  }, [])
 
   return (
     // Opaque, and filling the screen: the map underneath is not something to
@@ -209,7 +209,10 @@ export function SearchOverlay({
           placeholder={PLACEHOLDERS[filter]}
           placeholderTextColor={palette.muted}
           accessibilityLabel={FIELD_LABELS[filter]}
-          style={[styles.input, { color: palette.text, borderColor: palette.border }]}
+          style={[
+            styles.input,
+            { color: palette.text, borderColor: palette.border },
+          ]}
           // The rider tapped a bar to get here, so the field is what they were
           // reaching for. Anything else is a second tap for nothing.
           autoFocus
@@ -263,7 +266,7 @@ export function SearchOverlay({
         <Attribution />
       </View>
     </View>
-  );
+  )
 }
 
 /**
@@ -284,43 +287,47 @@ function AddressAnswer({
   onGo,
   onDismiss,
 }: {
-  lookup: AddressLookup;
-  onGo: (coords: Coords) => void;
-  onDismiss: () => void;
+  lookup: AddressLookup
+  onGo: (coords: Coords) => void
+  onDismiss: () => void
 }) {
-  const { palette } = useTheme();
+  const { palette } = useTheme()
 
-  if (lookup.state === 'idle') return null;
+  if (lookup.state === "idle") return null
 
-  if (lookup.state === 'looking') {
+  if (lookup.state === "looking") {
     return (
       <View style={styles.busy}>
         <ActivityIndicator />
-        <Text style={[styles.notice, { color: palette.muted }]}>{LOOKING_UP}</Text>
+        <Text style={[styles.notice, { color: palette.muted }]}>
+          {LOOKING_UP}
+        </Text>
       </View>
-    );
+    )
   }
 
-  if (lookup.state !== 'confirming') {
+  if (lookup.state !== "confirming") {
     const text =
-      lookup.state === 'offIsland'
+      lookup.state === "offIsland"
         ? OFF_ISLAND
-        : lookup.state === 'none'
+        : lookup.state === "none"
           ? NO_ADDRESS
-          : ADDRESS_FAILED;
+          : ADDRESS_FAILED
     return (
       <Text
         style={[
           styles.notice,
-          { color: lookup.state === 'failed' ? palette.warning : palette.muted },
+          {
+            color: lookup.state === "failed" ? palette.warning : palette.muted,
+          },
         ]}
       >
         {text}
       </Text>
-    );
+    )
   }
 
-  const question = didYouMean(lookup.label);
+  const question = didYouMean(lookup.label)
 
   return (
     <View style={[styles.confirm, { borderColor: palette.border }]}>
@@ -340,18 +347,20 @@ function AddressAnswer({
           onPress={onDismiss}
           style={styles.dismiss}
         >
-          <Text style={[styles.dismissText, { color: palette.muted }]}>{CANCEL_ADDRESS}</Text>
+          <Text style={[styles.dismissText, { color: palette.muted }]}>
+            {CANCEL_ADDRESS}
+          </Text>
         </Pressable>
       </View>
     </View>
-  );
+  )
 }
 
 const styles = StyleSheet.create({
   overlay: { ...StyleSheet.absoluteFillObject },
   field: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: 12,
     paddingHorizontal: 16,
     paddingVertical: 12,
@@ -365,7 +374,7 @@ const styles = StyleSheet.create({
     fontSize: 16,
   },
   cancel: { fontSize: 16 },
-  busy: { flexDirection: 'row', alignItems: 'center', paddingLeft: 16 },
+  busy: { flexDirection: "row", alignItems: "center", paddingLeft: 16 },
   notice: { paddingHorizontal: 16, paddingVertical: 12, fontSize: 14 },
   // Boxed rather than another line of loose text: it is a question waiting for
   // an answer, not a status line, and it must not read as one.
@@ -379,11 +388,11 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   question: { fontSize: 15, lineHeight: 20 },
-  answers: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  answers: { flexDirection: "row", alignItems: "center", gap: 8 },
   go: { paddingHorizontal: 20, paddingVertical: 8, borderRadius: 8 },
-  goText: { fontSize: 15, fontWeight: '600' },
+  goText: { fontSize: 15, fontWeight: "600" },
   dismiss: { paddingHorizontal: 12, paddingVertical: 8 },
   dismissText: { fontSize: 15 },
   /** Never squeezed by the list above it, and never squeezing it either. */
   legend: { flexShrink: 0 },
-});
+})

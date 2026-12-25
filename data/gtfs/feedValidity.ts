@@ -17,24 +17,24 @@
  * same fact as "it has not expired yet", and only the second one is a promise.
  */
 export type FeedValidity =
-  | { state: 'unknown' }
-  | { state: 'current'; endsOn: Date }
-  | { state: 'expired'; endsOn: Date };
+  | { state: "unknown" }
+  | { state: "current"; endsOn: Date }
+  | { state: "expired"; endsOn: Date }
 
 const MONTHS = [
-  'January',
-  'February',
-  'March',
-  'April',
-  'May',
-  'June',
-  'July',
-  'August',
-  'September',
-  'October',
-  'November',
-  'December',
-];
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+]
 
 /**
  * Parses GTFS's `YYYYMMDD` into the final instant of that day, local time.
@@ -48,10 +48,10 @@ const MONTHS = [
  * `Date` would otherwise happily roll `20260231` forward into March.
  */
 export function parseFeedDate(value: string): Date | null {
-  const match = /^(\d{4})(\d{2})(\d{2})$/.exec(value.trim());
-  if (match === null) return null;
+  const match = /^(\d{4})(\d{2})(\d{2})$/.exec(value.trim())
+  if (match === null) return null
 
-  const [, year, month, day] = match;
+  const [, year, month, day] = match
   const parsed = new Date(
     Number(year),
     Number(month) - 1,
@@ -60,23 +60,26 @@ export function parseFeedDate(value: string): Date | null {
     59,
     59,
     999,
-  );
+  )
   const rolledOver =
     parsed.getFullYear() !== Number(year) ||
     parsed.getMonth() !== Number(month) - 1 ||
-    parsed.getDate() !== Number(day);
+    parsed.getDate() !== Number(day)
 
-  return rolledOver ? null : parsed;
+  return rolledOver ? null : parsed
 }
 
 /** Whether the bundled data is still within the period the feed published it for. */
-export function feedValidity(feedEndDate: string | null, now: Date): FeedValidity {
-  if (feedEndDate === null) return { state: 'unknown' };
-  const endsOn = parseFeedDate(feedEndDate);
-  if (endsOn === null) return { state: 'unknown' };
+export function feedValidity(
+  feedEndDate: string | null,
+  now: Date,
+): FeedValidity {
+  if (feedEndDate === null) return { state: "unknown" }
+  const endsOn = parseFeedDate(feedEndDate)
+  if (endsOn === null) return { state: "unknown" }
   return now.getTime() > endsOn.getTime()
-    ? { state: 'expired', endsOn }
-    : { state: 'current', endsOn };
+    ? { state: "expired", endsOn }
+    : { state: "current", endsOn }
 }
 
 /**
@@ -86,7 +89,7 @@ export function feedValidity(feedEndDate: string | null, now: Date): FeedValidit
  * a trimmed-down ICU build.
  */
 export function formatFeedDate(date: Date): string {
-  return `${date.getDate()} ${MONTHS[date.getMonth()]} ${date.getFullYear()}`;
+  return `${date.getDate()} ${MONTHS[date.getMonth()]} ${date.getFullYear()}`
 }
 
 /**
@@ -99,15 +102,19 @@ export function formatFeedDate(date: Date): string {
  * something happened more recently than it did.
  */
 export function timeAgo(then: Date, now: Date): string {
-  const seconds = Math.max(0, Math.floor((now.getTime() - then.getTime()) / 1000));
-  if (seconds < 60) return 'just now';
+  const seconds = Math.max(
+    0,
+    Math.floor((now.getTime() - then.getTime()) / 1000),
+  )
+  if (seconds < 60) return "just now"
 
-  const minutes = Math.floor(seconds / 60);
-  if (minutes < 60) return minutes === 1 ? '1 minute ago' : `${minutes} minutes ago`;
+  const minutes = Math.floor(seconds / 60)
+  if (minutes < 60)
+    return minutes === 1 ? "1 minute ago" : `${minutes} minutes ago`
 
-  const hours = Math.floor(minutes / 60);
-  if (hours < 24) return hours === 1 ? '1 hour ago' : `${hours} hours ago`;
+  const hours = Math.floor(minutes / 60)
+  if (hours < 24) return hours === 1 ? "1 hour ago" : `${hours} hours ago`
 
-  const days = Math.floor(hours / 24);
-  return days === 1 ? '1 day ago' : `${days} days ago`;
+  const days = Math.floor(hours / 24)
+  return days === 1 ? "1 day ago" : `${days} days ago`
 }
