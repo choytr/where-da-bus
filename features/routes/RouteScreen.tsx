@@ -183,7 +183,7 @@ export function RouteScreen({ routeId }: { routeId: string }) {
           </Pressable>
         )}
         ListEmptyComponent={
-          route === null ? null : (
+          route === null ? undefined : (
             <Text style={[styles.empty, { color: palette.muted }]}>
               {NOTICES.noStops}
             </Text>

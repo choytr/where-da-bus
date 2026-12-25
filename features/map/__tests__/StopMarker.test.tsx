@@ -15,7 +15,6 @@ import type { StopWithDistance } from "../../../data/gtfs/types"
  */
 
 jest.mock("react-native-maps", () => {
-  const React = require("react")
   const { View } = require("react-native")
   return {
     __esModule: true,

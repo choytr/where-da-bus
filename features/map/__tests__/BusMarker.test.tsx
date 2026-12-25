@@ -11,7 +11,6 @@ import { TestTheme } from "../../../lib/testing/theme"
 import type { BusOnMap } from "../useVehicles"
 
 jest.mock("react-native-maps", () => {
-  const React = require("react")
   const { View } = require("react-native")
   return {
     __esModule: true,

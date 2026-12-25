@@ -34,12 +34,8 @@ concurrency:
 
 jobs:
   build:
-    # SDK 54 / React Native 0.81 builds on Xcode 16.x, which macos-15 ships
-    # (16.4). The previous macos-26 pin existed only because Expo SDK 57's
-    # ExpoModulesJSI required Swift tools 6.2; the downgrade to 54 on
-    # 2026-08-01 removed that constraint, and 16.4 is the better-trodden
-    # toolchain for RN 0.81 than Xcode 26 is.
-    runs-on: macos-15
+    # Expo SDK 58 needs Xcode 26.4 or newer, which only the macos-26 image has.
+    runs-on: macos-26
     timeout-minutes: 45
 
     steps:

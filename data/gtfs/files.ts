@@ -1,5 +1,4 @@
 import { Directory, File } from "expo-file-system"
-import { CryptoDigestAlgorithm, digest } from "expo-crypto"
 import { defaultDatabaseDirectory, openDatabaseAsync } from "expo-sqlite"
 import { FLOOR_COUNTS, SCHEMA_VERSION_SQL, type TableCounts } from "./sql"
 
@@ -68,12 +67,6 @@ function databaseDirectory(): Directory {
   return directory
 }
 
-function toHex(buffer: ArrayBuffer): string {
-  return Array.from(new Uint8Array(buffer), byte =>
-    byte.toString(16).padStart(2, "0"),
-  ).join("")
-}
-
 export const databaseFiles: DatabaseFiles = {
   async download(url, name) {
     const directory = databaseDirectory()
@@ -83,11 +76,7 @@ export const databaseFiles: DatabaseFiles = {
   },
 
   async sha256(name) {
-    // The whole file in memory. It is 1.2 MB, and streaming it would mean
-    // hand-rolling an incremental SHA-256 — expo-crypto exposes a one-shot
-    // digest only. Revisit if the asset ever grows an order of magnitude.
-    const bytes = await new File(databaseDirectory(), name).bytes()
-    return toHex(await digest(CryptoDigestAlgorithm.SHA256, bytes))
+    return new File(databaseDirectory(), name).digest("SHA-256")
   },
 
   rename(from, to) {

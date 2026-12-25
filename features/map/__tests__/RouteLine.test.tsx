@@ -18,7 +18,6 @@ function PaletteProbe() {
 }
 
 jest.mock("react-native-maps", () => {
-  const React = require("react")
   const { Text, View } = require("react-native")
   return {
     __esModule: true,

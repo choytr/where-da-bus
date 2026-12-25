@@ -1,4 +1,5 @@
 import { Tabs } from "expo-router"
+import type { BottomTabNavigationOptions } from "expo-router/js-tabs"
 import Ionicons from "@expo/vector-icons/Ionicons"
 import { useTheme } from "../../lib/theme"
 
@@ -39,21 +40,16 @@ import { useTheme } from "../../lib/theme"
  */
 const ICONS = { index: "map", stops: "list", settings: "settings" } as const
 
-function tabIcon(name: keyof typeof ICONS) {
-  return function TabIcon({
-    color,
-    size,
-    focused,
-  }: {
-    color: string
-    size: number
-    focused: boolean
-  }) {
+function tabIcon(
+  name: keyof typeof ICONS,
+): BottomTabNavigationOptions["tabBarIcon"] {
+  return function TabIcon({ color, size, focused }) {
     return (
       <Ionicons
         name={focused ? ICONS[name] : `${ICONS[name]}-outline`}
         size={size}
-        color={color}
+        // Always a string: the tints below come from the palette.
+        color={typeof color === "string" ? color : undefined}
       />
     )
   }

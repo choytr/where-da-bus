@@ -26,10 +26,6 @@ jest.mock("expo-sqlite", () => ({
   openDatabaseAsync: jest.fn(),
 }))
 jest.mock("expo-file-system", () => ({ Directory: jest.fn(), File: jest.fn() }))
-jest.mock("expo-crypto", () => ({
-  CryptoDigestAlgorithm: { SHA256: "SHA-256" },
-  digest: jest.fn(),
-}))
 
 const published = {
   schemaVersion: SCHEMA_VERSION,

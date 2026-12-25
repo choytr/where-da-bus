@@ -357,7 +357,7 @@ function AddressAnswer({
 }
 
 const styles = StyleSheet.create({
-  overlay: { ...StyleSheet.absoluteFillObject },
+  overlay: { ...StyleSheet.absoluteFill },
   field: {
     flexDirection: "row",
     alignItems: "center",
