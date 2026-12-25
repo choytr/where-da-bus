@@ -25,6 +25,26 @@ export function useOpenDatabase(): InstalledDatabase | null {
   return useContext(OpenDatabaseContext)
 }
 
+async function makeReadOnly(db: SQLiteDatabase): Promise<void> {
+  await db.execAsync("PRAGMA query_only = ON;")
+}
+
+/** Fails silently: the open database still works, and Settings shows the date. */
+function BackgroundUpdate({ openFile }: { openFile: string }) {
+  useEffect(
+    () =>
+      schedule(() => {
+        // In this order, so that the cleanup never sees a half-installed update.
+        void removeOldDatabases(openFile)
+          .catch(() => {})
+          .then(() => updateStopData())
+          .catch(() => {})
+      }, UPDATE_DELAY_MS),
+    [openFile],
+  )
+  return null
+}
+
 /**
  * Opens the stop database for `useGtfsQueries`, then looks for a newer one. An
  * update waits for the next launch, because switching databases would remount
@@ -74,24 +94,4 @@ export function GtfsProvider({
       </SQLiteProvider>
     </OpenDatabaseContext>
   )
-}
-
-async function makeReadOnly(db: SQLiteDatabase): Promise<void> {
-  await db.execAsync("PRAGMA query_only = ON;")
-}
-
-/** Fails silently: the open database still works, and Settings shows the date. */
-function BackgroundUpdate({ openFile }: { openFile: string }) {
-  useEffect(
-    () =>
-      schedule(() => {
-        // In this order, so that the cleanup never sees a half-installed update.
-        void removeOldDatabases(openFile)
-          .catch(() => {})
-          .then(() => updateStopData())
-          .catch(() => {})
-      }, UPDATE_DELAY_MS),
-    [openFile],
-  )
-  return null
 }

@@ -11,7 +11,7 @@ import { useGtfsQueries } from "@/data/gtfs/queries"
 import type { RouteSummary, Stop } from "@/data/gtfs/types"
 import type { Arrival, TheBusClient } from "@/data/thebus"
 import { sameRoute } from "@/data/thebus/fleet"
-import { metersBetween, type Coords } from "@/lib/distance"
+import type { Coords } from "@/lib/distance"
 import { useMapRequests, type MapRequest } from "@/lib/showOnMap"
 import { LocationNotice, locationNotice } from "./controls/LocationNotice"
 import { COMPASS_OFFSET, EDGE, controlPositions } from "./controls/positions"
@@ -36,6 +36,7 @@ import { MapSheet } from "./sheet/MapSheet"
 import { NearbyStops } from "./sheet/NearbyStops"
 import { RouteStops } from "./sheet/RouteStops"
 import { StopCard } from "./sheet/StopCard"
+import { coordsOf, distanceTo, uniqueStops } from "./stops"
 import { useAnchoredStops } from "./useAnchoredStops"
 import { useMapCamera } from "./useMapCamera"
 import { useMapLayout } from "./useMapLayout"
@@ -406,19 +407,6 @@ export function MapScreen({
       ) : null}
     </View>
   )
-}
-
-const coordsOf = ({ lat, lon }: Stop): Coords => ({ lat, lon })
-
-/** Null if the anchor is the stop itself, because "0 m" says nothing. */
-function distanceTo(stop: Stop, anchor: Coords): number | null {
-  const meters = metersBetween(anchor, stop)
-  return meters < 1 ? null : meters
-}
-
-/** A loop has the same stop twice, but it needs only one marker. */
-function uniqueStops<S extends Stop>(stops: readonly S[]): readonly S[] {
-  return [...new Map(stops.map(stop => [stop.stop_id, stop])).values()]
 }
 
 const styles = StyleSheet.create({ fill: { flex: 1 } })

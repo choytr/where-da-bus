@@ -28,6 +28,13 @@ const layerRules = LAYERS.slice(1).map((layer, index) => ({
   },
 }))
 
+// Selectors for the order of a component's file.
+const named = pattern =>
+  `:matches(FunctionDeclaration[id.name=${pattern}], ` +
+  `VariableDeclaration:has(> VariableDeclarator[id.name=${pattern}]))`
+const COMPONENT = `:matches(ExportNamedDeclaration, ExportDefaultDeclaration):has(> ${named("/^[A-Z].*[a-z]/")})`
+const STYLES = `:matches(${named("/styles?$/i")}, ExportNamedDeclaration:has(> ${named("/styles?$/i")}))`
+
 export default defineConfig(
   globalIgnores([".claude/", ".expo/", "dist/", "android/", "ios/"]),
   {
@@ -78,6 +85,19 @@ export default defineConfig(
       ],
       "expo/no-dynamic-env-var": "error",
       "expo/no-env-var-destructuring": "error",
+    },
+  },
+  {
+    files: ["**/*.tsx"],
+    ignores: ["**/__{tests,mocks}__/**", "testing/**"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: `Program > ${COMPONENT} ~ :not(${COMPONENT}, ${STYLES})`,
+          message: "Only styles come after a component. Move this above it.",
+        },
+      ],
     },
   },
   {

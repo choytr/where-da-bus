@@ -4,6 +4,15 @@ import { useTheme } from "@/lib/theme"
 
 // The pieces of a page that looks like iOS Settings: headed groups of rows.
 
+/** The line above every row in a group but the first. */
+export function useDivider() {
+  const { palette } = useTheme()
+  return {
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: palette.border,
+  }
+}
+
 /** Rows in a rounded box, under a heading. */
 export function Group({
   title,
@@ -26,15 +35,6 @@ export function Group({
       </View>
     </>
   )
-}
-
-/** The line above every row in a group but the first. */
-export function useDivider() {
-  const { palette } = useTheme()
-  return {
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: palette.border,
-  }
 }
 
 /** A row that does something. Never the first one in its group. */

@@ -4,6 +4,7 @@ import { Marker, type MarkerPressEvent } from "react-native-maps"
 import type { Stop } from "@/data/gtfs/types"
 import { useTheme } from "@/lib/theme"
 import {
+  CENTER,
   MARKER,
   STOP_LABEL,
   labelPosition,
@@ -14,6 +15,33 @@ import { LAYER } from "./layers"
 
 const ICON_SIZE = { normal: 24, selected: 32 }
 const DOT_SIZE = { normal: 8, selected: 14 }
+
+function BusGlyph({
+  scale,
+  color,
+  windowColor,
+}: {
+  scale: number
+  color: string
+  windowColor: string
+}) {
+  return (
+    <View
+      style={[
+        styles.bus,
+        { opacity: scale === 0 ? 0 : 1, transform: [{ scale }] },
+      ]}
+    >
+      <View style={[styles.busBody, { backgroundColor: color }]}>
+        <View style={[styles.busWindow, { backgroundColor: windowColor }]} />
+      </View>
+      <View style={styles.busWheels}>
+        <View style={[styles.busWheel, { backgroundColor: color }]} />
+        <View style={[styles.busWheel, { backgroundColor: color }]} />
+      </View>
+    </View>
+  )
+}
 
 export type StopMarkerProps = {
   stop: Stop
@@ -88,35 +116,6 @@ export const StopMarker = memo(function StopMarker({
     </Marker>
   )
 })
-
-const CENTER = { x: 0.5, y: 0.5 }
-
-function BusGlyph({
-  scale,
-  color,
-  windowColor,
-}: {
-  scale: number
-  color: string
-  windowColor: string
-}) {
-  return (
-    <View
-      style={[
-        styles.bus,
-        { opacity: scale === 0 ? 0 : 1, transform: [{ scale }] },
-      ]}
-    >
-      <View style={[styles.busBody, { backgroundColor: color }]}>
-        <View style={[styles.busWindow, { backgroundColor: windowColor }]} />
-      </View>
-      <View style={styles.busWheels}>
-        <View style={[styles.busWheel, { backgroundColor: color }]} />
-        <View style={[styles.busWheel, { backgroundColor: color }]} />
-      </View>
-    </View>
-  )
-}
 
 const styles = StyleSheet.create({
   box: { ...MARKER, alignItems: "center", justifyContent: "center" },

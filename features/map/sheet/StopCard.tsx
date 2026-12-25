@@ -27,6 +27,42 @@ import { toggleFavorite, useFavorites } from "@/features/favorites/useFavorites"
 import { useTheme } from "@/lib/theme"
 import { Band } from "./Band"
 
+function Empty({ view }: { view: ArrivalBoardView }) {
+  const { palette } = useTheme()
+  if (view.loading) {
+    return (
+      <View style={[styles.empty, styles.loading]}>
+        <ActivityIndicator />
+        <Text style={[styles.hint, { color: palette.muted }]}>
+          {NOTICES.loading}
+        </Text>
+      </View>
+    )
+  }
+  if (view.board === null) {
+    return (
+      <View style={styles.empty}>
+        {view.failure === null ? null : (
+          <Text style={[styles.title, { color: palette.text }]}>
+            {describeFailure(view.failure)}
+          </Text>
+        )}
+        <RetryButton onPress={view.refresh} />
+      </View>
+    )
+  }
+  return (
+    <View style={styles.empty}>
+      <Text style={[styles.title, { color: palette.text }]}>
+        {NOTICES.empty}
+      </Text>
+      <Text style={[styles.hint, { color: palette.muted }]}>
+        {NOTICES.emptyHint}
+      </Text>
+    </View>
+  )
+}
+
 export type StopCardProps = {
   stop: Stop
   /** From the anchor, or null if that is the stop itself. */
@@ -128,42 +164,6 @@ export function StopCard({
         ListEmptyComponent={<Empty view={view} />}
       />
     </>
-  )
-}
-
-function Empty({ view }: { view: ArrivalBoardView }) {
-  const { palette } = useTheme()
-  if (view.loading) {
-    return (
-      <View style={[styles.empty, styles.loading]}>
-        <ActivityIndicator />
-        <Text style={[styles.hint, { color: palette.muted }]}>
-          {NOTICES.loading}
-        </Text>
-      </View>
-    )
-  }
-  if (view.board === null) {
-    return (
-      <View style={styles.empty}>
-        {view.failure === null ? null : (
-          <Text style={[styles.title, { color: palette.text }]}>
-            {describeFailure(view.failure)}
-          </Text>
-        )}
-        <RetryButton onPress={view.refresh} />
-      </View>
-    )
-  }
-  return (
-    <View style={styles.empty}>
-      <Text style={[styles.title, { color: palette.text }]}>
-        {NOTICES.empty}
-      </Text>
-      <Text style={[styles.hint, { color: palette.muted }]}>
-        {NOTICES.emptyHint}
-      </Text>
-    </View>
   )
 }
 

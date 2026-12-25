@@ -3,6 +3,15 @@ import { ActivityIndicator, StyleSheet, Text, View } from "react-native"
 import { useTheme } from "@/lib/theme"
 import { RetryButton } from "./RetryButton"
 
+function Center({ children }: { children: ReactNode }) {
+  const { palette } = useTheme()
+  return (
+    <View style={[styles.center, { backgroundColor: palette.background }]}>
+      {children}
+    </View>
+  )
+}
+
 /** Takes the place of a whole screen while it loads. */
 export function LoadingScreen({ text }: { text: string }) {
   const { palette } = useTheme()
@@ -28,15 +37,6 @@ export function FailedScreen({
       <Text style={[styles.failed, { color: palette.text }]}>{text}</Text>
       <RetryButton onPress={onRetry} />
     </Center>
-  )
-}
-
-function Center({ children }: { children: ReactNode }) {
-  const { palette } = useTheme()
-  return (
-    <View style={[styles.center, { backgroundColor: palette.background }]}>
-      {children}
-    </View>
   )
 }
 

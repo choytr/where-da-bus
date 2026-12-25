@@ -33,6 +33,65 @@ export const NOTICES = {
 
 const FILTERS: readonly SearchFilter[] = ["stops", "routes"]
 
+/** The starred stops that match go first. With no query, that's all of them. */
+function listFor(
+  found: readonly SearchResult[],
+  starred: readonly Stop[],
+  query: string,
+): SearchResult[] {
+  const pinned = starred.filter(stop => matches(stop, query))
+  const pinnedIds = new Set(pinned.map(stop => stop.stop_id))
+  return [
+    ...pinned.map(stop => ({ kind: "stop", stop }) as const),
+    ...found.filter(
+      result => result.kind === "route" || !pinnedIds.has(result.stop.stop_id),
+    ),
+  ]
+}
+
+function matches(stop: Stop, query: string): boolean {
+  const text = plainText(query)
+  return /^\d+$/.test(text)
+    ? stop.stop_code.startsWith(text) || stop.stop_id.startsWith(text)
+    : plainText(stop.stop_name).includes(text)
+}
+
+const keyOf = (result: SearchResult): string =>
+  result.kind === "stop"
+    ? `stop:${result.stop.stop_id}`
+    : `route:${result.route.route_id}`
+
+/** Says when the bundled stops are older than they were meant to be used. */
+function ExpiredNotice() {
+  const { palette } = useTheme()
+  const { feedEndDate } = useGtfsQueries()
+  const { data = null } = useQuery("feed", feedEndDate)
+  const validity = feedValidity(data, new Date())
+  if (validity.state !== "expired") return null
+  return (
+    <View style={[styles.expired, { borderColor: palette.border }]}>
+      <Text style={[styles.expiredText, { color: palette.muted }]}>
+        Stop names and locations on this device were published for service
+        through {formatFeedDate(validity.endsOn)}. A few may have changed since.
+      </Text>
+    </View>
+  )
+}
+
+function NoFavorites() {
+  const { palette } = useTheme()
+  return (
+    <View style={styles.empty}>
+      <Text style={[styles.emptyTitle, { color: palette.text }]}>
+        {NOTICES.noFavorites}
+      </Text>
+      <Text style={[styles.emptyHint, { color: palette.muted }]}>
+        {NOTICES.noFavoritesHint}
+      </Text>
+    </View>
+  )
+}
+
 /** Saved stops, and a search for any other stop or route. */
 export function StopsScreen() {
   const { palette } = useTheme()
@@ -131,65 +190,6 @@ export function StopsScreen() {
       />
       <Attribution />
     </SafeAreaView>
-  )
-}
-
-/** The starred stops that match go first. With no query, that's all of them. */
-function listFor(
-  found: readonly SearchResult[],
-  starred: readonly Stop[],
-  query: string,
-): SearchResult[] {
-  const pinned = starred.filter(stop => matches(stop, query))
-  const pinnedIds = new Set(pinned.map(stop => stop.stop_id))
-  return [
-    ...pinned.map(stop => ({ kind: "stop", stop }) as const),
-    ...found.filter(
-      result => result.kind === "route" || !pinnedIds.has(result.stop.stop_id),
-    ),
-  ]
-}
-
-function matches(stop: Stop, query: string): boolean {
-  const text = plainText(query)
-  return /^\d+$/.test(text)
-    ? stop.stop_code.startsWith(text) || stop.stop_id.startsWith(text)
-    : plainText(stop.stop_name).includes(text)
-}
-
-const keyOf = (result: SearchResult): string =>
-  result.kind === "stop"
-    ? `stop:${result.stop.stop_id}`
-    : `route:${result.route.route_id}`
-
-/** Says when the bundled stops are older than they were meant to be used. */
-function ExpiredNotice() {
-  const { palette } = useTheme()
-  const { feedEndDate } = useGtfsQueries()
-  const { data = null } = useQuery("feed", feedEndDate)
-  const validity = feedValidity(data, new Date())
-  if (validity.state !== "expired") return null
-  return (
-    <View style={[styles.expired, { borderColor: palette.border }]}>
-      <Text style={[styles.expiredText, { color: palette.muted }]}>
-        Stop names and locations on this device were published for service
-        through {formatFeedDate(validity.endsOn)}. A few may have changed since.
-      </Text>
-    </View>
-  )
-}
-
-function NoFavorites() {
-  const { palette } = useTheme()
-  return (
-    <View style={styles.empty}>
-      <Text style={[styles.emptyTitle, { color: palette.text }]}>
-        {NOTICES.noFavorites}
-      </Text>
-      <Text style={[styles.emptyHint, { color: palette.muted }]}>
-        {NOTICES.noFavoritesHint}
-      </Text>
-    </View>
   )
 }
 

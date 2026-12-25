@@ -6,6 +6,9 @@ export type Size = { readonly width: number; readonly height: number }
 /** Around whatever is drawn in the middle. Also the part that can be tapped. */
 export const MARKER: Size = { width: 34, height: 34 }
 
+/** The `anchor` that puts the middle of a marker's box on its coordinate. */
+export const CENTER = { x: 0.5, y: 0.5 }
+
 /** From the middle of a marker to the near edge of its label. */
 export const LABEL_OFFSET = MARKER.height / 2 + 3
 

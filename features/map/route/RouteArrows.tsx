@@ -2,6 +2,7 @@ import { memo, useMemo } from "react"
 import { StyleSheet, View } from "react-native"
 import { Marker } from "react-native-maps"
 import type { Coords } from "@/lib/distance"
+import { CENTER } from "../markers/geometry"
 import { LAYER } from "../markers/layers"
 import { placeArrows } from "./arrows"
 
@@ -43,8 +44,6 @@ export const RouteArrows = memo(function RouteArrows({
     </Marker>
   ))
 })
-
-const CENTER = { x: 0.5, y: 0.5 }
 
 const styles = StyleSheet.create({
   // Small, so that it doesn't take taps from the stops beside it.

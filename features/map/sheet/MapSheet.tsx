@@ -13,6 +13,18 @@ import { FULL, HALF, HANDLE_HEIGHT, PEEK } from "./detents"
 /** How far a drag has to go before the sheet follows. The default is less. */
 const DRAG_THRESHOLD: [number, number] = [-18, 18]
 
+/** Dims what is left of the map at full height. A tap lowers the sheet. */
+function Backdrop(props: BottomSheetBackdropProps) {
+  return (
+    <BottomSheetBackdrop
+      {...props}
+      appearsOnIndex={FULL}
+      disappearsOnIndex={HALF}
+      pressBehavior={HALF}
+    />
+  )
+}
+
 /** The sheet over the map, with the attribution under whatever is in it. */
 export function MapSheet({
   ref,
@@ -64,18 +76,6 @@ export function MapSheet({
         )}
       </View>
     </BottomSheet>
-  )
-}
-
-/** Dims what is left of the map at full height. A tap lowers the sheet. */
-function Backdrop(props: BottomSheetBackdropProps) {
-  return (
-    <BottomSheetBackdrop
-      {...props}
-      appearsOnIndex={FULL}
-      disappearsOnIndex={HALF}
-      pressBehavior={HALF}
-    />
   )
 }
 

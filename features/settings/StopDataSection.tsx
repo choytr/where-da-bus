@@ -27,6 +27,17 @@ const RESULTS: Record<Check, string | null> = {
     "Could not reach the stop-data service. The data on this device is unchanged.",
 }
 
+function describeFeed(feedEnd: string | null, now: Date): string {
+  const validity = feedValidity(feedEnd, now)
+  if (validity.state === "unknown") {
+    return "This copy does not state how long it was published for."
+  }
+  const published = `Published for service through ${formatFeedDate(validity.endsOn)}.`
+  return validity.state === "expired"
+    ? `${published} A few stop names and locations may have changed since.`
+    : published
+}
+
 /** How old the stop data in use is, and a way to look for a newer copy. */
 export function StopDataSection() {
   const { palette } = useTheme()
@@ -85,17 +96,6 @@ export function StopDataSection() {
       </Footnote>
     </>
   )
-}
-
-function describeFeed(feedEnd: string | null, now: Date): string {
-  const validity = feedValidity(feedEnd, now)
-  if (validity.state === "unknown") {
-    return "This copy does not state how long it was published for."
-  }
-  const published = `Published for service through ${formatFeedDate(validity.endsOn)}.`
-  return validity.state === "expired"
-    ? `${published} A few stop names and locations may have changed since.`
-    : published
 }
 
 const styles = StyleSheet.create({
