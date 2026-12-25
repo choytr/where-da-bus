@@ -69,9 +69,7 @@ describe("deriveStopRoutes", () => {
   })
 
   test("round-trips ids containing spaces", () => {
-    // GTFS permits spaces in id fields, so the composite key cannot be
-    // space-separated: 'STOP 5' + ' ' + 'RTE 8' would split into four parts
-    // and yield stop_id 'STOP', route_id '5'.
+    // GTFS allows spaces in ids, so a space can't separate them.
     const spacedTrips = [
       { trip_id: "t1", route_id: "RTE 8", direction_id: "0" },
     ]
@@ -154,8 +152,6 @@ describe("deriveRouteDirections", () => {
   })
 
   test("keeps every headsign a direction is signed with", () => {
-    // Route 2's direction 1 really carries five. A lookup written as a single
-    // equality would attribute four fifths of its buses to nothing.
     const trips = [
       {
         trip_id: "t1",
@@ -182,9 +178,7 @@ describe("deriveRouteDirections", () => {
   })
 
   test("keeps a headsign that both directions share, since the ambiguity is the fact", () => {
-    // Twelve routes do this — a short-turn signed with a street name has no
-    // direction. Collapsing it to one side would attribute those buses wrongly
-    // rather than leaving them unattributed.
+    // Some buses that turn around early say the same both ways.
     const trips = [
       {
         trip_id: "t1",
@@ -218,9 +212,7 @@ describe("deriveRouteDirections", () => {
   })
 
   test("skips a trip carrying no direction or no headsign", () => {
-    // Both are optional in GTFS, and a triple missing either half cannot
-    // attribute a bus to a direction. A feed that lost them wholesale is caught
-    // by the floor, not by refusing to build every other table.
+    // GTFS allows both to be missing.
     const trips = [
       {
         trip_id: "t1",

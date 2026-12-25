@@ -5,17 +5,11 @@ import {
   timeAgo,
 } from "@/data/gtfs/feedValidity"
 
-/**
- * Every clock here is written out in full. The bundled feed expires on a real
- * date, and a test that read the system clock would start asserting something
- * different on that day — which is exactly the failure this feature exists to
- * warn about, and not one the suite should demonstrate by breaking.
- */
 const FEED_END = "20260822"
 
 describe("feedValidity", () => {
   it("calls the feed current on the last day it is valid through", () => {
-    // Local midday on the 22nd: the feed is good *through* that day.
+    // It is still valid on its last day.
     const validity = feedValidity(FEED_END, new Date(2026, 7, 22, 12, 0, 0))
     expect(validity).toEqual({
       state: "current",
@@ -54,7 +48,6 @@ describe("feedValidity", () => {
   })
 
   it("says unknown rather than current when the feed stated no end date", () => {
-    // A feed that never promised anything has not kept a promise.
     expect(feedValidity(null, new Date(2027, 0, 1))).toEqual({
       state: "unknown",
     })
@@ -79,8 +72,7 @@ describe("parseFeedDate", () => {
   })
 
   it("rejects a date that does not exist rather than rolling it forward", () => {
-    // new Date(2026, 1, 31) is 3 March. Silently reading a bad feed date as a
-    // week later is how "expired" would quietly become "current".
+    // `Date` would make this March 3.
     expect(parseFeedDate("20260231")).toBeNull()
     expect(parseFeedDate("20261301")).toBeNull()
   })
@@ -120,21 +112,13 @@ describe("timeAgo", () => {
     expect(ago(9 * DAY)).toBe("9 days ago")
   })
 
-  /**
-   * Rounding down throughout, so it never claims something happened more
-   * recently than it did — the same honesty rule the arrival board's age line
-   * follows. A check that last succeeded 47 hours ago is "1 day ago", not two.
-   */
   it("rounds down at every boundary", () => {
     expect(ago(119 * SECOND)).toBe("1 minute ago")
     expect(ago(2 * HOUR - SECOND)).toBe("1 hour ago")
     expect(ago(2 * DAY - SECOND)).toBe("1 day ago")
   })
 
-  /**
-   * A device whose clock is behind the timestamp it stored — a manual clock
-   * change, or an NTP correction — must not render "checked in -3 minutes".
-   */
+  /** The phone's clock can be set back. */
   it("never reads as the future when the clock has moved backwards", () => {
     expect(ago(-HOUR)).toBe("just now")
   })

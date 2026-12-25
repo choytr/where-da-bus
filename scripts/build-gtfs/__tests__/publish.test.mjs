@@ -14,16 +14,8 @@ import {
 } from "../../../data/gtfs/schema.ts"
 
 /**
- * The dual publish exists for one reason: a binary already on a phone has
- * `manifest.json` compiled into it and ignores a manifest of another schema, so
- * the day this stops publishing a v1 generation is the day every one of those
- * installs silently stops updating.
- *
- * Increment 9 retired *forever* from that sentence — nobody but Truman installs
- * this app, and he replaces the binary himself — so dropping the older
- * generation became a decision rather than a prohibition. What these tests hold
- * is the shape of the dual publish while it exists, and that the v1 file is a
- * genuine v1 rather than a relabelled one.
+ * The first version of the app only reads "manifest.json", and ignores any that isn't
+ * for its own schema. These check that it gets a database it can really open.
  */
 
 const stops = Array.from({ length: 3801 }, (_, i) => ({
@@ -128,11 +120,7 @@ describe("downgradeToV1", () => {
     assert.equal(names.includes("route_directions"), false)
   })
 
-  /**
-   * `installUpdate` reads this field out of the downloaded file and refuses a
-   * mismatch, so a v2 file merely *labelled* v1 in its manifest would be
-   * rejected on the phone rather than in CI — the worst place to find out.
-   */
+  /** The app reads this from the file, and refuses to open another version. */
   test("reports schema version 1, so an old binary will accept it", async () => {
     const dest = path.join(work, "legacy-version.db")
     await downgradeToV1(sourcePath, dest)
@@ -179,11 +167,6 @@ describe("downgradeToV1", () => {
     )
   })
 
-  /**
-   * The floor is checked on the current schema before anything is downgraded,
-   * because `FLOOR_COUNTS` counts a table the v1 file does not have. This is
-   * what makes that ordering safe rather than merely convenient.
-   */
   test("the current build clears the floor that the v1 file cannot be asked about", () => {
     const db = new DatabaseSync(sourcePath, { readOnly: true })
     const counts = db.prepare(FLOOR_COUNTS).get()
@@ -193,11 +176,7 @@ describe("downgradeToV1", () => {
 })
 
 describe("manifestNameFor", () => {
-  /**
-   * The unsuffixed name is a frozen contract with binaries already on phones.
-   * `data/gtfs/refresh.ts` builds the same two names from the app's own
-   * SCHEMA_VERSION; that file's own test asserts the app half.
-   */
+  /** Phones already have these names. The app builds the same ones. */
   test("v1 keeps the unsuffixed name every shipped binary asks for", () => {
     assert.equal(manifestNameFor(1), "manifest.json")
   })
@@ -245,10 +224,7 @@ describe("package stages both generations", () => {
     assert.match(manifest.file, new RegExp(`^gtfs-v${SCHEMA_VERSION}-`))
   })
 
-  /**
-   * One build, two generations. If these ever disagreed, `check` would compare
-   * against one of them and conclude the feed had changed on every run.
-   */
+  /** Otherwise every check would find a changed feed. */
   test("both generations describe the same feed and the same build", async () => {
     const [legacy, current] = await Promise.all([
       readFile(path.join(dist, "manifest.json"), "utf8"),

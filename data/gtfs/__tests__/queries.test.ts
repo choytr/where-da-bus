@@ -159,8 +159,7 @@ describe("useGtfsQueries.searchRoutes", () => {
     const { result } = await renderHook(() => useGtfsQueries())
     await result.current.searchRoutes("100%")
 
-    // Substring twice for the two LIKEs, then the unescaped text for the `=`
-    // in the ORDER BY, then the prefix, then the limit.
+    // For the two LIKEs, for the `=`, for the start of the number, and the limit.
     expect(db.getAllAsync).toHaveBeenCalledWith(
       expect.any(String),
       "%100\\%%",
@@ -175,8 +174,7 @@ describe("useGtfsQueries.searchRoutes", () => {
     const db = makeDb()
     db.getAllAsync.mockResolvedValue([
       { route_id: "26", short_name: "40", long_name: "Honolulu-Makaha" },
-      // A schema drift: `long_name` gone. The guard is what stands in for the
-      // `as RouteSummary` this project does not write.
+      // `long_name` is missing.
       { route_id: "81", short_name: "401" },
     ])
 
@@ -222,8 +220,7 @@ describe("useGtfsQueries.stopsByIds", () => {
 
   it("resolves whichever ids still exist, silently dropping the rest", async () => {
     const db = makeDb()
-    // A favorite whose stop_id no longer exists after a feed rebuild: only
-    // one of the two requested ids comes back.
+    // The other one no longer exists.
     db.getAllAsync.mockResolvedValue([stop({ stop_id: "still-here" })])
 
     const { result } = await renderHook(() => useGtfsQueries())
@@ -263,7 +260,7 @@ describe("useGtfsQueries.routesForStops", () => {
       { route_id: "A", short_name: "1", long_name: "Route 1" },
       { route_id: "B", short_name: "2", long_name: "Route 2" },
     ])
-    // Asked for, nothing came back: known to have no routes, not unknown.
+    // Known to have none, which is different from unknown.
     expect(routes.get("stop-b")).toEqual([])
   })
 
@@ -329,7 +326,7 @@ describe("useGtfsQueries.feedEndDate", () => {
   })
 
   it("returns null when the build wrote no end date", async () => {
-    // SQL NULL is a legitimate value here, not a failed guard.
+    // Null is a real value here.
     const db = makeDb()
     db.getFirstAsync.mockResolvedValue({ feed_end_date: null })
 
@@ -380,12 +377,6 @@ describe("useGtfsQueries.routeDirections", () => {
     expect(directions.map(d => d.shapeId)).toEqual(["s-out", "s-back"])
   })
 
-  /**
-   * The live vehicle feed carries a headsign and no direction, so this list is
-   * the only thing that says which way a bus is running. A direction is signed
-   * several ways — route 2's direction 1 has five — so the whole set comes
-   * back, not the first one.
-   */
   it("carries every headsign each direction is signed with", async () => {
     const db = makeDb()
     db.getAllAsync
@@ -407,10 +398,7 @@ describe("useGtfsQueries.routeDirections", () => {
     ])
   })
 
-  /**
-   * Empty reads as "cannot tell which way this bus is going", which the map
-   * must render as showing every bus rather than none.
-   */
+  /** Then the map shows all buses rather than none. */
   it("reports no headsigns rather than failing when the feed signed none", async () => {
     const db = makeDb()
     db.getAllAsync
@@ -440,11 +428,7 @@ describe("useGtfsQueries.routeDirections", () => {
     expect(directions[0]?.headsigns).toEqual(["WAIKIKI"])
   })
 
-  /**
-   * A direction the feed gave no shape draws no line. It must not fall back to
-   * joining its stops up: measured across 236 route/directions, that line is
-   * 1.3 km wrong at p90 and draws through Kāneʻohe Bay on the express runs.
-   */
+  /** Joining the stops instead would draw a route across Kaneohe Bay. */
   it("reports no shape rather than an empty one when the feed carries none", async () => {
     const db = makeDb()
     db.getAllAsync

@@ -8,11 +8,6 @@ import {
 } from "../derive.mjs"
 import { decodePolyline } from "../../../data/gtfs/polyline.ts"
 
-/**
- * `representativeTrips` keys on `route_id\0direction_id` — NUL, because GTFS
- * permits spaces in ids. Written through this helper rather than as a literal
- * so the key stays readable in a test.
- */
 const key = (routeId, directionId) => `${routeId}\0${directionId}`
 
 const trips = [
@@ -44,12 +39,7 @@ describe("representativeTrips", () => {
     assert.equal(representatives.get(key("8", "1")), "back")
   })
 
-  /**
-   * The stop list and the road line have to come from the *same* trip.
-   * Comparing one trip's stops against another trip's shape is the mistake that
-   * was made while measuring whether polylines were affordable at all, and it
-   * inflated the error badly.
-   */
+  /** Otherwise the line wouldn't go past the stops. */
   test("picks the same representative trip that the stop sequences came from", () => {
     const representatives = representativeTrips(stopTimes, trips)
     const derived = deriveRouteStops(stopTimes, trips)
@@ -123,10 +113,7 @@ describe("deriveShapes", () => {
     )
   })
 
-  /**
-   * The feed numbers points from 10001 in steps of one, so a lexical sort puts
-   * 10010 before 1002 and the line becomes a scribble.
-   */
+  /** Sorted as text, 10010 would come before 1002. */
   test("orders points numerically, not lexically", () => {
     const rows = [
       {
@@ -141,8 +128,7 @@ describe("deriveShapes", () => {
         shape_pt_lon: "-157.85",
         shape_pt_sequence: "10010",
       },
-      // Off the line between its neighbours, so simplification keeps it and the
-      // order it lands in is observable.
+      // Off to one side, so that it isn't left out.
       {
         shape_id: "a",
         shape_pt_lat: "21.31",

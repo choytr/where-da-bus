@@ -1,14 +1,8 @@
 import { decodePolyline, encodePolyline } from "@/data/gtfs/polyline"
 
-/**
- * The encoder runs in the build script and the decoder runs on the phone. They
- * are one file so they cannot drift, and these are the tests that would catch
- * it if they ever did.
- */
 describe("polyline", () => {
   test("encodes a known polyline byte for byte", () => {
-    // Google's own worked example for the format, which is the only reference
-    // here that was not produced by this code.
+    // Google's own example, the only one here that wasn't made by this code.
     const points = [
       { lat: 38.5, lon: -120.2 },
       { lat: 40.7, lon: -120.95 },
@@ -40,11 +34,7 @@ describe("polyline", () => {
     expect(decodePolyline("")).toEqual([])
   })
 
-  /**
-   * The failure this guards is a slow drift rather than a wrong point: deltas
-   * taken between raw values and rounded afterwards accumulate half a unit at a
-   * time, and a few thousand points later the line has walked off the road.
-   */
+  /** Rounding after subtracting would move the line further off with every point. */
   test("does not accumulate rounding error across many points", () => {
     const points = Array.from({ length: 2000 }, (_, i) => ({
       lat: 21.3 + i * 0.000015,
@@ -53,8 +43,6 @@ describe("polyline", () => {
     const decoded = decodePolyline(encodePolyline(points))
     const last = decoded.at(-1)
     const expected = points.at(-1)
-    // Both lines were built in this test, so an empty one is the encoder having
-    // lost the whole run — which must fail here rather than compare NaN.
     if (last === undefined || expected === undefined) {
       throw new Error("encode/decode produced an empty line")
     }
@@ -69,7 +57,7 @@ describe("polyline", () => {
     ]
     const whole = encodePolyline(points)
 
-    // A value cut in half must not become a point off the route.
+    // A value cut in half must not become a point far away.
     for (let length = whole.length - 1; length > 0; length -= 1) {
       const decoded = decodePolyline(whole.slice(0, length))
       expect(points.slice(0, decoded.length)).toEqual(decoded)

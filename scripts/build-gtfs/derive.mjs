@@ -1,15 +1,12 @@
 /**
- * Pure GTFS derivation. No I/O, so it is testable against literal fixtures.
- *
- * The point of this module: stop_times.txt is 73.8 MB of per-trip timing detail,
- * but the app only needs the *relationships* it implies. Those collapse to about
- * 200 KB. shapes.txt is a further 9.8 MB and collapses to ~152 KiB the same way,
- * by thinning each line and encoding it.
+ * Works out what the app needs from the feed: 85 MB of trips and points become
+ * about 1 MB. Reads and writes nothing, so it can be tested with a few rows.
  */
+
 import { simplify } from "./simplify.mjs"
 import { encodePolyline } from "../../data/gtfs/polyline.ts"
 
-/** Minimal RFC 4180 CSV parser. GTFS quotes any field containing a comma. */
+/** Reads CSV with quoted fields. GTFS quotes the ones that contain a comma. */
 export function parseCsv(text) {
   const rows = []
   let field = ""
@@ -71,13 +68,7 @@ export function parseCsv(text) {
     })
 }
 
-/**
- * Required-field guard for parsed GTFS rows. Both derive functions trust
- * `Record<string, string>` shapes coming straight out of `parseCsv`, so a
- * blank or missing field would otherwise flow silently into the derived
- * tables (e.g. `NaN` from `Number('')`) instead of failing where it is cheap
- * to diagnose.
- */
+/** Fails on a missing value, which would otherwise end up in the database. */
 export function requireField(row, field, index, source) {
   const value = row[field]
   if (value === undefined || value === "") {
@@ -88,7 +79,7 @@ export function requireField(row, field, index, source) {
   return value
 }
 
-/** Like `requireField`, but also checks the value parses as a finite number. */
+/** The same, for a number. */
 export function requireNumberField(row, field, index, source) {
   const raw = requireField(row, field, index, source)
   const value = Number(raw)
@@ -110,18 +101,10 @@ function tripToRoute(tripsRows) {
   return map
 }
 
-/**
- * Separator for composite Map/Set keys built from GTFS ids.
- *
- * NUL is used because the GTFS spec permits any character except commas and
- * newlines in id fields — including spaces. A space separator round-trips
- * correctly only as long as no id contains one, which is true of the current
- * Oahu feed and is not guaranteed by anything. Written as a named constant
- * rather than an inline '\0' so the character stays visible when reading.
- */
+/** Between ids that are joined into one key. Unlike a space, it can't be in an id. */
 const KEY_SEP = "\0"
 
-/** Which routes serve which stops. Sorted for deterministic output. */
+/** Which routes serve which stops. */
 export function deriveStopRoutes(stopTimesRows, tripsRows) {
   const trips = tripToRoute(tripsRows)
   const seen = new Set()
@@ -147,25 +130,8 @@ export function deriveStopRoutes(stopTimesRows, tripsRows) {
 }
 
 /**
- * Every headsign each route and direction is signed with — the sign on the
- * front of the bus, which is the only signal that says which way a live vehicle
- * is running.
- *
- * **Many-to-one, not one-to-one.** Route 2's direction `1` carries five
- * headsigns; a lookup written as a single equality is wrong. 333 distinct
- * triples across the 2026-06-29 feed's 37,678 trips.
- *
- * The join against the live feed is exact string equality: GTFS `trip_headsign`
- * and the arrivals API's `headsign` are byte-identical, verified against both.
- * So nothing is normalised here — trimming or upper-casing would silently break
- * the only thing this table is for.
- *
- * A trip missing `direction_id` or `trip_headsign` is skipped rather than
- * thrown on. Both are optional in GTFS, and a triple missing either half cannot
- * attribute a bus to a direction, so it is not a row. A feed that lost them
- * wholesale is caught by `FLOOR.routeDirections` at the end of the build, which
- * is the right place for it: one absent field is not a reason to refuse to
- * build every other table.
+ * What the buses of each direction say on the front. There can be several, and
+ * they match the live data exactly, so they must not be cleaned up.
  */
 export function deriveRouteDirections(tripsRows) {
   const seen = new Set()
@@ -174,6 +140,7 @@ export function deriveRouteDirections(tripsRows) {
     const routeId = requireField(trip, "route_id", index, "trips.txt")
     const directionId = trip.direction_id ?? ""
     const headsign = trip.trip_headsign ?? ""
+    // GTFS allows this, but such a trip says nothing about its direction.
     if (directionId === "" || headsign === "") return
     seen.add(`${routeId}${KEY_SEP}${directionId}${KEY_SEP}${headsign}`)
   })
@@ -185,19 +152,8 @@ export function deriveRouteDirections(tripsRows) {
 }
 
 /**
- * The one trip that stands for each route and direction, keyed
- * `route_id\0direction_id`.
- *
- * A route has thousands of trips that mostly repeat the same path, so one
- * representative is enough. The trip visiting the most stops is chosen because
- * short-turn trips would otherwise truncate the route.
- *
- * **Extracted so that `deriveRouteStops` and `deriveRouteShapes` cannot
- * disagree about which trip that is.** They must not: the stops and the road
- * line have to come from the *same* trip, and comparing one trip's stops
- * against another trip's shape is exactly the mistake that was made — and
- * corrected — while measuring whether polylines were affordable at all. Two
- * copies of this selection would drift the first time either was tuned.
+ * The trip that stands for each direction of a route: the one with the most
+ * stops, because some trips turn around early. The keys are route and direction.
  */
 export function representativeTrips(stopTimesRows, tripsRows) {
   const trips = tripToRoute(tripsRows)
@@ -214,9 +170,6 @@ export function representativeTrips(stopTimesRows, tripsRows) {
     if (trip === undefined) continue
     const key = `${trip.route_id}${KEY_SEP}${trip.direction_id ?? ""}`
     const current = bestTrip.get(key)
-    // `>` and not `>=`: ties keep the first trip reached, which makes the
-    // choice a function of the feed's own row order rather than of iteration
-    // order over a Map that was built from it.
     if (current === undefined || count > current.count) {
       bestTrip.set(key, { count, tripId })
     }
@@ -227,15 +180,7 @@ export function representativeTrips(stopTimesRows, tripsRows) {
   return representatives
 }
 
-/**
- * The `shape_id` each route and direction is drawn with — the representative
- * trip's own shape, so the line and the stop list describe one journey.
- *
- * Takes the representatives rather than recomputing them; see
- * `representativeTrips`. A representative with no `shape_id` is omitted
- * entirely rather than carried as a blank, so the app's "this direction has no
- * shape" case is a missing row and not an empty string.
- */
+/** The line of each direction. Left out if its trip has none. */
 export function deriveRouteShapes(tripsRows, representatives) {
   const trips = tripToRoute(tripsRows)
 
@@ -251,18 +196,8 @@ export function deriveRouteShapes(tripsRows, representatives) {
 }
 
 /**
- * Every shape in the feed, thinned and encoded.
- *
- * All of them, not one per route and direction: **every live arrival names the
- * exact variant its bus is running**, so a rider looking at a short-turn or an
- * express run gets the line that bus is actually on rather than a
- * representative it left ten stops ago. Measured at 10 m, all 532 variants
- * store in ~152 KiB — the premise that this would cost "several times the
- * asset" was wrong, and it nearly cost the feature.
- *
- * Points are ordered by `shape_pt_sequence` numerically. The feed writes it in
- * steps of one from 10001, so a lexical sort puts 10010 before 1002 and the
- * shape becomes a scribble.
+ * Every line in the feed, not only those of the trips above: a live arrival
+ * names the exact line that its bus takes.
  */
 export function deriveShapes(shapesRows, toleranceMeters) {
   const bySequence = new Map()
@@ -289,9 +224,7 @@ export function deriveShapes(shapesRows, toleranceMeters) {
   return out
 }
 
-/**
- * Ordered stops per route and direction, from the representative trip.
- */
+/** The stops of each direction, in order. */
 export function deriveRouteStops(stopTimesRows, tripsRows) {
   const keptTrips = new Map()
   for (const [key, tripId] of representativeTrips(stopTimesRows, tripsRows)) {

@@ -23,7 +23,7 @@ import { decodePolyline } from "../polyline.ts"
 
 const DB = path.resolve(import.meta.dirname, "../../../assets/db/gtfs.db")
 
-/** A stop_id guaranteed not to be present in `db`, built by mutating a candidate until it misses. */
+/** An id that no stop in the database has. */
 function unusedStopId(db, candidate) {
   const ids = new Set(
     db
@@ -36,7 +36,7 @@ function unusedStopId(db, candidate) {
   return id
 }
 
-/** A stop_code guaranteed not to be present in `db`, built the same way. */
+/** The same, for a code. */
 function unusedStopCode(db, candidate) {
   const codes = new Set(
     db
@@ -60,10 +60,7 @@ describe("gtfs sql", () => {
   })
 
   test("finds stops by name fragment", () => {
-    // Structural, not feed-literal: pick any real stop with an alphabetic
-    // word in its name, search for that word, and confirm the stop comes
-    // back and every result actually contains the word. Works regardless
-    // of what names the current feed happens to contain.
+    // Whatever the current feed calls its stops.
     const stops = db.prepare("SELECT stop_id, stop_name FROM stops").all()
     const stop = stops.find(s => /[A-Za-z]{4,}/.test(s.stop_name))
     assert.ok(
@@ -94,10 +91,7 @@ describe("gtfs sql", () => {
   })
 
   test("the shipped asset holds one stop per stop_code", () => {
-    // The feed ships an `<id>_merge` twin for seventeen stops, sharing the
-    // original's code. Two rows for one pole is two identical nearby entries
-    // and a code lookup whose answer depends on scan order; the build drops
-    // them (see withoutMergedDuplicateStops).
+    // The feed has some stops twice. The build drops the second one.
     const duplicated = db
       .prepare(
         "SELECT stop_code FROM stops WHERE stop_code != '' GROUP BY stop_code HAVING COUNT(*) > 1",
@@ -107,9 +101,7 @@ describe("gtfs sql", () => {
   })
 
   test("answers a code lookup the same way however many rows carry the code", () => {
-    // Determinism does not rest on the build having removed the duplicates:
-    // ORDER BY is what makes the answer a property of the query rather than
-    // of SQLite's scan order.
+    // Even with two stops for a code, it always has to be the same one.
     const code = db
       .prepare("SELECT stop_code FROM stops WHERE stop_code != '' LIMIT 1")
       .get().stop_code
@@ -147,8 +139,6 @@ describe("gtfs sql", () => {
   })
 
   test("bounding box selects stops near a point", () => {
-    // Any real stop is trivially "near" its own coordinates, so this needs
-    // no knowledge of what the feed actually contains.
     const stop = db.prepare("SELECT stop_id, lat, lon FROM stops LIMIT 1").get()
     const rows = db
       .prepare(NEARBY_IN_BOX)
@@ -186,24 +176,18 @@ describe("gtfs sql", () => {
 
     const rows = db.prepare(routesForStopsSql(ids.length)).all(...ids)
 
-    // Every requested stop is represented, and nothing else is.
     for (const id of ids) assert.ok(rows.some(r => r.stop_id === id))
     assert.ok(rows.every(r => ids.includes(r.stop_id)))
   })
 
   test("reads the last day the shipped feed is valid through", () => {
-    // Not asserted against a literal date: this proves the meta table answers
-    // and answers in the YYYYMMDD the app's parser expects, whichever feed the
-    // asset was last built from.
+    // Any date will do, as long as the app can read it.
     const row = db.prepare(FEED_END_DATE).get()
     assert.ok(row, "expected a meta row in the built database")
     assert.match(row.feed_end_date, /^\d{8}$/)
   })
 
   test("every route direction the asset lists is drawn with a shape it carries", () => {
-    // The pairing is what matters: a route_shapes row naming a shape_id the
-    // shapes table does not hold draws nothing, and would look from the row
-    // counts alone like a healthy build.
     const dangling = db
       .prepare(
         "SELECT COUNT(*) AS n FROM route_shapes rs " +
@@ -214,9 +198,7 @@ describe("gtfs sql", () => {
   })
 
   test("most of the feed’s routes can be drawn in both directions", () => {
-    // Not all: a route the feed runs one way has one direction, and the point
-    // of the number is that the table is broadly populated rather than that it
-    // is exhaustive.
+    // Not all of them: some routes only go one way.
     const routes = db.prepare("SELECT COUNT(*) AS n FROM routes").get().n
     const drawn = db
       .prepare("SELECT COUNT(DISTINCT route_id) AS n FROM route_shapes")
@@ -249,8 +231,7 @@ describe("gtfs sql", () => {
   })
 
   test("search treats FTS5 operators and punctuation as literal text without throwing", () => {
-    // Regression coverage for the FTS5 syntax-error class of bug: none of
-    // these should ever reach SQLite as a bare/invalid MATCH expression.
+    // Each of these would be a syntax error for SQLite if it got there.
     for (const input of [
       "AND",
       "OR",
@@ -280,12 +261,7 @@ describe("the bundled database", () => {
 })
 
 describe("the floor", () => {
-  /**
-   * The floor is only useful if the real thing clears it by a wide margin. A
-   * floor set just under the current feed's counts would fail the first time
-   * the agency retired a route, so this is the test that keeps those numbers
-   * honest — against the shipped asset, not a fixture.
-   */
+  /** With room to spare, or losing one route would stop all updates. */
   test("the bundled database clears it, with room to spare", () => {
     const db = new DatabaseSync(DB, { readOnly: true })
     const counts = db.prepare(FLOOR_COUNTS).get()
@@ -342,10 +318,7 @@ describe("toFtsQuery", () => {
   })
 
   test("wraps the match text so it cannot be bound to SQLite directly", () => {
-    // The wrapper is the whole point of the type: an object is not a legal
-    // SQLite bind parameter, so forgetting `.match` fails loudly here and
-    // fails to compile in TypeScript, rather than silently searching for
-    // the string "[object Object]".
+    // An object can't be bound, so forgetting to check for null fails here.
     const query = toFtsQuery("kalihi")
     assert.ok(query)
     assert.equal(typeof query.match, "string")
@@ -362,7 +335,6 @@ describe("route search", () => {
     db = new DatabaseSync(DB, { readOnly: true })
   })
 
-  /** What `searchRoutes` binds, so these run the query the app runs. */
   const search = (input, limit = 30) => {
     const like = toLikeQuery(input)
     if (like === null) return []
@@ -372,7 +344,6 @@ describe("route search", () => {
   }
 
   test("finds a route by its number", () => {
-    // Structural: any route whose number is what a rider would type.
     const route = db
       .prepare("SELECT short_name FROM routes WHERE short_name <> '' LIMIT 1")
       .get()
@@ -406,10 +377,7 @@ describe("route search", () => {
   })
 
   test("prefers an exact number match over a substring", () => {
-    // Oahu has route 40 (Honolulu-Makaha) and routes 401, 402, 403. Typing
-    // "40" must lead with 40 — the substring matches are a courtesy, not the
-    // answer. Found structurally so this keeps meaning something if the feed
-    // renumbers.
+    // There are also routes 401, 402 and 403.
     const rows = db
       .prepare("SELECT short_name FROM routes WHERE short_name <> ''")
       .all()
@@ -424,10 +392,7 @@ describe("route search", () => {
   })
 
   test("does not match a route by its route_id", () => {
-    // The ids are not the numbers on the buses. In the current feed
-    // `route_id: '40'` is route **C**, the CountryExpress to Makaha, and
-    // `route_id: '13'` is route 14 — so matching on the id would answer "40"
-    // with a route to the far side of the island.
+    // Route ids aren't the numbers on the buses. Id 40 is route C, for example.
     const liar = db
       .prepare(
         `
@@ -453,8 +418,7 @@ describe("route search", () => {
   })
 
   test("a wildcard in the query is not a wildcard", () => {
-    // Unescaped, `%` would match every route in the feed — which reads as a
-    // search that ignored what was typed.
+    // Unescaped, it would match every route.
     const all = db.prepare("SELECT count(*) AS c FROM routes").get().c
     assert.ok(search("%").length < all)
     assert.ok(search("_").length < all)
@@ -533,7 +497,7 @@ describe("toLikeQuery", () => {
     assert.deepEqual(toLikeQuery("100%"), {
       anywhere: "%100\\%%",
       prefix: "100\\%%",
-      // Compared with `=`, where a percent sign is a percent sign.
+      // Compared with `=`, where a percent sign means itself.
       exact: "100%",
     })
   })
@@ -557,7 +521,6 @@ describe("route detail", () => {
     db = new DatabaseSync(DB, { readOnly: true })
   })
 
-  /** A route that actually exists in the built asset, so these test the real feed. */
   const someRouteId = () =>
     db.prepare("SELECT route_id FROM route_stops LIMIT 1").get().route_id
 
@@ -586,8 +549,6 @@ describe("route detail", () => {
   })
 
   test("ROUTE_STOPS orders by seq within each direction", () => {
-    // The ordering is the whole point: a route is a sequence, and stop names
-    // carry no order of their own to fall back on.
     const rows = db.prepare(ROUTE_STOPS).all(someRouteId())
     const seen = new Map()
     for (const row of rows) {
@@ -604,8 +565,7 @@ describe("route detail", () => {
   })
 
   test("ROUTE_STOPS groups all of a direction together", () => {
-    // The screen splits on direction by walking the rows once, which is only
-    // correct if each direction arrives as one contiguous run.
+    // The app groups the rows in one pass, so directions can't be mixed.
     const rows = db.prepare(ROUTE_STOPS).all(someRouteId())
     const starts = []
     for (const [i, row] of rows.entries()) {
@@ -624,21 +584,8 @@ describe("route detail", () => {
   })
 
   /**
-   * The invariant that the duplicate-stop filter broke, checked against the
-   * real asset because that is the only place it was ever wrong.
-   *
-   * `deriveRouteStops` numbers one representative trip per direction `0..n-1`,
-   * so a pattern's `seq` values are a contiguous run starting at zero **by
-   * construction**. Nothing that legitimately shortens a route can dent that —
-   * a short-turn trip simply is not the representative one. A hole can
-   * therefore only mean a row was removed after numbering, which is exactly
-   * what dropping a `_merge` twin's `route_stops` entry used to do: 17 of 236
-   * patterns had a gap, and one more lost its last stop, where a missing row
-   * leaves the run contiguous and merely short.
-   *
-   * The stop was still in the feed and still served by the route. It simply
-   * vanished from the route's own list — which is the one screen a rider uses
-   * to check whether a bus goes where they are going.
+   * The build numbers the stops from 0 without gaps, so a gap means that a stop was
+   * lost afterwards. The row counts would hardly show it.
    */
   test("every directional pattern in the built asset covers every stop the route serves", () => {
     const patterns = db
@@ -667,12 +614,7 @@ describe("route detail", () => {
     )
   })
 
-  /**
-   * The table the map filters buses with. The live vehicle feed carries a
-   * `headsign` and no direction at all, so these rows are the only thing that
-   * says which way a bus is running — and geometry cannot stand in, because
-   * both directions of most Oahu routes run the same streets.
-   */
+  /** The live data doesn't say which way a bus goes, only its headsign. */
   test("DIRECTION_HEADSIGNS returns the signs one route is run under", () => {
     const id = someRouteId()
     const rows = db.prepare(DIRECTION_HEADSIGNS).all(id)
@@ -689,9 +631,7 @@ describe("route detail", () => {
   })
 
   test("a direction is signed with several headsigns, not one", () => {
-    // Route 2's direction 1 carries five on the current feed. A caller written
-    // as a single equality would attribute four fifths of its buses to nothing,
-    // which is why `RouteDirection.headsigns` is a list.
+    // Route 2 has five in one direction.
     const many = db
       .prepare(
         "SELECT route_id, direction_id, COUNT(*) AS n FROM route_directions " +
@@ -702,11 +642,7 @@ describe("route detail", () => {
   })
 
   test("every direction the asset can draw is also signed", () => {
-    // A direction with stops and no headsign is a direction whose buses cannot
-    // be told from the other way's, so the filter would hide all of them or
-    // none. Not exhaustive — a `_merge` oddity or a feed quirk may leave one —
-    // but a wholesale mismatch means the two tables were built from different
-    // ideas of what a direction is.
+    // Without any, the buses of both directions would be drawn. A few are fine.
     const drawn = db
       .prepare(
         "SELECT COUNT(*) AS n FROM (SELECT DISTINCT route_id, direction_id FROM route_stops)",
@@ -735,8 +671,7 @@ describe("route detail", () => {
   })
 
   test("every route_stops row points at a stop that exists", () => {
-    // A dangling stop_id would make the join silently drop stops from a route,
-    // which reads as a short route rather than as a broken build.
+    // The app would leave these stops out without a word.
     const orphans = db
       .prepare(
         "SELECT COUNT(*) AS n FROM route_stops rs LEFT JOIN stops s ON s.stop_id = rs.stop_id WHERE s.stop_id IS NULL",

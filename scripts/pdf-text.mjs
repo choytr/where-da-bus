@@ -1,32 +1,10 @@
 /**
- * Extract text from a PDF. No dependencies — `node:zlib` does the work.
+ * Prints the text of a PDF, without needing any other program:
  *
- *   node scripts/pdf-text.mjs docs/api/arrivalsJSON.pdf
+ *     node scripts/pdf-text.mjs docs/api/arrivalsJSON.pdf
  *
- * This exists because `Read` renders PDFs by shelling out to `pdftoppm`, and
- * poppler-utils is not installed here (installing it wants a sudo password).
- * The vendor API documentation in docs/api/ is otherwise unreadable.
- *
- * Two text encodings appear across those files and both are handled:
- *
- *   - Literal strings: `(text) Tj`. Straightforward.
- *   - Identity-H subset fonts: `<hex> Tj`, where the hex is a sequence of
- *     glyph ids private to one embedded font subset. Those mean nothing
- *     without that font's `/ToUnicode` CMap, which maps glyph id -> character.
- *
- * The second case matters more than it sounds: an extractor that only handles
- * literal strings returns *zero bytes* for docs/api/*JSON.pdf and makes them
- * look like scanned images. They are not. That misreading cost real time once
- * already, which is why this script is committed rather than improvised again.
- *
- * Output is plain text with layout approximated from the text operators, so
- * two-column pages interleave. It is meant to be read, not parsed.
- *
- * In particular, every `Td` starts a new output line, including the purely
- * horizontal ones a typesetter emits mid-sentence — so words split across
- * lines (`pr` / `ominently`). Grep for a phrase and you will find nothing.
- * Pipe through `tr -d '\n'` first when you need to match exact wording, which
- * is how the attribution legend in docs/api/README.md was confirmed.
+ * The PDFs of TheBus store most text as glyph numbers, which only their own
+ * /ToUnicode table can turn into characters. Other tools find nothing in them.
  */
 
 import { readFileSync } from "node:fs"
@@ -39,35 +17,27 @@ if (path === undefined) {
 }
 
 const buf = readFileSync(path)
-// latin1 keeps a byte-for-byte view: offsets into this string are offsets into
-// the buffer, which is what makes searching for PDF keywords safe.
+// One character per byte, so positions in the text and in the file are the same.
 const latin = buf.toString("latin1")
 
-/** Byte offset of every `N 0 obj` header, keyed by object number. */
+/** Where every object starts, by its number. */
 const objectAt = new Map()
 for (const match of latin.matchAll(/(\d+)\s+0\s+obj\b/g)) {
   objectAt.set(Number(match[1]), match.index)
 }
 
-/** The body of object `num`, inflated when the dictionary says it is deflated. */
+/** The contents of an object, uncompressed. */
 function streamOf(num) {
   const start = objectAt.get(num)
   if (start === undefined) return null
 
-  // Bounded by this object's own `endobj`. `indexOf` is otherwise unbounded,
-  // so an object with no stream of its own — a /Page dict, a /Font dict —
-  // would find the *next* object's `stream` keyword and hand back its body.
-  // That duplicated four of the seven files in docs/api/ (each page emitted
-  // twice), which was merely ugly; the latent form is not. This function also
-  // fetches /ToUnicode CMaps, and a CMap silently taken from the wrong object
-  // parses to a wrong-but-non-empty glyph map — wrong characters, no error.
+  // Or an object without contents would return those of the next one.
   const endobj = latin.indexOf("endobj", start)
   const keyword = latin.indexOf("stream", start)
   if (keyword === -1) return null
   if (endobj !== -1 && keyword > endobj) return null
 
-  // The spec allows CRLF or LF after the `stream` keyword, and neither byte
-  // belongs to the data.
+  // A line break follows the keyword, in one of two forms.
   let from = keyword + 6
   if (buf[from] === 0x0d) from += 1
   if (buf[from] === 0x0a) from += 1
@@ -81,18 +51,16 @@ function streamOf(num) {
   try {
     return inflateSync(raw).toString("latin1")
   } catch {
-    // Font programs and images inflate to binary, or fail outright. Neither is
-    // text, so neither is this function's problem.
+    // Fonts and images can't be read as text.
     return null
   }
 }
 
-/** Parse a `/ToUnicode` CMap into glyph id -> string. */
+/** Reads a /ToUnicode table: glyph number to text. */
 function parseCMap(text) {
   const map = new Map()
 
-  // CMap targets are UTF-16BE, so each character is four hex digits and one
-  // glyph can legitimately map to several (ligatures).
+  // Four hex digits per character. One glyph can be several characters.
   const decodeTarget = hex => {
     let out = ""
     for (let i = 0; i + 4 <= hex.length; i += 4) {
@@ -125,7 +93,7 @@ function parseCMap(text) {
   return map
 }
 
-/** Font object number -> its glyph map, for every font declaring a /ToUnicode. */
+/** The table of every font that has one, by object number. */
 const glyphMaps = new Map()
 for (const [num, offset] of objectAt) {
   const header = latin.slice(offset, offset + 700)
@@ -135,7 +103,7 @@ for (const [num, offset] of objectAt) {
   if (cmap !== null) glyphMaps.set(num, parseCMap(cmap))
 }
 
-/** Resource name (`F1`) -> font object number, from every /Font resource dict. */
+/** What the pages call a font, like F1, to its object number. */
 const fontByName = new Map()
 for (const dict of latin.matchAll(/\/Font\s*<<([^>]*)>>/g)) {
   for (const entry of dict[1].matchAll(/\/(\w+)\s+(\d+)\s+0\s+R/g)) {
@@ -147,8 +115,7 @@ const pieces = []
 
 for (const [num] of objectAt) {
   const body = streamOf(num)
-  // A content stream selects a font and shows text. Anything that does neither
-  // is a font program, an image, or metadata.
+  // Only pages of text do both.
   if (body === null || !/\bTf\b/.test(body) || !/\bTJ\b|\bTj\b/.test(body))
     continue
 
@@ -180,8 +147,7 @@ for (const [num] of objectAt) {
     } else if (token[3] !== undefined) {
       pieces.push(unescape(token[3]))
     } else if (token[4] !== undefined) {
-      // A TJ array alternates strings with kerning offsets. A large negative
-      // offset is the typesetter opening a word gap, so it becomes a space.
+      // A large gap between two pieces is a space.
       let line = ""
       for (const part of token[4].matchAll(
         /<([0-9A-Fa-f\s]+)>|\(((?:[^()\\]|\\.)*)\)|(-?[\d.]+)/g,
@@ -192,7 +158,7 @@ for (const [num] of objectAt) {
       }
       pieces.push(line)
     } else {
-      // T*, Td, TD and ET all move off the current line.
+      // These start a new line.
       pieces.push("\n")
     }
   }
@@ -201,16 +167,8 @@ for (const [num] of objectAt) {
 const text = pieces.join("").replace(/\n{3,}/g, "\n\n")
 
 /**
- * Failing loudly is the whole point of this script.
- *
- * The misreading it exists to prevent — "these PDFs are scanned images" — came
- * from an extractor that returned nothing and said nothing about it. An empty
- * result here means this program could not read the file, not that the file
- * holds no text, and the two must never look alike.
- *
- * Two known ways to get there, neither triggered by the files in docs/api/:
- * `/Encrypt`, which makes every stream fail to inflate; and objects packed
- * into a `/ObjStm`, which the `N 0 obj` scan cannot see at all.
+ * Finding nothing means that this script can't read the file, not that it is empty.
+ * It can't handle encryption, or objects that are packed together.
  */
 if (text.trim() === "") {
   console.error(`pdf-text: extracted no text from ${path}.`)

@@ -2,7 +2,7 @@ import { test, describe } from "node:test"
 import assert from "node:assert/strict"
 import { simplify } from "../simplify.mjs"
 
-/** Roughly a metre of latitude, at Oahu's latitude near enough for a tolerance test. */
+/** About a meter, in degrees of latitude. */
 const METER = 1 / 111320
 
 describe("simplify", () => {
@@ -51,11 +51,7 @@ describe("simplify", () => {
     assert.deepEqual(thinned[thinned.length - 1], points[points.length - 1])
   })
 
-  /**
-   * Measuring to the infinite line rather than to the segment reports the far
-   * end of a loop as lying on it, and the loop collapses to a straight there
-   * and back. Oahu's feed has a loop at most termini.
-   */
+  /** Like the loop at the end of most routes. */
   test("does not collapse a line that doubles back on itself", () => {
     const points = [
       { lat: 21.3, lon: -157.85 },

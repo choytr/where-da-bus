@@ -161,13 +161,6 @@ describe("emitDatabase", () => {
     db.close()
   })
 
-  /**
-   * The discipline this increment needs — bump the constant, publish under the
-   * new filename, leave the old assets up — is exactly what gets forgotten, so
-   * it gets a test rather than a note. Reading through `SCHEMA_VERSION_SQL`
-   * rather than a literal makes this fail if the *column* is renamed too, which
-   * is the other way the two sides can stop agreeing.
-   */
   test("stamps meta with the schema version the app is compiled against", () => {
     const db = new DatabaseSync(":memory:")
     emitDatabase(db, {
@@ -365,7 +358,7 @@ describe("emitDatabase", () => {
   })
 
   test("keeps a _merge stop that is the only row carrying its stop_code", () => {
-    // The whole code would otherwise vanish: nothing else answers to "77".
+    // Nothing else has this code.
     const db = new DatabaseSync(":memory:")
     const soleMerge = [
       ...stops,
@@ -422,12 +415,6 @@ describe("emitDatabase", () => {
     db.close()
   })
 
-  /**
-   * This test used to assert that the dropped row's relationships were dropped
-   * with it — `counts.stopRoutes` staying at 2 — and that was the bug, written
-   * down and guarded. What is still true, and still worth holding, is that no
-   * row anywhere may reference an id that is no longer in `stops`.
-   */
   test("moves the dropped duplicate’s stop_routes and route_stops onto the surviving id", () => {
     const db = new DatabaseSync(":memory:")
     const withDuplicate = [
@@ -452,8 +439,7 @@ describe("emitDatabase", () => {
       feedEndDate: null,
     })
 
-    // Three, not two: the relationship the _merge row carried is real, and it
-    // now belongs to stop 5.
+    // The route of the dropped row now belongs to stop 5.
     assert.equal(counts.stopRoutes, 3)
     assert.equal(counts.routeStops, 3)
     assert.equal(
@@ -468,7 +454,6 @@ describe("emitDatabase", () => {
         .get("5").n,
       2,
     )
-    // Nothing may point at an id that is not in `stops` any more.
     assert.equal(
       db
         .prepare("SELECT COUNT(*) AS n FROM stop_routes WHERE stop_id = ?")
@@ -485,7 +470,7 @@ describe("emitDatabase", () => {
   })
 
   test("still names the real stops.txt row when a later row is invalid", () => {
-    // The filter must not renumber the rows the error messages point at.
+    // Dropped rows still count for the line numbers in errors.
     const db = new DatabaseSync(":memory:")
     const withDuplicate = [
       {
@@ -526,9 +511,7 @@ describe("emitDatabase", () => {
   })
 
   test('a missing stop_lat of "" is rejected rather than silently coerced to 0,0', () => {
-    // Regression: Number('') === 0 passes Number.isFinite, which previously
-    // let a blank coordinate through as a bogus (0, 0) — off the coast of
-    // Africa, nowhere near Oahu — instead of failing loudly.
+    // `Number("")` is 0, which would put the stop off the coast of Africa.
     const db = new DatabaseSync(":memory:")
     const badStops = [
       { stop_id: "9", stop_name: "GHOST STOP", stop_lat: "", stop_lon: "" },
@@ -582,8 +565,7 @@ describe("withoutMergedDuplicateStops", () => {
   })
 
   test("keeps two _merge rows that share a code with each other but with no plain row", () => {
-    // Nothing else answers to "88", so dropping either is not this filter's
-    // call to make — SEARCH_BY_CODE's ORDER BY is what keeps the answer stable.
+    // No other row has this code, so neither is a copy.
     const a = { stop_id: "88_merge", stop_code: "88", stop_name: "KING ST" }
     const b = { stop_id: "88_x_merge", stop_code: "88", stop_name: "KING ST" }
     const { kept, dropped } = withoutMergedDuplicateStops([a, b])
@@ -635,18 +617,8 @@ describe("withoutMergedDuplicateStops", () => {
 })
 
 /**
- * The relationship half of the duplicate-stop filter, and the half that was
- * missing.
- *
- * `deriveRouteStops` picks one representative trip per direction. When that
- * trip happened to visit the `_merge` id, dropping the row took its
- * `route_stops` entry with it — and because that entry was the only one for
- * its `stop_code` in that pattern, the stop vanished from the route entirely.
- * **18 of 236 directional patterns skipped a stop the route genuinely serves.**
- *
- * `stop_routes` mostly escaped it, being a union over every trip, so the same
- * stop usually appeared under the plain id as well. That is exactly why the
- * remap has to de-duplicate rather than insert blindly.
+ * Some trips only mention the second copy of a stop. If their rows were dropped
+ * along with it, the stop would be missing from the route.
  */
 describe("emitDatabase remaps a dropped stop’s relationships", () => {
   const twinStops = [
@@ -688,17 +660,14 @@ describe("emitDatabase remaps a dropped stop’s relationships", () => {
   test("remaps a dropped _merge stop’s route_stops rows onto its surviving twin", () => {
     const { db, counts } = emit({
       stopRoutes: [{ stop_id: "5", route_id: "8" }],
-      // The representative trip visited the _merge id. Before the remap this
-      // row was dropped and route 8 simply did not serve stop 5.
+      // This trip only has the second copy.
       routeStops: [
         { route_id: "8", direction_id: "0", seq: 0, stop_id: "5_merge" },
         { route_id: "8", direction_id: "0", seq: 1, stop_id: "6" },
       ],
     })
 
-    // Mapped to primitives: node:sqlite hands back null-prototype rows, which
-    // a strict deep-equal against an object literal rejects on the prototype
-    // alone. The same reason the schema tests above map to names.
+    // Rows from node:sqlite have no prototype, so they never equal a literal.
     assert.deepEqual(
       db
         .prepare("SELECT seq, stop_id FROM route_stops ORDER BY seq")
@@ -715,8 +684,7 @@ describe("emitDatabase remaps a dropped stop’s relationships", () => {
 
   test("remaps stop_routes and does not duplicate a pair the twin already had", () => {
     const { db, counts } = emit({
-      // The union saw the stop under both ids. Remapping collides them onto
-      // (5, 8), which is the stop_routes primary key.
+      // Both copies have the same route.
       stopRoutes: [
         { stop_id: "5", route_id: "8" },
         { stop_id: "5_merge", route_id: "8" },
@@ -740,8 +708,7 @@ describe("emitDatabase remaps a dropped stop’s relationships", () => {
   })
 
   test("leaves rows alone when the _merge stop was kept", () => {
-    // A lone `_merge` row carrying a code no plain row has is not dropped, so
-    // nothing about its relationships may move either.
+    // It isn't a copy, so nothing about it may change.
     const db = new DatabaseSync(":memory:")
     const lone = {
       stop_id: "77_merge",
@@ -779,17 +746,7 @@ describe("emitDatabase remaps a dropped stop’s relationships", () => {
     db.close()
   })
 
-  /**
-   * Dropping a relationship whose id is not in the feed is right, and doing it
-   * silently is not. Increment 6's `route_stops` bug was exactly this shape —
-   * rows vanishing during the build with every reported count still looking
-   * healthy — and it survived five increments because nothing ever said a
-   * number had gone down.
-   *
-   * The floor check in `publish.mjs` catches a *total* collapse. A partial one
-   * — a feed that changes id format for some rows, say — clears the floor and
-   * ships.
-   */
+  /** If the feed changes some of its ids, the row counts would hardly show it. */
   test("reports how many relationship rows referenced an id that is not in the feed", () => {
     const { counts } = emit({
       stopRoutes: [
@@ -810,11 +767,7 @@ describe("emitDatabase remaps a dropped stop’s relationships", () => {
     assert.equal(counts.routeStops, 1)
   })
 
-  /**
-   * The two have to be told apart or the log lies in the other direction. A
-   * remap collision is the fix working — the same relationship arriving under
-   * two ids — and counting it as a lost row would report data loss every build.
-   */
+  /** This isn't a loss, so it is counted apart. */
   test("counts a remap collision as a de-duplication, not as a lost row", () => {
     const { counts } = emit({
       stopRoutes: [
@@ -830,8 +783,6 @@ describe("emitDatabase remaps a dropped stop’s relationships", () => {
   })
 
   test("still drops a relationship pointing at a stop that is not in the feed", () => {
-    // The remap must not become a way for unknown ids to slip past the
-    // known-stop check that follows it.
     const { db, counts } = emit({
       stopRoutes: [{ stop_id: "ghost", route_id: "8" }],
       routeStops: [
@@ -916,11 +867,7 @@ describe("emitDatabase writes the route lines", () => {
     db.close()
   })
 
-  /**
-   * A feed that renamed its shape ids would lose every route line here while
-   * `shapes` itself still looked full. Counted, for the same reason the
-   * relationship tables count theirs.
-   */
+  /** `shapes` would still look complete. */
   test("counts a route_shapes row naming a shape this feed does not carry", () => {
     const db = new DatabaseSync(":memory:")
     const counts = emitDatabase(db, {
@@ -1005,8 +952,6 @@ describe("emitDatabase writes which way each direction is signed", () => {
   })
 
   test("leaves the table empty rather than absent when the feed signs nothing", () => {
-    // An empty table still answers `FLOOR_COUNTS`, so the app rejects the file
-    // on the floor with a number rather than on a query that will not run.
     const db = new DatabaseSync(":memory:")
     emitDatabase(db, base)
     assert.equal(
