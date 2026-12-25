@@ -19,8 +19,6 @@ a guess, so check it first.
 
 - **"On time" is said of a bus that is up to five minutes late.** That was fine
   for the color of the ring, but in words it may be too much. "Roughly on time"?
-- **The header of a stop differs** between the card on the map and the arrivals
-  screen. Only the card has the distance and the routes.
 - **Suggestions while typing an address** need a native package that isn't in
   Expo Go. iOS alone only finds complete addresses, one at a time.
 - **The map could follow a selected bus.** Not now, because it would work against

@@ -21,8 +21,8 @@ built at GitHub with the new SDK.
 
 ### What to look at on the phone
 
-1. **The map**: open it, move it, tap stops, search. Do names appear when you
-   zoom in, and disappear when you zoom out?
+1. **The map**: open it, move it, tap stops, search (also for "hoopili"). Do names
+   appear when you zoom in, and disappear when you zoom out?
 2. **The sheet** at all three heights. Does the list scroll to its end? Is the
    attribution above the tab bar?
 3. **A route**: open one, turn it around quickly a few times, then close it. Are
@@ -30,7 +30,9 @@ built at GitHub with the new SDK.
 4. **A bus**: tap one, then the next stop in its popup.
 5. **From an arrival to the map**: hold a finger on an arrival.
 6. **Dark mode**, the settings, and changing the key.
-7. **The compass**. Its place depends on two measured numbers, `COMPASS_OFFSET`
+7. **VoiceOver**, if you like: on a stop or an arrival, swiping up or down should
+   offer what holding a finger on it does.
+8. **The compass**. Its place depends on two measured numbers, `COMPASS_OFFSET`
    in `positions.ts`. A new SDK can move it.
 
 ### Then
