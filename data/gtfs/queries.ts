@@ -12,7 +12,7 @@ import {
   isShape,
   isStop,
 } from "./rows"
-import { toFtsQuery, toLikeQuery } from "./searchTerms"
+import { matchesWords, toFtsQuery, toLikeQuery } from "./searchTerms"
 import {
   DIRECTION_HEADSIGNS,
   FEED_END_DATE,
@@ -25,6 +25,7 @@ import {
   SEARCH_BY_NAME,
   SEARCH_ROUTES,
   SHAPE_BY_ID,
+  STOPS_WITH_APOSTROPHE,
   routesForStopsSql,
   stopsByIdsSql,
 } from "./sql"
@@ -72,8 +73,17 @@ export function createGtfsQueries(
     searchByName: async (query: string): Promise<Stop[]> => {
       const fts = toFtsQuery(query)
       if (fts === null) return []
-      const rows = await db.getAllAsync(SEARCH_BY_NAME, fts.match, SEARCH_LIMIT)
-      return rows.filter(isStop)
+      const [indexed, withApostrophe] = await Promise.all([
+        db.getAllAsync(SEARCH_BY_NAME, fts.match, SEARCH_LIMIT),
+        db.getAllAsync(STOPS_WITH_APOSTROPHE),
+      ])
+      const found = indexed.filter(isStop)
+      const foundIds = new Set(found.map(stop => stop.stop_id))
+      const others = withApostrophe
+        .filter(isStop)
+        .filter(stop => !foundIds.has(stop.stop_id))
+        .filter(stop => matchesWords(stop.stop_name, query))
+      return [...found, ...others].slice(0, SEARCH_LIMIT)
     },
 
     searchByCode: async (code: string): Promise<Stop | null> => {

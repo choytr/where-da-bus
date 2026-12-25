@@ -8,8 +8,6 @@ a guess, so check it first.
 
 - **The map crashes sometimes.** [docs/map.md](map.md#the-crash-still-happens-sometimes)
   has everything known about it. Truman decided not to look into it for now.
-- **A search for "hoopili" doesn't find HO'OPILI.** Most names in the feed have no
-  okina, but this one does, and the search index splits it into two words.
 - **A number as an address finds something unrelated.** "2469" gives a street
   number that isn't 2469. The app asks "Did you mean…?" first, so this is
   accepted. Don't reject numbers: zip codes work.

@@ -10,6 +10,7 @@ import {
   SEARCH_BY_NAME,
   SEARCH_BY_CODE,
   SEARCH_ROUTES,
+  STOPS_WITH_APOSTROPHE,
   ROUTE_SHAPES,
   SHAPE_BY_ID,
   DIRECTION_HEADSIGNS,
@@ -18,7 +19,7 @@ import {
   stopsByIdsSql,
 } from "../sql.ts"
 import { COUNTED, FLOOR, FLOOR_COUNTS, meetsFloor } from "../schema.ts"
-import { toFtsQuery, toLikeQuery } from "../searchTerms.ts"
+import { matchesWords, toFtsQuery, toLikeQuery } from "../searchTerms.ts"
 import { decodePolyline } from "../polyline.ts"
 
 const DB = path.resolve(import.meta.dirname, "../../../assets/db/gtfs.db")
@@ -462,12 +463,21 @@ describe("Hawaiian spelling", () => {
   })
 
   test("finds stops the feed spells with an apostrophe", () => {
-    for (const typed of ["Hoʻopili", "Ho'opili", "Ho’opili"]) {
-      assert.ok(
-        stopNames(typed).some(name => name.includes("HO'OPILI")),
-        typed,
-      )
+    const names = db
+      .prepare(STOPS_WITH_APOSTROPHE)
+      .all()
+      .map(row => row.stop_name)
+    for (const [typed, expected] of [
+      ["Hoʻopili", "HONOULIULI HO'OPILI STATION"],
+      ["Ho’opili station", "HONOULIULI HO'OPILI STATION"],
+      ["hoopili", "HONOULIULI HO'OPILI STATION"],
+      ["kualakai", "KUALAKA'I EAST KAPOLEI STATION"],
+      ["west oahu keone", "KEONE'AE U.H. WEST OAHU STATION"],
+    ]) {
+      const found = names.filter(name => matchesWords(name, typed))
+      assert.deepEqual(found, [expected], typed)
     }
+    assert.ok(!names.some(name => matchesWords(name, "opili")))
   })
 
   test("finds routes the feed spells without okinas or macrons", () => {

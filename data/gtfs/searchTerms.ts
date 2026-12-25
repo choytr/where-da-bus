@@ -24,20 +24,26 @@ export type FtsQuery = { readonly match: string }
 
 /** A prefix match on every word, for `SEARCH_BY_NAME`. */
 export function toFtsQuery(input: string): FtsQuery | null {
-  const terms = withoutMacrons(input)
+  const words = plainText(input)
     .replace(/["*]/g, " ")
     .split(/\s+/)
-    .filter(term => /[a-z0-9]/i.test(term))
-  if (terms.length === 0) return null
-  return { match: terms.map(toFtsTerm).join(" AND ") }
+    .filter(word => /[a-z0-9]/.test(word))
+  if (words.length === 0) return null
+  return { match: words.map(word => `"${word}"*`).join(" AND ") }
 }
 
-/** The feed drops most okinas ("KANEOHE") but keeps some ("HO'OPILI"). */
-function toFtsTerm(term: string): string {
-  const joined = term.replace(APOSTROPHES, "")
-  if (joined === term || joined === "") return `"${term}"*`
-  return `("${term.replace(APOSTROPHES, "'")}"* OR "${joined}"*)`
+/** The same check without the index, for `STOPS_WITH_APOSTROPHE`. */
+export function matchesWords(name: string, input: string): boolean {
+  const words = wordsOf(name)
+  return wordsOf(input).every(typed =>
+    words.some(word => word.startsWith(typed)),
+  )
 }
+
+const wordsOf = (text: string): string[] =>
+  plainText(text)
+    .split(/[^a-z0-9]+/)
+    .filter(word => word !== "")
 
 export type LikeQuery = {
   readonly anywhere: string

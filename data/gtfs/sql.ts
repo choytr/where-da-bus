@@ -22,6 +22,14 @@ export const SEARCH_BY_NAME = `
   LIMIT ?
 `
 
+/**
+ * The feed drops most okinas ("KANEOHE") but keeps a few ("HO'OPILI"), which
+ * the index takes for two words. `matchesWords` finds these.
+ */
+export const STOPS_WITH_APOSTROPHE = `
+  SELECT ${STOP_COLUMNS} FROM stops WHERE stop_name LIKE '%''%'
+`
+
 /** Ordered so that a duplicated code always finds the same stop. */
 export const SEARCH_BY_CODE = `
   SELECT ${STOP_COLUMNS} FROM stops WHERE stop_code = ?

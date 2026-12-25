@@ -130,6 +130,28 @@ describe("useGtfsQueries.searchByName", () => {
     )
   })
 
+  it("adds stops that the index can't find because of an okina", async () => {
+    const db = makeDb()
+    const indexed = stop({ stop_id: "1", stop_name: "HOOPILI RD" })
+    const spelled = stop({ stop_id: "2", stop_name: "HO'OPILI STATION" })
+    const other = stop({ stop_id: "3", stop_name: "KUMA'AIKU ST" })
+    db.getAllAsync
+      .mockResolvedValueOnce([indexed])
+      .mockResolvedValueOnce([spelled, other])
+
+    const { result } = await renderHook(() => useGtfsQueries())
+    const found = await result.current.searchByName("hoopili")
+    expect(found).toEqual([indexed, spelled])
+  })
+
+  it("lists a stop once if both ways find it", async () => {
+    const db = makeDb()
+    db.getAllAsync.mockResolvedValue([stop({ stop_name: "HO'OPILI STATION" })])
+
+    const { result } = await renderHook(() => useGtfsQueries())
+    expect(await result.current.searchByName("station")).toHaveLength(1)
+  })
+
   it("returns an empty list for a query matching nothing", async () => {
     const db = makeDb()
     db.getAllAsync.mockResolvedValue([])
