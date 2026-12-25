@@ -41,7 +41,7 @@ export function parseManifest(value: unknown): Manifest | null {
 /** The part of `fetch` this needs. */
 export type FetchManifest = (
   url: string,
-) => Promise<{ ok: boolean; status: number; json(): Promise<unknown> }>
+) => Promise<{ ok: boolean; status: number; json: () => Promise<unknown> }>
 
 /**
  * The published database, if it was built after `builtAt`. Rejects if the check

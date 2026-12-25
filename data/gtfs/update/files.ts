@@ -10,15 +10,15 @@ import {
 /** Every file operation an update needs, by file name, so tests can fake it. */
 export type DatabaseFiles = {
   /** Replaces `name` if it exists. */
-  download(url: string, name: string): Promise<void>
+  download: (url: string, name: string) => Promise<void>
   /** In lowercase hex. */
-  sha256(name: string): Promise<string>
-  rename(from: string, to: string): void
+  sha256: (name: string) => Promise<string>
+  rename: (from: string, to: string) => void
   /** Does nothing if the file isn't there. */
-  remove(name: string): void
-  list(): string[]
+  remove: (name: string) => void
+  list: () => string[]
   /** Rejects if the file isn't a database with the tables this app needs. */
-  inspect(name: string): Promise<DatabaseFacts>
+  inspect: (name: string) => Promise<DatabaseFacts>
 }
 
 export type DatabaseFacts = { schemaVersion: number; counts: TableCounts }

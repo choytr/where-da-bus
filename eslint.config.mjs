@@ -65,6 +65,7 @@ export default defineConfig(
         { assertionStyle: "never" },
       ],
       "@typescript-eslint/no-non-null-assertion": "error",
+      "@typescript-eslint/method-signature-style": "error",
       "@typescript-eslint/no-unnecessary-condition": "error",
       "@typescript-eslint/prefer-optional-chain": "error",
       "@typescript-eslint/restrict-template-expressions": [
