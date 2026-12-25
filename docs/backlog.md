@@ -6,6 +6,10 @@ a guess, so check it first.
 
 ## Bugs
 
+- **An update of the stop data can hide favorites.** They are saved by stop id, and
+  the feed sometimes changes that: `55` became `55_merge` in the data of December
+  2026, along with 7 other stops. The code of a stop stayed the same each time,
+  and every stop has its own, so that is what to save or to look up.
 - **The map crashes sometimes.** [docs/map.md](map.md#the-crash-still-happens-sometimes)
   has everything known about it. Truman decided not to look into it for now.
 - **A number as an address finds something unrelated.** "2469" gives a street
