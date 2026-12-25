@@ -24,7 +24,7 @@ jobs:
 
   build:
     needs: tests
-    # Expo SDK 58 needs Xcode 26.4 or newer, which only the macos-26 image has.
+    # Expo SDK 59 needs Xcode 26.4 or newer, which only the macos-26 image has.
     runs-on: macos-26
     timeout-minutes: 45
 

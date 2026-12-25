@@ -22,6 +22,7 @@ export function position({ lat, lon }: Coords): Location.LocationObject {
       latitude: lat,
       longitude: lon,
       altitude: null,
+      mslAltitude: null,
       accuracy: null,
       altitudeAccuracy: null,
       heading: null,
