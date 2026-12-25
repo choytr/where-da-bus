@@ -33,9 +33,15 @@ function place(
   {
     camera = CLOSE,
     visibleHeight = 700,
-    stopId = null as string | null,
-    busNumber = null as string | null,
-    arrivalBusNumber = null as string | null,
+    stopId = null,
+    busNumber = null,
+    arrivalBusNumber = null,
+  }: {
+    camera?: Region
+    visibleHeight?: number
+    stopId?: string | null
+    busNumber?: string | null
+    arrivalBusNumber?: string | null
   } = {},
 ) {
   const { stops: names, buses: numbers } = placeLabels({

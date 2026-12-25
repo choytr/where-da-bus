@@ -6,6 +6,7 @@ import {
   type ReactNode,
 } from "react"
 import { SQLiteProvider, type SQLiteDatabase } from "expo-sqlite"
+import bundledDatabase from "@/assets/db/gtfs.db"
 import { schedule } from "@/lib/schedule"
 import { BUNDLED_FILE, type InstalledDatabase } from "./update/installed"
 import {
@@ -62,7 +63,7 @@ export function GtfsProvider({
         // Only for the bundled file, or it would overwrite the downloaded one.
         assetSource={
           chosen === null
-            ? { assetId: require("@/assets/db/gtfs.db"), forceOverwrite: true }
+            ? { assetId: bundledDatabase, forceOverwrite: true }
             : undefined
         }
         onInit={makeReadOnly}

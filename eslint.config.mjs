@@ -39,7 +39,7 @@ export default defineConfig(
     files: ["**/*.{ts,tsx}"],
     extends: [
       js.configs.recommended,
-      tseslint.configs.recommended,
+      tseslint.configs.recommendedTypeChecked,
       reactHooks.configs.flat.recommended,
     ],
     plugins: { expo },
@@ -60,13 +60,36 @@ export default defineConfig(
           ignoreRestSiblings: true,
         },
       ],
-      // Metro turns a `require` of an asset into its id.
-      "@typescript-eslint/no-require-imports": ["error", { allow: ["\\.db$"] }],
-      // React Native Testing Library's `render` and `fireEvent` return promises,
-      // and a test that forgets to await one fails somewhere unrelated.
-      "@typescript-eslint/no-floating-promises": "error",
+      "@typescript-eslint/consistent-type-assertions": [
+        "error",
+        { assertionStyle: "never" },
+      ],
+      "@typescript-eslint/no-non-null-assertion": "error",
+      "@typescript-eslint/no-unnecessary-condition": "error",
+      "@typescript-eslint/prefer-optional-chain": "error",
+      "@typescript-eslint/restrict-template-expressions": [
+        "error",
+        { allowNumber: true },
+      ],
+      "@typescript-eslint/switch-exhaustiveness-check": [
+        "error",
+        { considerDefaultExhaustiveForUnions: true },
+      ],
       "expo/no-dynamic-env-var": "error",
       "expo/no-env-var-destructuring": "error",
+    },
+  },
+  {
+    files: ["**/__tests__/**", "**/__mocks__/**", "testing/**"],
+    rules: {
+      // The props of a rendered element have no types.
+      "@typescript-eslint/no-unsafe-argument": "off",
+      "@typescript-eslint/no-unsafe-assignment": "off",
+      "@typescript-eslint/no-unsafe-call": "off",
+      "@typescript-eslint/no-unsafe-member-access": "off",
+      "@typescript-eslint/no-unsafe-return": "off",
+      // A fake for something asynchronous often has nothing to wait for.
+      "@typescript-eslint/require-await": "off",
     },
   },
   ...layerRules,

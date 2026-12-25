@@ -20,9 +20,9 @@ describe("hawaiiDateTime", () => {
   })
 
   it("keeps the date it was given rather than assuming today", () => {
-    const late = hawaiiDateTime("8/1/2026", "11:42 PM")
-    const early = hawaiiDateTime("8/2/2026", "12:21 AM")
-    expect(early!.getTime() - late!.getTime()).toBe(39 * 60 * 1000)
+    expect(hawaiiDateTime("8/1/2026", "11:42 PM")?.toISOString()).toBe(
+      "2026-08-02T09:42:00.000Z",
+    )
   })
 
   it("accepts single-digit and double-digit month, day and hour", () => {

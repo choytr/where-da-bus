@@ -124,8 +124,7 @@ export function useRouteLayer(
     arrivalBus,
     isArrivalBusMissing:
       fleet !== null &&
-      arrival !== null &&
-      arrival.estimate === "live" &&
+      arrival?.estimate === "live" &&
       arrival.vehicle !== null &&
       arrivalBus === null,
   }

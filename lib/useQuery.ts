@@ -49,7 +49,7 @@ export function useQuery<T>(
     setAttempt(current => current + 1)
   }, [])
 
-  const current = answer !== null && answer.key === key ? answer : null
+  const current = answer?.key === key ? answer : null
   const status =
     key === null
       ? "idle"

@@ -53,7 +53,8 @@ built for the phone, by [a Mac at GitHub](.github/workflows/ios-ipa.yml).
 
 Prettier and ESLint take care of most of it. Apart from that:
 
-- **No type assertions** (`as`, `!`). Check the value, or fix the type.
+- **No type assertions** (`as`, `!`). Check the value, or fix the type. ESLint
+  finds them.
 - **Names over comments.** If code needs explaining, first try to split it up
   or to rename something.
 - **Use `schedule` and `repeat`** from `lib/schedule.ts`, not `setTimeout`.

@@ -1,3 +1,4 @@
+import type { RouteDirection } from "@/data/gtfs/types"
 import type { Arrival, Vehicle } from "@/data/thebus"
 import { aDirection } from "@/testing/gtfs"
 import {
@@ -15,10 +16,15 @@ const BACK = aDirection({ headsigns: ["KALIHI"] })
 function show(
   vehicles: Vehicle[],
   {
-    arrival = null as Arrival | null,
-    direction = OUT as typeof OUT | null,
-    routeNumber = "32" as string | null,
+    arrival = null,
+    direction = OUT,
+    routeNumber = "32",
     minutes = 0,
+  }: {
+    arrival?: Arrival | null
+    direction?: RouteDirection | null
+    routeNumber?: string | null
+    minutes?: number
   } = {},
 ) {
   // The phone's clock and the server's agree here.

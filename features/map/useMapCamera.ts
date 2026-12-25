@@ -28,7 +28,7 @@ export function useMapCamera({ detent, visibleAt }: MapLayout, start: Coords) {
       setRegion(settled)
       void mapRef.current
         ?.getCamera()
-        .then(camera => setHeading(camera.heading ?? 0))
+        .then(camera => setHeading(camera.heading))
         .catch(() => {})
     },
 

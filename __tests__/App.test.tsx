@@ -1,3 +1,4 @@
+import { use, type ReactNode } from "react"
 import { Text } from "react-native"
 import { act, cleanup, render, screen } from "@testing-library/react-native"
 import { SQLiteProvider } from "expo-sqlite"
@@ -101,9 +102,8 @@ describe("opening the database", () => {
   })
 
   it("says that it is opening", async () => {
-    provider.mockImplementation(() => {
-      throw new Promise(() => {})
-    })
+    const never = new Promise<ReactNode>(() => {})
+    provider.mockImplementation(() => use(never))
     await show()
     screen.getByText("Opening stop data…")
   })

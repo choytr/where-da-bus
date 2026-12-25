@@ -10,19 +10,19 @@ export type RequestOptions = {
 }
 
 /** TheBus's live API. Never rejects: failures are part of the result. */
-export interface TheBusClient {
-  arrivals(
+export type TheBusClient = {
+  readonly arrivals: (
     stopCode: string,
     options?: RequestOptions,
-  ): Promise<Result<ArrivalBoard>>
-  vehicles(options?: RequestOptions): Promise<Result<Fleet>>
+  ) => Promise<Result<ArrivalBoard>>
+  readonly vehicles: (options?: RequestOptions) => Promise<Result<Fleet>>
 }
 
 export type HttpResponse = {
   readonly ok: boolean
   readonly status: number
-  readonly headers: { get(name: string): string | null }
-  text(): Promise<string>
+  readonly headers: { get: (name: string) => string | null }
+  readonly text: () => Promise<string>
 }
 
 export type TheBusClientConfig = {

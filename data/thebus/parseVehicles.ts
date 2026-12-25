@@ -75,7 +75,7 @@ function decode(text: string): string {
   return text
     .replace(
       /&(?:#x([\da-f]+)|#(\d+)|(\w+));/gi,
-      (escape, hex, decimal, name) => {
+      (escape, hex?: string, decimal?: string, name?: string) => {
         if (name !== undefined) return ENTITIES[name] ?? escape
         const code =
           hex === undefined ? Number(decimal) : Number.parseInt(hex, 16)

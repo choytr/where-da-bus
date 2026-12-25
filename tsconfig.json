@@ -8,6 +8,10 @@
     "noUncheckedIndexedAccess": true,
     "noFallthroughCasesInSwitch": true,
     "noUncheckedSideEffectImports": true,
+    "noImplicitOverride": true,
+    "verbatimModuleSyntax": true,
+    // Node runs some of the files in data/gtfs, and it can only remove types.
+    "erasableSyntaxOnly": true,
     "types": ["jest", "node"],
     "paths": { "@/*": ["./*"] }
   },
