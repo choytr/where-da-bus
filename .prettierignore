@@ -1,0 +1,8 @@
+# Prose is wrapped by hand.
+*.md
+
+# Captured API replies, kept byte for byte.
+data/thebus/__tests__/fixtures/
+
+.gtfs-cache/
+assets/
