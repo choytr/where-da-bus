@@ -78,13 +78,14 @@ async function check() {
   await emitOutput({ changed: String(changed), source_sha256: sourceSha256 })
 }
 
-/** Makes the database for the first version of the app, without the later tables. */
+/** Makes the database for the first version of the app, without what came later. */
 export async function downgradeToV1(sourcePath, destPath) {
   await copyFile(sourcePath, destPath)
   const db = new DatabaseSync(destPath)
   db.exec("DROP TABLE route_directions")
   db.exec("DROP TABLE route_shapes")
   db.exec("DROP TABLE shapes")
+  db.exec("ALTER TABLE stops DROP COLUMN last_service")
   db.exec("UPDATE meta SET schema_version = 1")
   // Gives back the space of the dropped tables.
   db.exec("VACUUM")

@@ -51,6 +51,13 @@ afterEach(async () => {
   jest.useRealTimers()
 })
 
+it("says why nothing is due at a stop that lost its service", async () => {
+  answer()
+  await show({ stop: aStop("596", { last_service: "20200101" }) })
+  screen.getByText("No service since 1 January 2020.")
+  expect(screen.queryByText(NOTICES.emptyHint)).toBeNull()
+})
+
 it("shows the stop and its arrivals by direction", async () => {
   answer(
     anArrival({ tripId: "1", headsign: "WAIKIKI" }),

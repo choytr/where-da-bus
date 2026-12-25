@@ -2,7 +2,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native"
 import { BottomSheetFlatList } from "@gorhom/bottom-sheet"
 import { ATTRIBUTION_GAP } from "@/components/Attribution"
 import { OrderedStopRow } from "@/components/OrderedStopRow"
-import { directionTitle, routeTitle } from "@/data/gtfs/names"
+import { directionTitle, routeTitle, stopCode } from "@/data/gtfs/names"
 import type { Stop } from "@/data/gtfs/types"
 import { toggleFavorite, useFavorites } from "@/features/favorites/useFavorites"
 import { openStop } from "@/features/navigation"
@@ -118,15 +118,15 @@ export function RouteStops({
   onLeave: () => void
 }) {
   const { palette } = useTheme()
-  const { ids: starredIds } = useFavorites()
+  const { codes: starredCodes } = useFavorites()
 
   const menuFor = (stop: Stop) => [
     { label: "Open arrivals", run: () => openStop(stop) },
     {
-      label: starredIds.includes(stop.stop_id)
+      label: starredCodes.includes(stopCode(stop))
         ? "Remove from favorites"
         : "Add to favorites",
-      run: () => toggleFavorite(stop.stop_id),
+      run: () => toggleFavorite(stopCode(stop)),
     },
   ]
 

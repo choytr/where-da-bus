@@ -55,7 +55,7 @@ it("opens a route from its chip, apart from the row", async () => {
 it("stars and unstars the stop", async () => {
   await show()
   await fireEvent.press(screen.getByLabelText("Add LAGOON DR to favorites"))
-  expect(onToggleStar).toHaveBeenCalledWith("5")
+  expect(onToggleStar).toHaveBeenCalledWith("901")
 
   await show({ starred: true })
   screen.getByLabelText("Remove LAGOON DR from favorites")
@@ -69,7 +69,7 @@ describe("the menu", () => {
     menu.choose("Show stop on map")
     expect(showOnMap).toHaveBeenCalledWith({ kind: "stop", stopId: "5" })
     menu.choose("Add to favorites")
-    expect(onToggleStar).toHaveBeenCalledWith("5")
+    expect(onToggleStar).toHaveBeenCalledWith("901")
   })
 
   it("doesn't offer the map on the map", async () => {

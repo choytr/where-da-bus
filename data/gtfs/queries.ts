@@ -27,6 +27,7 @@ import {
   SHAPE_BY_ID,
   STOPS_WITH_APOSTROPHE,
   routesForStopsSql,
+  stopsByCodesSql,
   stopsByIdsSql,
 } from "./sql"
 import type {
@@ -112,6 +113,13 @@ export function createGtfsQueries(
         stopsByIdsSql(stopIds.length),
         ...stopIds,
       )
+      return rows.filter(isStop)
+    },
+
+    /** The same for stop codes, which stay the same after an update. */
+    stopsByCodes: async (codes: readonly string[]): Promise<Stop[]> => {
+      if (codes.length === 0) return []
+      const rows = await db.getAllAsync(stopsByCodesSql(codes.length), ...codes)
       return rows.filter(isStop)
     },
 

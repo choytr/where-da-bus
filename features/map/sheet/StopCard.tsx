@@ -17,7 +17,11 @@ import { useRoutesByStop } from "@/data/gtfs/useRoutesByStop"
 import type { Arrival, TheBusClient } from "@/data/thebus"
 import { ArrivalRow } from "@/features/arrivals/ArrivalRow"
 import { ArrivalsHeader } from "@/features/arrivals/ArrivalsHeader"
-import { NOTICES, describeFailure } from "@/features/arrivals/notices"
+import {
+  NOTICES,
+  describeFailure,
+  serviceNotice,
+} from "@/features/arrivals/notices"
 import {
   useArrivalBoard,
   type ArrivalBoardView,
@@ -27,7 +31,14 @@ import { toggleFavorite, useFavorites } from "@/features/favorites/useFavorites"
 import { useTheme } from "@/lib/theme"
 import { Band } from "./Band"
 
-function Empty({ view }: { view: ArrivalBoardView }) {
+function Empty({
+  view,
+  canHint,
+}: {
+  view: ArrivalBoardView
+  /** False if the header already says why there are no buses. */
+  canHint: boolean
+}) {
   const { palette } = useTheme()
   if (view.loading) {
     return (
@@ -56,9 +67,11 @@ function Empty({ view }: { view: ArrivalBoardView }) {
       <Text style={[styles.title, { color: palette.text }]}>
         {NOTICES.empty}
       </Text>
-      <Text style={[styles.hint, { color: palette.muted }]}>
-        {NOTICES.emptyHint}
-      </Text>
+      {canHint ? (
+        <Text style={[styles.hint, { color: palette.muted }]}>
+          {NOTICES.emptyHint}
+        </Text>
+      ) : null}
     </View>
   )
 }
@@ -97,9 +110,10 @@ export function StopCard({
   const { palette } = useTheme()
   const code = stopCode(stop)
   const view = useArrivalBoard(code, client)
+  const service = serviceNotice(stop, view.phoneNow)
   const vehicles = useReportingVehicles(client)
   const { routesByStop } = useRoutesByStop([stop])
-  const { ids: starredIds } = useFavorites()
+  const { codes: starredCodes } = useFavorites()
 
   const awaited =
     awaitedTripId === null
@@ -126,7 +140,7 @@ export function StopCard({
         </Pressable>
         <StarButton
           stop={stop}
-          starred={starredIds.includes(stop.stop_id)}
+          starred={starredCodes.includes(code)}
           onToggle={toggleFavorite}
         />
       </Band>
@@ -142,6 +156,7 @@ export function StopCard({
             stopName={stop.stop_name}
             stopCode={code}
             meters={meters}
+            serviceNotice={service}
             routes={routesByStop.get(stop.stop_id) ?? []}
             onPressRoute={onPressRoute}
             view={view}
@@ -161,7 +176,7 @@ export function StopCard({
             busMissing={item.tripId === missingTripId}
           />
         )}
-        ListEmptyComponent={<Empty view={view} />}
+        ListEmptyComponent={<Empty view={view} canHint={service === null} />}
       />
     </>
   )

@@ -8,7 +8,8 @@ const SCHEMA_SQL = `
     stop_code TEXT,
     stop_name TEXT NOT NULL,
     lat       REAL NOT NULL,
-    lon       REAL NOT NULL
+    lon       REAL NOT NULL,
+    last_service TEXT NOT NULL
   );
   CREATE TABLE routes (
     route_id   TEXT PRIMARY KEY,
@@ -133,6 +134,8 @@ export function emitDatabase(
     shapes = [],
     routeShapes = [],
     routeDirections = [],
+    lastService = new Map(),
+    newestStart = "",
     feedStartDate,
     feedEndDate,
   },
@@ -143,8 +146,16 @@ export function emitDatabase(
 
   const survivingStop = stopId => remap.get(stopId) ?? stopId
 
+  // A copy that was dropped can have the later service.
+  const lastDayAt = new Map()
+  for (const [id, day] of lastService) {
+    const stopId = survivingStop(id)
+    if (day > (lastDayAt.get(stopId) ?? "")) lastDayAt.set(stopId, day)
+  }
+  const isEnding = day => day !== undefined && day < newestStart
+
   const insertStop = db.prepare(
-    "INSERT INTO stops (stop_id, stop_code, stop_name, lat, lon) VALUES (?, ?, ?, ?, ?)",
+    "INSERT INTO stops (stop_id, stop_code, stop_name, lat, lon, last_service) VALUES (?, ?, ?, ?, ?, ?)",
   )
   const insertRoute = db.prepare(
     "INSERT INTO routes (route_id, short_name, long_name) VALUES (?, ?, ?)",
@@ -170,6 +181,7 @@ export function emitDatabase(
 
   db.exec("BEGIN")
 
+  let stopsEnding = 0
   const knownStops = new Set()
   const isDropped = new Set(droppedStops)
   // Goes through all the rows, so that an error names the right line.
@@ -179,7 +191,17 @@ export function emitDatabase(
     const stopName = requireField(s, "stop_name", index, "stops.txt")
     const lat = requireNumberField(s, "stop_lat", index, "stops.txt")
     const lon = requireNumberField(s, "stop_lon", index, "stops.txt")
-    insertStop.run(stopId, s.stop_code ?? "", stopName, lat, lon)
+    const lastDay = lastDayAt.get(stopId)
+    const ending = isEnding(lastDay)
+    if (ending) stopsEnding += 1
+    insertStop.run(
+      stopId,
+      s.stop_code ?? "",
+      stopName,
+      lat,
+      lon,
+      ending ? lastDay : "",
+    )
     knownStops.add(stopId)
   })
 
@@ -270,6 +292,7 @@ export function emitDatabase(
     shapes: knownShapes.size,
     routeShapes: routeShapesInserted,
     routeDirections: routeDirectionsInserted,
+    stopsEnding,
     duplicateStopsDropped: droppedStops.length,
     stopRoutesOrphaned,
     routeStopsOrphaned,

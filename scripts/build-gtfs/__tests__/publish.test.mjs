@@ -104,7 +104,7 @@ describe("downgradeToV1", () => {
     source.close()
   })
 
-  test("has none of the tables the later schemas added", async () => {
+  test("has none of what the later schemas added", async () => {
     const dest = path.join(work, "legacy-tables.db")
     await downgradeToV1(sourcePath, dest)
 
@@ -113,8 +113,10 @@ describe("downgradeToV1", () => {
       .prepare("SELECT name FROM sqlite_master WHERE type = 'table'")
       .all()
       .map(row => row.name)
+    const [stop] = db.prepare("SELECT * FROM stops LIMIT 1").all()
     db.close()
 
+    assert.equal("last_service" in stop, false)
     assert.equal(names.includes("shapes"), false)
     assert.equal(names.includes("route_shapes"), false)
     assert.equal(names.includes("route_directions"), false)

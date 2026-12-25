@@ -1,4 +1,9 @@
-import { hawaiiClock, hawaiiDateTime, hawaiiTimestamp } from "@/lib/hawaiiTime"
+import {
+  hawaiiClock,
+  hawaiiDay,
+  hawaiiDateTime,
+  hawaiiTimestamp,
+} from "@/lib/hawaiiTime"
 
 describe("hawaiiDateTime", () => {
   it("reads a scheduled stop time as Hawaii local, not device local", () => {
@@ -127,6 +132,11 @@ describe("hawaiiTimestamp", () => {
       "2027-01-01T09:59:59.000Z",
     )
   })
+})
+
+it("changes the day at midnight in Honolulu", () => {
+  expect(hawaiiDay(new Date("2026-12-06T09:59:59.000Z"))).toBe("20261205")
+  expect(hawaiiDay(new Date("2026-12-06T10:00:00.000Z"))).toBe("20261206")
 })
 
 describe("hawaiiClock", () => {

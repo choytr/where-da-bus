@@ -224,6 +224,91 @@ export function deriveShapes(shapesRows, toleranceMeters) {
   return out
 }
 
+const DAYS = [
+  "sunday",
+  "monday",
+  "tuesday",
+  "wednesday",
+  "thursday",
+  "friday",
+  "saturday",
+]
+
+/** Every day from one YYYYMMDD to another, with its number in the week. */
+function* daysBetween(first, last) {
+  const [year, month, day] = [
+    first.slice(0, 4),
+    first.slice(4, 6),
+    first.slice(6),
+  ].map(Number)
+  for (let offset = 0; ; offset += 1) {
+    const date = new Date(Date.UTC(year, month - 1, day + offset))
+    const text = date.toISOString().slice(0, 10).replaceAll("-", "")
+    if (text > last) return
+    yield { date: text, weekday: date.getUTCDay() }
+  }
+}
+
+/** The last day that each service runs, as YYYYMMDD. */
+function lastDays(calendarRows, calendarDatesRows) {
+  const dates = new Map()
+  const datesOf = serviceId => {
+    if (!dates.has(serviceId)) dates.set(serviceId, new Set())
+    return dates.get(serviceId)
+  }
+  calendarRows.forEach((row, index) => {
+    const field = name => requireField(row, name, index, "calendar.txt")
+    const service = datesOf(field("service_id"))
+    for (const day of daysBetween(field("start_date"), field("end_date"))) {
+      if (row[DAYS[day.weekday]] === "1") service.add(day.date)
+    }
+  })
+  calendarDatesRows.forEach((row, index) => {
+    const field = name => requireField(row, name, index, "calendar_dates.txt")
+    const service = datesOf(field("service_id"))
+    if (field("exception_type") === "1") service.add(field("date"))
+    else service.delete(field("date"))
+  })
+  return new Map(
+    [...dates]
+      .filter(([, days]) => days.size > 0)
+      .map(([serviceId, days]) => [serviceId, [...days].sort().at(-1)]),
+  )
+}
+
+/** The last day that a bus stops at each stop. Without the stops that have none. */
+export function deriveLastService(
+  stopTimesRows,
+  tripsRows,
+  calendarRows,
+  calendarDatesRows,
+) {
+  const trips = tripToRoute(tripsRows)
+  const lastDayOf = lastDays(calendarRows, calendarDatesRows)
+  const lastService = new Map()
+  for (const { trip_id, stop_id } of stopTimesRows) {
+    const day = lastDayOf.get(trips.get(trip_id)?.service_id)
+    if (day === undefined) continue
+    if (day > (lastService.get(stop_id) ?? "")) lastService.set(stop_id, day)
+  }
+  return lastService
+}
+
+/**
+ * The first day of the newest schedule. The feed often has two, one after the
+ * other, and a stop without service from this day on isn't in the newer one.
+ */
+export function newestScheduleStart(calendarRows) {
+  const lastEnd = calendarRows
+    .map(row => row.end_date)
+    .sort()
+    .at(-1)
+  return calendarRows
+    .filter(row => row.end_date === lastEnd)
+    .map(row => row.start_date)
+    .sort()[0]
+}
+
 /** The stops of each direction, in order. */
 export function deriveRouteStops(stopTimesRows, tripsRows) {
   const keptTrips = new Map()

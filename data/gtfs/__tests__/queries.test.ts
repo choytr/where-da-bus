@@ -20,6 +20,7 @@ function stop(overrides: Partial<Stop> = {}): Stop {
     stop_name: "Ala Moana Center",
     lat: 21.29,
     lon: -157.84,
+    last_service: "",
     ...overrides,
   }
 }
@@ -255,6 +256,13 @@ describe("useGtfsQueries.stopsByIds", () => {
       "gone",
     )
   })
+})
+
+it("doesn't ask the database for no stop codes", async () => {
+  const db = makeDb()
+  const { result } = await renderHook(() => useGtfsQueries())
+  expect(await result.current.stopsByCodes([])).toEqual([])
+  expect(db.getAllAsync).not.toHaveBeenCalled()
 })
 
 describe("useGtfsQueries.routesForStops", () => {

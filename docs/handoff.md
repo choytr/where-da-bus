@@ -19,17 +19,22 @@ planned for early January 2027. `claude/sdk-59` hasn't run on a phone.
 **The app hasn't been built at GitHub with the new SDK.** Expo Go can't show
 whether that works.
 
-The stop data is up to date again: version 3 was published from
-`claude/refactor` on December 25, 2026, and is valid through March 6, 2027.
+Since that test, favorites are saved by stop code, and a stop that isn't in the
+newest schedule says when its last service is. Nobody has seen either on a phone.
+
+The tables are now version 4. The app comes with a copy that is valid through
+March 6, 2027, but **version 4 isn't published yet**, so "Check now" fails until
+it is. Version 3 was published on December 25, 2026.
 
 ### Next
 
-1. Build the app from `claude/refactor`, and install it.
-2. Merge `claude/refactor` into `dev`, and later `dev` into `main`. **Until `main`
+1. Push `claude/refactor`, and run "Publish GTFS data" from it.
+2. Look at the favorites and at stop 55 on a phone.
+3. Build the app from `claude/refactor`, and install it.
+4. Merge `claude/refactor` into `dev`, and later `dev` into `main`. **Until `main`
    has it, the weekly schedule only publishes version 2**, which this app can't
    read, and GitHub can turn the schedule off again.
-3. Decide what the app should do with stops that closed. See the
-   [backlog](backlog.md).
+5. Bring `claude/sdk-59` up to date with `claude/refactor`.
 
 ## Knobs for Truman
 

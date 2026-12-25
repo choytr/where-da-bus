@@ -16,6 +16,7 @@ import {
   DIRECTION_HEADSIGNS,
   NEARBY_IN_BOX,
   routesForStopsSql,
+  stopsByCodesSql,
   stopsByIdsSql,
 } from "../sql.ts"
 import { COUNTED, FLOOR, FLOOR_COUNTS, meetsFloor } from "../schema.ts"
@@ -137,6 +138,23 @@ describe("gtfs sql", () => {
     const ghost = unusedStopId(db, "ghost")
     const rows = db.prepare(stopsByIdsSql(2)).all(real.stop_id, ghost)
     assert.equal(rows.length, 1)
+  })
+
+  test("looks up several stops by code, also after their id has changed", () => {
+    const renamed = db
+      .prepare("SELECT * FROM stops WHERE stop_id <> stop_code LIMIT 1")
+      .get()
+    const other = db
+      .prepare("SELECT * FROM stops WHERE stop_id = stop_code LIMIT 1")
+      .get()
+    const ghost = unusedStopCode(db, "ghost")
+    const rows = db
+      .prepare(stopsByCodesSql(3))
+      .all(renamed.stop_code, other.stop_code, ghost)
+    assert.deepEqual(
+      rows.map(row => row.stop_id).sort(),
+      [renamed.stop_id, other.stop_id].sort(),
+    )
   })
 
   test("bounding box selects stops near a point", () => {

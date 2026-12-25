@@ -5,6 +5,8 @@ import {
   deriveStopRoutes,
   deriveRouteStops,
   deriveRouteDirections,
+  deriveLastService,
+  newestScheduleStart,
 } from "../derive.mjs"
 
 describe("parseCsv", () => {
@@ -313,5 +315,69 @@ describe("required-field validation", () => {
       message:
         'Invalid stop_times.txt row 0: field "stop_sequence" is "abc", not a number',
     })
+  })
+})
+
+describe("the last service at a stop", () => {
+  const weekdays = {
+    monday: "1",
+    tuesday: "1",
+    wednesday: "1",
+    thursday: "1",
+    friday: "1",
+    saturday: "0",
+    sunday: "0",
+  }
+  // December 5, 2026 is a Saturday.
+  const calendar = [
+    {
+      service_id: "old",
+      start_date: "20260823",
+      end_date: "20261205",
+      ...weekdays,
+    },
+    {
+      service_id: "new",
+      start_date: "20261206",
+      end_date: "20270306",
+      ...weekdays,
+    },
+  ]
+  const trips = ["old", "new"].map(id => ({
+    trip_id: `${id} trip`,
+    route_id: "2",
+    service_id: id,
+  }))
+  const at = (stop_id, trip) => ({ stop_id, trip_id: `${trip} trip` })
+  const lastService = (stopTimes, exceptions = []) =>
+    Object.fromEntries(
+      deriveLastService(stopTimes, trips, calendar, exceptions),
+    )
+
+  test("is the last day that a trip really runs, not the end of its schedule", () => {
+    assert.deepEqual(
+      lastService([at("55", "old"), at("54", "old"), at("54", "new")]),
+      { 55: "20261204", 54: "20270305" },
+    )
+  })
+
+  test("follows the exceptions to the calendar", () => {
+    const exception = (date, exception_type) => ({
+      service_id: "old",
+      date,
+      exception_type,
+    })
+    const stopTimes = [at("55", "old")]
+    assert.deepEqual(lastService(stopTimes, [exception("20261204", "2")]), {
+      55: "20261203",
+    })
+    assert.deepEqual(lastService(stopTimes, [exception("20261225", "1")]), {
+      55: "20261225",
+    })
+  })
+
+  test("finds the start of the newest schedule, also if there is only one", () => {
+    assert.equal(newestScheduleStart(calendar), "20261206")
+    assert.equal(newestScheduleStart(calendar.slice(0, 1)), "20260823")
   })
 })

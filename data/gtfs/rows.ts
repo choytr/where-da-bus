@@ -27,6 +27,7 @@ const STOP = {
   stop_name: "string",
   lat: "number",
   lon: "number",
+  last_service: "string",
 } as const satisfies Record<keyof Stop, "string" | "number">
 
 const ROUTE = {

@@ -16,6 +16,8 @@ import {
   deriveRouteShapes,
   deriveRouteDirections,
   deriveShapes,
+  deriveLastService,
+  newestScheduleStart,
   representativeTrips,
 } from "./derive.mjs"
 import { emitDatabase } from "./emit.mjs"
@@ -54,6 +56,8 @@ async function extract() {
     trips: parseCsv(await read("trips.txt")),
     stopTimes: parseCsv(await read("stop_times.txt")),
     shapes: parseCsv(await read("shapes.txt")),
+    calendar: parseCsv(await read("calendar.txt")),
+    calendarDates: parseCsv(await read("calendar_dates.txt")),
     feedInfo: parseCsv(await read("feed_info.txt")),
   }
 }
@@ -102,6 +106,13 @@ async function main() {
     shapes,
     routeShapes,
     routeDirections,
+    lastService: deriveLastService(
+      feed.stopTimes,
+      feed.trips,
+      feed.calendar,
+      feed.calendarDates,
+    ),
+    newestStart: newestScheduleStart(feed.calendar),
     feedStartDate: feed.feedInfo[0]?.feed_start_date,
     feedEndDate: feed.feedInfo[0]?.feed_end_date,
   })
@@ -136,7 +147,8 @@ async function main() {
   console.log(
     "stops       ",
     counts.stops,
-    `(dropped ${counts.duplicateStopsDropped} duplicate _merge rows)`,
+    `(dropped ${counts.duplicateStopsDropped} duplicate _merge rows, ` +
+      `${counts.stopsEnding} not in the newest schedule)`,
   )
   console.log("routes      ", counts.routes)
   console.log(

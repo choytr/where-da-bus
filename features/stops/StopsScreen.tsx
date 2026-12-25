@@ -3,6 +3,7 @@ import { FlatList, StyleSheet, Text, TextInput, View } from "react-native"
 import { SafeAreaView } from "react-native-safe-area-context"
 import { Attribution } from "@/components/Attribution"
 import { feedValidity, formatFeedDate } from "@/data/gtfs/feedValidity"
+import { stopCode } from "@/data/gtfs/names"
 import { useGtfsQueries } from "@/data/gtfs/queries"
 import { plainText } from "@/data/gtfs/searchTerms"
 import type { Stop } from "@/data/gtfs/types"
@@ -101,7 +102,7 @@ export function StopsScreen() {
 
   const search = useSearch(query, filter)
   const starred = useStarredStops()
-  const { ids: starredIds } = useFavorites()
+  const { codes: starredCodes } = useFavorites()
   const results = listFor(search.results, onRoutes ? [] : starred.stops, query)
   const { routesByStop, failed: routesFailed } = useRoutesByStop(
     results.flatMap(result => (result.kind === "stop" ? result.stop : [])),
@@ -180,7 +181,7 @@ export function StopsScreen() {
             <StopRow
               stop={item.stop}
               routes={routesByStop.get(item.stop.stop_id) ?? []}
-              starred={starredIds.includes(item.stop.stop_id)}
+              starred={starredCodes.includes(stopCode(item.stop))}
               onToggleStar={toggleFavorite}
               onPress={() => openStop(item.stop)}
               onPressRoute={openRoute}

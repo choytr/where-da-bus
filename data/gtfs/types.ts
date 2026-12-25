@@ -1,12 +1,15 @@
 // Field names match the GTFS feed's.
 
 export type Stop = {
+  /** Only for use within one database: an update can change it. */
   stop_id: string
   /** The number printed on the sign. Empty for a few stops. */
   stop_code: string
   stop_name: string
   lat: number
   lon: number
+  /** YYYYMMDD. Empty, unless the stop isn't in the newest schedule. */
+  last_service: string
 }
 
 export type StopWithDistance = Stop & { meters: number }

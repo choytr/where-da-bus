@@ -11,6 +11,8 @@ export type ArrivalsHeaderProps = {
   stopName: string
   stopCode: string
   meters: number | null
+  /** That the stop has no service any more, or soon won't. */
+  serviceNotice: string | null
   routes: readonly RouteSummary[]
   onPressRoute: (route: RouteSummary) => void
   view: ArrivalBoardView
@@ -21,6 +23,7 @@ export function ArrivalsHeader({
   stopName,
   stopCode,
   meters,
+  serviceNotice,
   routes,
   onPressRoute,
   view: { board, failure, phoneNow },
@@ -33,6 +36,11 @@ export function ArrivalsHeader({
         <Text style={[styles.code, { color: palette.muted }]}>
           Stop {stopCode}
         </Text>
+        {serviceNotice === null ? null : (
+          <Text style={[styles.service, { color: palette.warning }]}>
+            {serviceNotice}
+          </Text>
+        )}
         {board === null ? null : (
           <Text style={[styles.age, { color: palette.muted }]}>
             Updated {ageLabel(board.receivedAt, phoneNow)}
@@ -62,6 +70,7 @@ const styles = StyleSheet.create({
   header: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 8 },
   name: { fontSize: 20, fontWeight: "700" },
   code: { fontSize: 13, marginTop: 2, fontVariant: ["tabular-nums"] },
+  service: { fontSize: 14, fontWeight: "600", marginTop: 6 },
   age: { fontSize: 12, marginTop: 6, fontVariant: ["tabular-nums"] },
   banner: { marginTop: 10, padding: 10, borderRadius: 8 },
   bannerText: { fontSize: 13, lineHeight: 18 },
