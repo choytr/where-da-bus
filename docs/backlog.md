@@ -30,6 +30,13 @@ a guess, so check it first.
   for the color of the ring, but in words it may be too much. "Roughly on time"?
 - **Suggestions while typing an address** need a native package that isn't in
   Expo Go. iOS alone only finds complete addresses, one at a time.
+- **The app doesn't show TheBus's alerts.** Their website has
+  [closed stops and detours](https://www.thebus.org/Updates/ServiceDisruption.asp),
+  with stop numbers and dates, and
+  [notices of changes](https://www.thebus.org/RiderAlerts_Listing.asp), which often
+  say what to use instead. A link would be the simplest. To show them at a stop,
+  the app would have to read web pages written for people, and it isn't clear
+  that the [terms](legal.md) allow using their text. Old notices get deleted.
 - **The map could follow a selected bus.** Not now, because it would work against
   the camera that shows the whole route.
 - **There is no "Try again" when the app can't open its data.** It says to restart
