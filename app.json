@@ -20,9 +20,7 @@
       },
       "predictiveBackGestureEnabled": false
     },
-    "web": {
-      "favicon": "./assets/favicon.png"
-    },
+    "web": { "favicon": "./assets/favicon.png" },
     "plugins": [
       [
         "expo-location",
@@ -30,20 +28,8 @@
           "locationWhenInUsePermission": "Used to show the bus stops closest to you and sort them by walking distance."
         }
       ],
-      [
-        "expo-sqlite",
-        {
-          "enableFTS": true
-        }
-      ],
-      [
-        "expo-build-properties",
-        {
-          "ios": {
-            "deploymentTarget": "18.0"
-          }
-        }
-      ],
+      ["expo-sqlite", { "enableFTS": true }],
+      ["expo-build-properties", { "ios": { "deploymentTarget": "18.0" } }],
       "expo-router",
       "expo-secure-store"
     ]

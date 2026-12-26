@@ -1,74 +1,100 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import type { Arrival } from '../../data/thebus';
-import { countdown, hawaiiClock } from './format';
-import { useTheme } from '../../lib/theme';
+import { Pressable, StyleSheet, Text, View } from "react-native"
+import type { Arrival, Vehicle } from "@/data/thebus"
+import { hawaiiClock } from "@/lib/hawaiiTime"
+import { showOnMap } from "@/lib/showOnMap"
+import { useTheme } from "@/lib/theme"
+import { useRowMenu } from "@/lib/useRowMenu"
+import { countdown, isOutOfDate, type BoardClock } from "./format"
+import { canShowBus } from "./useReportingVehicles"
+
+function statusText(
+  { estimate, vehicle }: Arrival,
+  outOfDate: boolean,
+  busMissing: boolean,
+): string {
+  if (busMissing && vehicle !== null) return `Bus ${vehicle} stopped reporting`
+  if (outOfDate) return "No recent update"
+  if (estimate === "scheduled") return "Scheduled · no GPS"
+  return vehicle === null ? "Live" : `Live · Bus ${vehicle}`
+}
 
 export type ArrivalRowProps = {
-  arrival: Arrival;
-  /** The server's clock, carried onto the device's — see `serverClockOffset`. */
-  now: Date;
-  /**
-   * Optional, and only the map passes it: tapping an arrival there highlights
-   * the bus already drawn behind the sheet, joined on trip id. `/stop/[code]`
-   * has no map to point at, so a row there stays a row rather than growing an
-   * affordance that leads nowhere.
-   */
-  onPress?: (arrival: Arrival) => void;
-  selected?: boolean;
-};
+  arrival: Arrival
+  clock: BoardClock
+  /** Null if the stop isn't in the bundled data. */
+  stopId: string | null
+  /** Every bus that is reporting, or null while that isn't known. */
+  vehicles: readonly Vehicle[] | null
+  /** Replaces the usual tap, which shows the arrival on the map. */
+  onSelect?: (arrival: Arrival) => void
+  selected?: boolean
+  /** The map looked for this arrival's bus and couldn't find it. */
+  busMissing?: boolean
+}
 
-/**
- * One bus, on one row.
- *
- * The countdown leads because it is the question a rider is actually asking,
- * and the clock time sits under it because a countdown alone cannot be checked
- * against anything. Both are shown for the same reason the old DaBus app
- * showed both.
- *
- * Whether the time is a measurement or a guess is stated in words, not
- * signalled by colour alone — 96% of arrivals are schedule-only, so this is
- * the most common thing on the screen rather than an edge case, and a rider
- * deciding whether to leave the house deserves to know which one they are
- * reading.
- */
-export function ArrivalRow({ arrival, now, onPress, selected = false }: ArrivalRowProps) {
-  const { palette } = useTheme();
-  const isLive = arrival.estimate === 'live';
+export function ArrivalRow({
+  arrival,
+  clock,
+  stopId,
+  vehicles,
+  onSelect,
+  selected = false,
+  busMissing = false,
+}: ArrivalRowProps) {
+  const { palette } = useTheme()
+  const hasBus = stopId !== null && canShowBus(arrival, vehicles)
+  const outOfDate = isOutOfDate(arrival, clock)
+  const isTracked = arrival.estimate === "live" && !busMissing && !outOfDate
+  const time = countdown(arrival, clock)
+  const clockTime = hawaiiClock(arrival.arrivesAt)
 
-  /**
-   * Deliberately short and parallel with the live case, because this is the
-   * text on roughly 23 rows out of 25 — the normal state of the screen, not an
-   * exception on it. "No GPS" is the discontinued DaBus app's wording and the
-   * one riders here already know; "Scheduled" is what it *means*, and dropping
-   * either leaves the row saying less than it should.
-   */
-  const status = isLive
-    ? arrival.vehicle === null
-      ? 'Live'
-      : `Live · Bus ${arrival.vehicle}`
-    : 'Scheduled · no GPS';
+  const show = (tripId: string | null) =>
+    showOnMap({
+      kind: "arrival",
+      routeName: arrival.route,
+      headsign: arrival.headsign,
+      stopId,
+      tripId,
+    })
+  const showBus = () => show(arrival.tripId)
+  const showRoute = () => show(null)
 
-  // A plain `View` where nothing can be done with the row, a `Pressable` where
-  // something can. Rendering a Pressable that does nothing would announce an
-  // affordance to VoiceOver that leads nowhere — and `/stop/[code]` has no map
-  // behind it to point at.
-  const Row = onPress === undefined ? View : Pressable;
+  const press = () => {
+    if (onSelect !== undefined) onSelect(arrival)
+    else if (hasBus) showBus()
+    else showRoute()
+  }
+
+  const menuProps = useRowMenu([
+    ...(hasBus ? [{ label: "Show live bus on map", run: showBus }] : []),
+    { label: "Show route on map", run: showRoute },
+  ])
+
+  const label = [
+    `Route ${arrival.route} to ${arrival.headsign}`,
+    time,
+    `at ${clockTime}`,
+    isTracked
+      ? "tracked live"
+      : busMissing
+        ? "stopped reporting"
+        : outOfDate
+          ? "no recent update"
+          : "scheduled, not tracked",
+    ...(arrival.canceled ? ["canceled"] : []),
+  ].join(", ")
+  const hint = hasBus
+    ? "Shows the bus on the map"
+    : "Shows the route on the map"
 
   return (
-    <Row
-      // `accessible` is what makes the label below replace the children rather
-      // than sit alongside them: without it VoiceOver reads the countdown, the
-      // clock, the route and the status as four separate unlabelled items.
-      accessible
-      accessibilityRole={onPress === undefined ? 'text' : 'button'}
-      accessibilityState={onPress === undefined ? undefined : { selected }}
-      onPress={onPress === undefined ? undefined : () => onPress(arrival)}
-      accessibilityLabel={
-        `Route ${arrival.route} to ${arrival.headsign}, ` +
-        `${countdown(arrival.arrivesAt, now)}, at ${hawaiiClock(arrival.arrivesAt)}, ` +
-        (isLive ? 'tracked live' : 'scheduled, not tracked') +
-        (arrival.canceled ? ', canceled' : '')
-      }
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityHint={onSelect === undefined ? hint : undefined}
+      accessibilityState={onSelect === undefined ? undefined : { selected }}
+      onPress={press}
+      {...menuProps}
       style={[
         styles.row,
         { borderBottomColor: palette.border },
@@ -80,57 +106,68 @@ export function ArrivalRow({ arrival, now, onPress, selected = false }: ArrivalR
           style={[
             styles.countdown,
             { color: arrival.canceled ? palette.muted : palette.text },
-            arrival.canceled ? styles.struck : null,
+            arrival.canceled && styles.struck,
           ]}
         >
-          {countdown(arrival.arrivesAt, now)}
+          {time}
         </Text>
         <Text style={[styles.clock, { color: palette.muted }]}>
-          {hawaiiClock(arrival.arrivesAt)}
+          {clockTime}
         </Text>
       </View>
 
       <View style={styles.what}>
         <View style={styles.headline}>
           <View style={[styles.chip, { backgroundColor: palette.chip }]}>
-            <Text style={[styles.chipText, { color: palette.text }]}>{arrival.route}</Text>
+            <Text style={[styles.chipText, { color: palette.text }]}>
+              {arrival.route}
+            </Text>
           </View>
-          <Text numberOfLines={2} style={[styles.headsign, { color: palette.text }]}>
+          <Text
+            numberOfLines={2}
+            style={[styles.headsign, { color: palette.text }]}
+          >
             {arrival.headsign}
           </Text>
         </View>
-
-        <Text style={[styles.status, { color: isLive ? palette.live : palette.muted }]}>
-          {isLive ? '● ' : '○ '}
-          {status}
+        {/* The dot and the words say it too, for anyone who can't see green. */}
+        <Text
+          style={[
+            styles.status,
+            { color: isTracked ? palette.live : palette.muted },
+          ]}
+        >
+          {isTracked ? "● " : "○ "}
+          {statusText(arrival, outOfDate, busMissing)}
         </Text>
-
         {arrival.canceled ? (
-          <Text style={[styles.canceled, { color: palette.canceled }]}>Canceled</Text>
+          <Text style={[styles.canceled, { color: palette.canceled }]}>
+            Canceled
+          </Text>
         ) : null}
       </View>
-    </Row>
-  );
+    </Pressable>
+  )
 }
 
 const styles = StyleSheet.create({
   row: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
+    flexDirection: "row",
+    alignItems: "flex-start",
     paddingVertical: 12,
     paddingHorizontal: 16,
     borderBottomWidth: StyleSheet.hairlineWidth,
     gap: 14,
   },
   when: { width: 78 },
-  countdown: { fontSize: 17, fontWeight: '700', fontVariant: ['tabular-nums'] },
-  struck: { textDecorationLine: 'line-through' },
-  clock: { fontSize: 13, marginTop: 2, fontVariant: ['tabular-nums'] },
+  countdown: { fontSize: 17, fontWeight: "700", fontVariant: ["tabular-nums"] },
+  struck: { textDecorationLine: "line-through" },
+  clock: { fontSize: 13, marginTop: 2, fontVariant: ["tabular-nums"] },
   what: { flex: 1 },
-  headline: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
+  headline: { flexDirection: "row", alignItems: "flex-start", gap: 8 },
   chip: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 },
-  chipText: { fontSize: 13, fontWeight: '700', fontVariant: ['tabular-nums'] },
-  headsign: { flex: 1, fontSize: 15, fontWeight: '600' },
+  chipText: { fontSize: 13, fontWeight: "700", fontVariant: ["tabular-nums"] },
+  headsign: { flex: 1, fontSize: 15, fontWeight: "600" },
   status: { fontSize: 13, marginTop: 6 },
-  canceled: { fontSize: 13, fontWeight: '700', marginTop: 4 },
-});
+  canceled: { fontSize: 13, fontWeight: "700", marginTop: 4 },
+})

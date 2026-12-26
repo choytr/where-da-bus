@@ -1,0 +1,8 @@
+# LF everywhere, including Windows checkouts, so Prettier agrees on every machine.
+* text=auto eol=lf
+
+# Captured API replies, kept byte for byte.
+data/thebus/__tests__/fixtures/** -text
+
+*.db binary
+*.pdf binary

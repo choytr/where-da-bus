@@ -1,177 +1,142 @@
-import { useEffect, useMemo, useState } from 'react';
-import {
-  ActivityIndicator,
-  Pressable,
-  SectionList,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { router } from 'expo-router';
-import { useStopQueries, type RouteDirection } from '../../data/gtfs/db';
-import type { RouteSummary, Stop } from '../../data/gtfs/types';
-import { Attribution, LEGEND_GAP } from '../../lib/Attribution';
-import { useTheme } from '../../lib/theme';
+import { Pressable, SectionList, StyleSheet, Text, View } from "react-native"
+import { useSafeAreaInsets } from "react-native-safe-area-context"
+import { ATTRIBUTION_GAP, Attribution } from "@/components/Attribution"
+import { FailedScreen, LoadingScreen } from "@/components/FullScreenNotice"
+import { OrderedStopRow } from "@/components/OrderedStopRow"
+import { SectionHeading } from "@/components/SectionHeading"
+import { directionTitle, routeTitle } from "@/data/gtfs/names"
+import { useGtfsQueries } from "@/data/gtfs/queries"
+import type { RouteSummary, Stop } from "@/data/gtfs/types"
+import { openStop } from "@/features/navigation"
+import { showOnMap } from "@/lib/showOnMap"
+import { useTheme } from "@/lib/theme"
+import { useQuery } from "@/lib/useQuery"
 
-/**
- * One route, and every stop it serves in order.
- *
- * Entirely offline. Which stops a route serves is exactly the kind of thing
- * the bundled GTFS asset is for — it does not change minute to minute, so
- * asking the network for it would spend a request on an answer that is
- * already on the device. Only the *times* need the API.
- */
 export const NOTICES = {
-  loading: 'Loading route…',
-  unknownRoute: 'That route is not in the bundled route data.',
-  noStops: 'No stops are recorded for this route.',
-} as const;
+  loading: "Loading route…",
+  failed: "Something went wrong reading the route list on this device.",
+  unknownRoute: "That route is not in the bundled route data.",
+  noStops: "No stops are recorded for this route.",
+} as const
 
-type Section = { title: string; data: Stop[] };
-
-/**
- * Directions are labelled by where they end up, not by the feed's `0` and `1`.
- *
- * GTFS never says which of those is which, and "Direction 0" tells a rider
- * nothing. The last stop in the sequence is the destination, which is the same
- * thing the headsign on the front of the bus would say.
- */
-function sectionsFor(directions: RouteDirection[]): Section[] {
-  return directions
-    .filter((direction) => direction.stops.length > 0)
-    .map((direction) => ({
-      title: `Toward ${direction.stops[direction.stops.length - 1]?.stop_name}`,
-      data: direction.stops,
-    }));
+function Header({ route }: { route: RouteSummary | null }) {
+  const { palette } = useTheme()
+  if (route === null) {
+    return (
+      <View style={styles.header}>
+        <Text style={[styles.name, { color: palette.text }]}>
+          {NOTICES.unknownRoute}
+        </Text>
+      </View>
+    )
+  }
+  return (
+    <View style={styles.header}>
+      <Text style={[styles.name, { color: palette.text }]}>
+        {routeTitle(route)}
+      </Text>
+      {route.short_name === "" ? null : (
+        <Text style={[styles.longName, { color: palette.muted }]}>
+          {route.long_name}
+        </Text>
+      )}
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => showOnMap({ kind: "route", routeId: route.route_id })}
+        style={[styles.showOnMap, { borderColor: palette.border }]}
+      >
+        <View style={[styles.line, { backgroundColor: palette.route }]} />
+        <Text style={[styles.showOnMapText, { color: palette.text }]}>
+          Show route on map
+        </Text>
+      </Pressable>
+    </View>
+  )
 }
 
+/** A route's stops in both directions, from the bundled data. */
 export function RouteScreen({ routeId }: { routeId: string }) {
-  const { palette } = useTheme();
-  const insets = useSafeAreaInsets();
-  const { routeById, routeStops } = useStopQueries();
+  const { palette } = useTheme()
+  const insets = useSafeAreaInsets()
+  const { routeById, routeDirections } = useGtfsQueries()
+  const { status, data, reload } = useQuery(routeId, () =>
+    Promise.all([routeById(routeId), routeDirections(routeId)]),
+  )
 
-  const [route, setRoute] = useState<RouteSummary | null>(null);
-  const [directions, setDirections] = useState<RouteDirection[]>([]);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    let current = true;
-    setLoading(true);
-    void Promise.all([routeById(routeId), routeStops(routeId)]).then(([found, runs]) => {
-      if (!current) return;
-      setRoute(found);
-      setDirections(runs);
-      setLoading(false);
-    });
-    return () => {
-      current = false;
-    };
-  }, [routeById, routeStops, routeId]);
-
-  const sections = useMemo(() => sectionsFor(directions), [directions]);
-
-  if (loading) {
-    return (
-      <View style={[styles.center, { backgroundColor: palette.background }]}>
-        <ActivityIndicator />
-        <Text style={[styles.centerText, { color: palette.muted }]}>{NOTICES.loading}</Text>
-      </View>
-    );
+  if (status === "failed") {
+    return <FailedScreen text={NOTICES.failed} onRetry={reload} />
   }
+  if (data === undefined) return <LoadingScreen text={NOTICES.loading} />
+
+  const [route, directions] = data
+  const menuFor = ({ stop_id }: Stop) => [
+    {
+      label: "Show stop on map",
+      run: () => showOnMap({ kind: "stop", stopId: stop_id }),
+    },
+  ]
 
   return (
     <View style={[styles.fill, { backgroundColor: palette.background }]}>
       <SectionList
         testID="route-stops"
-        // Load-bearing; see `StopCard`. A long route is exactly the list that
-        // needs to scroll and exactly the one that would not.
-        style={[styles.fill, { backgroundColor: palette.background }]}
-        contentContainerStyle={{ paddingBottom: LEGEND_GAP }}
-        sections={sections}
+        style={styles.fill}
+        contentContainerStyle={styles.content}
+        sections={directions
+          .filter(direction => direction.stops.length > 0)
+          .map(direction => ({
+            title: directionTitle(direction),
+            data: direction.stops,
+          }))}
+        // A loop serves the same stop twice.
         keyExtractor={(stop, index) => `${stop.stop_id}-${index}`}
         stickySectionHeadersEnabled={false}
-        ListHeaderComponent={
-          <View style={styles.header}>
-            <Text style={[styles.routeName, { color: palette.text }]}>
-              {route === null ? NOTICES.unknownRoute : `Route ${route.short_name}`}
-            </Text>
-            {route === null ? null : (
-              <Text style={[styles.routeLong, { color: palette.muted }]}>{route.long_name}</Text>
-            )}
-          </View>
-        }
+        ListHeaderComponent={<Header route={route} />}
         renderSectionHeader={({ section }) => (
-          <Text
-            style={[
-              styles.sectionHeader,
-              { color: palette.muted, backgroundColor: palette.section },
-            ]}
-          >
-            {section.title}
-          </Text>
+          <SectionHeading title={section.title} />
         )}
         renderItem={({ item, index }) => (
-          <Pressable
-            accessibilityRole="button"
+          <OrderedStopRow
+            stop={item}
+            position={index + 1}
             accessibilityLabel={`Arrivals at ${item.stop_name}`}
-            onPress={() =>
-              router.push(`/stop/${encodeURIComponent(item.stop_code || item.stop_id)}`)
-            }
-            style={[styles.row, { borderBottomColor: palette.border }]}
-          >
-            <Text style={[styles.seq, { color: palette.muted }]}>{index + 1}</Text>
-            <View style={styles.rowMain}>
-              <Text style={[styles.stopName, { color: palette.text }]}>{item.stop_name}</Text>
-              <Text style={[styles.stopCode, { color: palette.muted }]}>
-                Stop {item.stop_code || item.stop_id}
-              </Text>
-            </View>
-          </Pressable>
+            onPress={() => openStop(item)}
+            menu={menuFor(item)}
+          />
         )}
         ListEmptyComponent={
-          route === null ? null : (
-            <Text style={[styles.empty, { color: palette.muted }]}>{NOTICES.noStops}</Text>
+          route === null ? undefined : (
+            <Text style={[styles.empty, { color: palette.muted }]}>
+              {NOTICES.noStops}
+            </Text>
           )
         }
       />
-
-      {/* Outside the list, so it shows without a scroll. See lib/Attribution.tsx.
-          The bottom inset clears the curve of the display; see `ArrivalsScreen`. */}
       <View style={{ paddingBottom: insets.bottom }}>
         <Attribution />
       </View>
     </View>
-  );
+  )
 }
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 12 },
-  centerText: { fontSize: 14 },
+  content: { paddingBottom: ATTRIBUTION_GAP },
   header: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 8 },
-  routeName: { fontSize: 20, fontWeight: '700' },
-  routeLong: { fontSize: 14, marginTop: 2 },
-  sectionHeader: {
-    fontSize: 12,
-    fontWeight: '700',
-    textTransform: 'uppercase',
-    letterSpacing: 0.5,
-    paddingHorizontal: 16,
-    paddingVertical: 6,
-    marginTop: 8,
+  name: { fontSize: 20, fontWeight: "700" },
+  longName: { fontSize: 14, marginTop: 2 },
+  showOnMap: {
+    flexDirection: "row",
+    alignItems: "center",
+    alignSelf: "flex-start",
+    gap: 8,
+    marginTop: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 16,
+    borderWidth: StyleSheet.hairlineWidth,
   },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 14,
-    paddingVertical: 10,
-    paddingHorizontal: 16,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-  },
-  seq: { width: 26, fontSize: 13, textAlign: 'right', fontVariant: ['tabular-nums'] },
-  rowMain: { flex: 1 },
-  stopName: { fontSize: 15, fontWeight: '600' },
-  stopCode: { fontSize: 12, marginTop: 2, fontVariant: ['tabular-nums'] },
+  showOnMapText: { fontSize: 14, fontWeight: "600" },
+  line: { width: 14, height: 3, borderRadius: 2 },
   empty: { paddingHorizontal: 16, paddingTop: 24, fontSize: 14 },
-});
+})

@@ -1,170 +1,133 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from "react"
 import {
-  ActivityIndicator,
-  Pressable,
   RefreshControl,
   SectionList,
   StyleSheet,
   Text,
   View,
-} from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useStopQueries } from '../../data/gtfs/db';
-import type { Stop } from '../../data/gtfs/types';
-import type { TheBusClient } from '../../data/thebus';
-import { ArrivalRow } from './ArrivalRow';
-import { BoardHeader } from './BoardHeader';
-import { Attribution, LEGEND_GAP } from '../../lib/Attribution';
-import { NOTICES, describe, useArrivalBoard } from './board';
-import { useTheme } from '../../lib/theme';
+} from "react-native"
+import { useSafeAreaInsets } from "react-native-safe-area-context"
+import { ATTRIBUTION_GAP, Attribution } from "@/components/Attribution"
+import { FailedScreen, LoadingScreen } from "@/components/FullScreenNotice"
+import { SectionHeading } from "@/components/SectionHeading"
+import { useGtfsQueries } from "@/data/gtfs/queries"
+import { useRoutesByStop } from "@/data/gtfs/useRoutesByStop"
+import type { TheBusClient } from "@/data/thebus"
+import { metersBetween } from "@/lib/distance"
+import { openRoute } from "@/features/navigation"
+import { useTheme } from "@/lib/theme"
+import { useLocation } from "@/lib/useLocation"
+import { useQuery } from "@/lib/useQuery"
+import { ArrivalRow } from "./ArrivalRow"
+import { ArrivalsHeader } from "./ArrivalsHeader"
+import { NOTICES, describeFailure, serviceNotice } from "./notices"
+import { useArrivalBoard } from "./useArrivalBoard"
+import { useReportingVehicles } from "./useReportingVehicles"
 
-/**
- * The arrival board for one stop, as its own screen.
- *
- * The board itself — §4's three states, the direction grouping, the two clocks
- * — is `useArrivalBoard`; this file is the host that gives it a `SectionList`,
- * a pull-to-refresh and the whole screen to fail in. The map sheet's card is
- * the other host, and it fails differently: it keeps its header on screen so
- * the back control stays reachable, where this one is free to replace
- * everything with a retry button.
- */
+export function ArrivalsScreen({
+  stopCode,
+  client,
+}: {
+  stopCode: string
+  client: TheBusClient
+}) {
+  const { palette } = useTheme()
+  const insets = useSafeAreaInsets()
+  const view = useArrivalBoard(stopCode, client)
+  const vehicles = useReportingVehicles(client)
 
-// Re-exported because this screen's tests, and only they, name these constants.
-export { NOTICES } from './board';
+  const { searchByCode } = useGtfsQueries()
+  const stopQuery = useQuery(stopCode, () => searchByCode(stopCode))
+  const stop = stopQuery.data ?? null
+  const { routesByStop } = useRoutesByStop(stop === null ? [] : [stop])
 
-export type ArrivalsScreenProps = {
-  stopCode: string;
-  /** Supplied by the route, which reads it from `useTheBus()`. */
-  client: TheBusClient;
-};
-
-export function ArrivalsScreen({ stopCode, client }: ArrivalsScreenProps) {
-  const { palette } = useTheme();
-  const insets = useSafeAreaInsets();
-  const { searchByCode } = useStopQueries();
-  const { sections, board, failure, fetchedAt, loading, refreshing, refresh, now, tick } =
-    useArrivalBoard(stopCode, client);
-
-  const [stop, setStop] = useState<Stop | null>(null);
-  const [stopResolved, setStopResolved] = useState(false);
-
+  const { coords, requestIfAllowed } = useLocation()
   useEffect(() => {
-    let current = true;
-    setStopResolved(false);
-    void searchByCode(stopCode).then((found) => {
-      if (!current) return;
-      setStop(found);
-      setStopResolved(true);
-    });
-    return () => {
-      current = false;
-    };
-  }, [searchByCode, stopCode]);
+    void requestIfAllowed()
+  }, [requestIfAllowed])
 
-  // Nothing has arrived yet and nothing has failed: the only state in which a
-  // spinner is allowed to be the whole screen.
-  if (loading && board === null) {
-    return (
-      <View style={[styles.center, { backgroundColor: palette.background }]}>
-        <ActivityIndicator />
-        <Text style={[styles.centerText, { color: palette.muted }]}>{NOTICES.loading}</Text>
-      </View>
-    );
+  if (view.board === null) {
+    return view.failure === null || view.loading ? (
+      <LoadingScreen text={NOTICES.loading} />
+    ) : (
+      <FailedScreen
+        text={describeFailure(view.failure)}
+        onRetry={view.refresh}
+      />
+    )
   }
 
-  if (board === null && failure !== null) {
-    return (
-      <View style={[styles.center, { backgroundColor: palette.background }]}>
-        <Text style={[styles.errorTitle, { color: palette.text }]}>{describe(failure)}</Text>
-        <Pressable
-          accessibilityRole="button"
-          onPress={refresh}
-          hitSlop={8}
-          style={[styles.retry, { borderColor: palette.border }]}
-        >
-          <Text style={[styles.retryText, { color: palette.text }]}>{NOTICES.retry}</Text>
-        </Pressable>
-      </View>
-    );
-  }
-
+  const service = serviceNotice(stop, view.phoneNow)
+  const unknownStop = stopQuery.status === "ready" ? NOTICES.unknownStop : " "
   return (
     <View style={[styles.fill, { backgroundColor: palette.background }]}>
       <SectionList
         testID="arrivals-list"
-        // `fill` is load-bearing, not cosmetic: without it this list sizes to
-        // its content instead of to the screen, its frame ends up equal to its
-        // content, and the board stops scrolling. See `StopCard`.
-        style={[styles.fill, { backgroundColor: palette.background }]}
-        contentContainerStyle={{ paddingBottom: LEGEND_GAP }}
-        sections={sections}
-        keyExtractor={(arrival) => arrival.id}
+        style={styles.fill}
+        contentContainerStyle={styles.content}
+        sections={view.sections}
+        keyExtractor={arrival => arrival.id}
         stickySectionHeadersEnabled={false}
         refreshControl={
-          // Spins only for a pull, never for the 60s poll, and never in place
-          // of the list — the times stay readable the whole way through.
-          <RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={palette.muted} />
-        }
-        ListHeaderComponent={
-          <BoardHeader
-            stopName={stop?.stop_name ?? (stopResolved ? NOTICES.unknownStop : ' ')}
-            stopCode={stopCode}
-            fetchedAt={fetchedAt}
-            failure={failure}
-            now={tick}
+          <RefreshControl
+            refreshing={view.refreshing}
+            onRefresh={view.refresh}
+            tintColor={palette.muted}
           />
         }
-        renderSectionHeader={({ section }) =>
-          section.data.length === 0 ? null : (
-            <Text style={[styles.sectionHeader, { color: palette.muted, backgroundColor: palette.section }]}>
-              {section.title}
-            </Text>
-          )
+        ListHeaderComponent={
+          <View style={styles.header}>
+            <ArrivalsHeader
+              stopName={stop?.stop_name ?? unknownStop}
+              stopCode={stopCode}
+              meters={
+                stop === null || coords === null
+                  ? null
+                  : metersBetween(coords, stop)
+              }
+              serviceNotice={service}
+              routes={routesByStop.get(stop?.stop_id ?? "") ?? []}
+              onPressRoute={openRoute}
+              view={view}
+            />
+          </View>
         }
-        renderItem={({ item }) => <ArrivalRow arrival={item} now={now} />}
+        renderSectionHeader={({ section }) => (
+          <SectionHeading title={section.title} />
+        )}
+        renderItem={({ item }) => (
+          <ArrivalRow
+            arrival={item}
+            clock={view.clock}
+            stopId={stop?.stop_id ?? null}
+            vehicles={vehicles}
+          />
+        )}
         ListEmptyComponent={
           <View style={styles.empty}>
-            <Text style={[styles.emptyText, { color: palette.text }]}>{NOTICES.empty}</Text>
-            <Text style={[styles.emptyHint, { color: palette.muted }]}>{NOTICES.emptyHint}</Text>
+            <Text style={[styles.emptyText, { color: palette.text }]}>
+              {NOTICES.empty}
+            </Text>
+            {service === null ? (
+              <Text style={[styles.emptyHint, { color: palette.muted }]}>
+                {NOTICES.emptyHint}
+              </Text>
+            ) : null}
           </View>
         }
       />
-
-      {/*
-        Outside the list. It shows whether or not anyone scrolls, and whether or
-        not there are arrivals — "no buses coming" is itself the provider's
-        answer, so the legend is owed either way.
-
-        The bottom inset is not decoration. This screen is pushed over the tabs,
-        so nothing below it insets anything, and on a device the legend sat in
-        the curve of the display with the text touching it — reported
-        2026-08-09. `SafeAreaView` is not used here because the list above must
-        keep running to the edge.
-      */}
       <View style={{ paddingBottom: insets.bottom }}>
         <Attribution />
       </View>
     </View>
-  );
+  )
 }
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 12 },
-  centerText: { fontSize: 14 },
-  errorTitle: { fontSize: 16, fontWeight: '600', textAlign: 'center', maxWidth: 320 },
-  retry: { marginTop: 8, paddingHorizontal: 16, paddingVertical: 8, borderRadius: 8, borderWidth: 1 },
-  retryText: { fontSize: 15, fontWeight: '600' },
-  sectionHeader: {
-    fontSize: 12,
-    fontWeight: '700',
-    textTransform: 'uppercase',
-    letterSpacing: 0.5,
-    paddingHorizontal: 16,
-    paddingVertical: 6,
-    marginTop: 8,
-  },
+  content: { paddingBottom: ATTRIBUTION_GAP },
+  header: { paddingBottom: 4 },
   empty: { paddingHorizontal: 16, paddingTop: 24, gap: 6 },
-  emptyText: { fontSize: 16, fontWeight: '600' },
+  emptyText: { fontSize: 16, fontWeight: "600" },
   emptyHint: { fontSize: 14, lineHeight: 20 },
-});
+})

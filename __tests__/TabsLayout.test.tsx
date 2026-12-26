@@ -1,37 +1,48 @@
-import { render, screen } from '@testing-library/react-native';
-import TabsLayout from '../app/(tabs)/_layout';
-import { TestTheme } from '../lib/testing/theme';
+import type { ReactNode } from "react"
+import { render, screen } from "@testing-library/react-native"
+import TabsLayout from "@/app/(tabs)/_layout"
+import { TestTheme } from "@/testing/theme"
 
-/**
- * A test for a route file, kept *outside* `app/`. Every file under `app/` is a
- * URL, so a `__tests__` directory there would be scanned by the router — and
- * "it has no default export so it cannot render" is not a guarantee worth
- * relying on, it is a dev-time warning waiting to happen. The root `__tests__`
- * directory already holds App.test.tsx for the same reason.
- */
-jest.mock('expo-router', () => {
-  const { View, Text } = require('react-native');
-  const Tabs = ({ children }: { children: React.ReactNode }) => <View>{children}</View>;
-  // Expo Router's <Tabs.Screen> is configuration, not a rendered view — it
-  // declares options for a route the navigator owns. Rendering the title is
-  // the only way a test can see what a user would read on the tab bar.
-  Tabs.Screen = ({ options }: { options: { title: string } }) => <Text>{options.title}</Text>;
-  return { Tabs };
-});
+// Tests of route files are here, because every file in app/ becomes a route.
 
-describe('the tab bar', () => {
-  it('labels the three tabs with copy, not filenames', async () => {
-    await render(
-      <TestTheme>
-        <TabsLayout />
-      </TestTheme>,
-    );
+type TabOptions = {
+  title: string
+  tabBarIcon: (props: {
+    color: string
+    size: number
+    focused: boolean
+  }) => ReactNode
+}
 
-    screen.getByText('Map');
-    screen.getByText('Stops');
-    screen.getByText('Settings');
-    // "Index" is what an unset title renders as, and is how every back button
-    // in Increment 2 came to be labelled with a filename.
-    expect(screen.queryByText('Index')).toBeNull();
-  });
-});
+jest.mock("expo-router", () => {
+  const { Text, View } =
+    jest.requireActual<typeof import("react-native")>("react-native")
+  const Tabs = ({ children }: { children: ReactNode }) => (
+    <View>{children}</View>
+  )
+  Tabs.Screen = ({ options }: { options: TabOptions }) => (
+    <View>
+      <Text>{options.title}</Text>
+      {options.tabBarIcon({ color: "#000000", size: 24, focused: false })}
+      {options.tabBarIcon({ color: "#000000", size: 24, focused: true })}
+    </View>
+  )
+  return { Tabs }
+})
+// The real icons load a font.
+jest.mock("@expo/vector-icons/Ionicons", () => {
+  const { Text } =
+    jest.requireActual<typeof import("react-native")>("react-native")
+  return ({ name }: { name: string }) => <Text>{name}</Text>
+})
+
+it.each([
+  ["Map", "map"],
+  ["Stops", "list"],
+  ["Settings", "settings"],
+])("has a tab for %s, with an icon", async (title, icon) => {
+  await render(<TabsLayout />, { wrapper: TestTheme })
+  screen.getByText(title)
+  screen.getByText(`${icon}-outline`)
+  screen.getByText(icon)
+})

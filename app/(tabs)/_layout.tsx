@@ -1,22 +1,27 @@
-import { Tabs } from 'expo-router';
-import { useTheme } from '../../lib/theme';
+import { Tabs } from "expo-router"
+import type { BottomTabNavigationOptions } from "expo-router/js-tabs"
+import Ionicons from "@expo/vector-icons/Ionicons"
+import { useTheme } from "@/lib/theme"
 
-/**
- * The three tabs. `(tabs)` is a route *group* — the parentheses keep it out of
- * the URL, so the stops tab is `/stops` rather than `/(tabs)/stops`, and the
- * map is `/`.
- *
- * `app/stop/[code]` and `app/route/[id]` deliberately stay at the root rather
- * than living inside a tab. They are pushed onto the root stack, over the tab
- * bar, and are defined once instead of once per tab that can reach them —
- * every tab can.
- *
- * `title` is set on every screen because iOS labels a back button with the
- * *previous* screen's title, and an unset title is the filename. That is
- * exactly how every back button in Increment 2 came to read "Index".
- */
+/** Icons, because iOS draws a character like ⚙ as an emoji. */
+const ICONS = { index: "map", stops: "list", settings: "settings" } as const
+
+function tabIcon(
+  name: keyof typeof ICONS,
+): BottomTabNavigationOptions["tabBarIcon"] {
+  return function TabIcon({ color, size, focused }) {
+    return (
+      <Ionicons
+        name={focused ? ICONS[name] : `${ICONS[name]}-outline`}
+        size={size}
+        color={typeof color === "string" ? color : undefined}
+      />
+    )
+  }
+}
+
 export default function TabsLayout() {
-  const { palette } = useTheme();
+  const { palette } = useTheme()
 
   return (
     <Tabs
@@ -31,9 +36,18 @@ export default function TabsLayout() {
         sceneStyle: { backgroundColor: palette.background },
       }}
     >
-      <Tabs.Screen name="index" options={{ title: 'Map' }} />
-      <Tabs.Screen name="stops" options={{ title: 'Stops' }} />
-      <Tabs.Screen name="settings" options={{ title: 'Settings' }} />
+      <Tabs.Screen
+        name="index"
+        options={{ title: "Map", tabBarIcon: tabIcon("index") }}
+      />
+      <Tabs.Screen
+        name="stops"
+        options={{ title: "Stops", tabBarIcon: tabIcon("stops") }}
+      />
+      <Tabs.Screen
+        name="settings"
+        options={{ title: "Settings", tabBarIcon: tabIcon("settings") }}
+      />
     </Tabs>
-  );
+  )
 }

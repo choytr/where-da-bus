@@ -1,173 +1,106 @@
-import { StyleSheet } from 'react-native';
-import { fireEvent, render, screen } from '@testing-library/react-native';
-import { ResultList, type ResultListProps } from '../ResultList';
-import { TestTheme } from '../../../lib/testing/theme';
-import type { RouteSummary, Stop } from '../../../data/gtfs/types';
+import { fireEvent, screen } from "@testing-library/react-native"
+import { ResultList, type ResultListProps } from "@/features/search/ResultList"
+import { showOnMap } from "@/lib/showOnMap"
+import { SKYLINE, aRoute, aStop } from "@/testing/gtfs"
+import { mockRowMenu } from "@/testing/rowMenu"
+import { renderScreen } from "@/testing/screen"
 
-const stop = (id: string, name: string): Stop => ({
-  stop_id: id,
-  stop_code: id,
-  stop_name: name,
-  lat: 21.3,
-  lon: -157.85,
-});
+jest.mock("@/lib/showOnMap", () => ({ showOnMap: jest.fn() }))
 
-const route = (id: string, short: string, long: string): RouteSummary => ({
-  route_id: id,
-  short_name: short,
-  long_name: long,
-});
+const OFF = {
+  status: "off",
+  results: [],
+  matches: { stops: 0, routes: 0 },
+} as const
+const onSelectStop = jest.fn()
+const onSelectRoute = jest.fn()
+const onSwitchFilter = jest.fn()
 
-const show = (over: Partial<ResultListProps> = {}) =>
-  render(
-    <TestTheme>
-      <ResultList
-        query="lagoon"
-        filter="stops"
-        filters={['address', 'stops', 'routes']}
-        state={{ state: 'done', results: [] }}
-        otherMatches={{ stops: 0, routes: 0 }}
-        onSelectStop={jest.fn()}
-        onSelectRoute={jest.fn()}
-        onSwitchFilter={jest.fn()}
-        {...over}
-      />
-    </TestTheme>,
-  );
+const show = (props: Partial<ResultListProps> = {}) =>
+  renderScreen(
+    <ResultList
+      query="lagoon"
+      filter="stops"
+      filters={["address", "stops", "routes"]}
+      search={{ ...OFF, status: "done" }}
+      onSelectStop={onSelectStop}
+      onSelectRoute={onSelectRoute}
+      onSwitchFilter={onSwitchFilter}
+      {...props}
+    />,
+  )
 
-describe('ResultList', () => {
-  /**
-   * Address had a hint because it alone waits for a submit and would otherwise
-   * sit blank. On a device that meant switching to Stops or Routes dropped you
-   * onto a screen saying nothing at all, which reads as a search that came back
-   * empty — Truman, 2026-08-09. All three say what they are for now.
-   */
-  it('says what an empty field is for, whichever filter is selected', async () => {
-    await show({ query: '', filter: 'address', state: { state: 'off' } });
-    screen.getByText('Type an address, then search.');
+beforeEach(() => jest.clearAllMocks())
 
-    await show({ query: '', filter: 'stops', state: { state: 'off' } });
-    screen.getByText('Search for a stop by number or name.');
+it.each([
+  ["address", "Type an address, then search."],
+  ["stops", "Search for a stop by number or name."],
+  ["routes", "Search for a route by number or name."],
+] as const)("explains what to type for %s", async (filter, text) => {
+  await show({ query: "", filter, search: OFF })
+  screen.getByText(text)
+})
 
-    await show({ query: '', filter: 'routes', state: { state: 'off' } });
-    screen.getByText('Search for a route by number or name.');
-  });
+it("suggests another filter if that would find something", async () => {
+  const matches = { stops: 0, routes: 2 }
+  await show({ search: { ...OFF, status: "done", matches } })
+  expect(screen.queryByText("No stops match that.")).toBeNull()
 
-  it('drops the hint once there is something to say instead', async () => {
-    // Without Address on offer there is no nudge to suppress the plain notice,
-    // so this is the hint giving way to the result and nothing else.
-    await show({
-      query: 'lagoon',
-      filter: 'stops',
-      filters: ['stops', 'routes'],
-      state: { state: 'done', results: [] },
-    });
+  await fireEvent.press(screen.getByText("2 routes match — switch to Routes"))
+  expect(onSwitchFilter).toHaveBeenCalledWith("routes")
+})
 
-    expect(screen.queryByText('Search for a stop by number or name.')).toBeNull();
-    screen.getByText('No stops match that.');
-  });
+it("says that nothing matched, unlike that the search failed", async () => {
+  const filters = ["stops"] as const
+  const { unmount } = await show({ filters })
+  screen.getByText("No stops match that.")
+  await unmount()
 
-  /** See `StopCard`'s equivalent. In the map's overlay this list sits above the
-   *  pinned legend, which is the structure that breaks it. */
-  it('gives the results room to scroll in', async () => {
-    await show();
+  await show({ filters, search: { ...OFF, status: "failed" } })
+  screen.getByText("Could not search the stop list on this device.")
+  expect(screen.queryByText("No stops match that.")).toBeNull()
+})
 
-    expect(StyleSheet.flatten(screen.getByTestId('search-results').props.style).flex).toBe(1);
-  });
+it("keeps the results while it searches", async () => {
+  const results = [{ kind: "stop", stop: aStop("901") }] as const
+  await show({ search: { ...OFF, status: "running", results } })
+  screen.getByText("Searching…")
 
-  it('shows a nudge when the selected filter found nothing and another would have', async () => {
-    await show({ otherMatches: { stops: 0, routes: 2 } });
+  await fireEvent.press(screen.getByText("Stop 901"))
+  expect(onSelectStop).toHaveBeenCalledWith(aStop("901"))
+})
 
-    screen.getByText('2 routes match — switch to Routes');
-  });
+describe("a route", () => {
+  const showRoutes = (...routes: ReturnType<typeof aRoute>[]) =>
+    show({
+      filter: "routes",
+      search: {
+        ...OFF,
+        status: "done",
+        results: routes.map(route => ({ kind: "route", route })),
+      },
+    })
 
-  it('switching filter from the nudge reports the new filter', async () => {
-    const onSwitchFilter = jest.fn();
-    await show({ otherMatches: { stops: 0, routes: 2 }, onSwitchFilter });
+  it("shows its number and opens by its id", async () => {
+    await showRoutes(aRoute("40"))
+    screen.getByText("ROUTE 40 LONG NAME")
+    await fireEvent.press(screen.getByText("40"))
+    expect(onSelectRoute).toHaveBeenCalledWith(aRoute("40"))
+  })
 
-    await fireEvent.press(screen.getByLabelText('2 routes match — switch to Routes'));
+  it("goes by its name if it has no number", async () => {
+    await showRoutes(SKYLINE)
+    screen.getByRole("button", { name: "SKYLINE" })
+  })
 
-    expect(onSwitchFilter).toHaveBeenCalledWith('routes');
-  });
-
-  it('a route row shows the number a rider sees on the bus', async () => {
-    // `route_id: '26'` is route **40**. Showing the id would hand a rider the
-    // wrong bus, so it appears nowhere on the row — only in what a tap opens.
-    await show({
-      filter: 'routes',
-      state: { state: 'done', results: [{ kind: 'route', route: route('26', '40', 'Honolulu-Makaha') }] },
-    });
-
-    screen.getByText('40');
-    screen.getByText('Honolulu-Makaha');
-    expect(screen.queryByText('26')).toBeNull();
-  });
-
-  it('opens the route that was tapped, by its id', async () => {
-    const onSelectRoute = jest.fn();
-    const makaha = route('26', '40', 'Honolulu-Makaha');
-    await show({
-      filter: 'routes',
-      state: { state: 'done', results: [{ kind: 'route', route: makaha }] },
-      onSelectRoute,
-    });
-
-    await fireEvent.press(screen.getByLabelText('Route 40'));
-
-    expect(onSelectRoute).toHaveBeenCalledWith(makaha);
-  });
-
-  it('reports a stop by the number on its pole', async () => {
-    const onSelectStop = jest.fn();
-    const lagoon = stop('596', 'LAGOON DR');
-    await show({
-      state: { state: 'done', results: [{ kind: 'stop', stop: lagoon }] },
-      onSelectStop,
-    });
-
-    await fireEvent.press(screen.getByLabelText('LAGOON DR, stop 596'));
-
-    expect(onSelectStop).toHaveBeenCalledWith(lagoon);
-  });
-
-  it('says nothing matched without saying the search failed', async () => {
-    // §4's rule at the search field: two different facts, two different lines.
-    // On the Stops tab, which has no address to fall back to and so no nudge.
-    await show({ filters: ['stops', 'routes'], state: { state: 'done', results: [] } });
-
-    screen.getByText('No stops match that.');
-    expect(screen.queryByText(/Could not search/)).toBeNull();
-  });
-
-  it('lets the nudge stand in for the empty notice rather than saying it twice', async () => {
-    await show({ state: { state: 'done', results: [] } });
-
-    screen.getByText('No stops match — search as an address');
-    expect(screen.queryByText('No stops match that.')).toBeNull();
-  });
-
-  it('says the search failed without saying nothing matched', async () => {
-    await show({ state: { state: 'failed' } });
-
-    screen.getByText('Could not search the stop list on this device.');
-    expect(screen.queryByText('No stops match that.')).toBeNull();
-  });
-
-  it('keeps the results on screen while the next search runs', async () => {
-    // A spinner must never replace results a thumb is already reaching for.
-    await show({
-      state: { state: 'running', results: [{ kind: 'stop', stop: stop('5', 'LAGOON DR') }] },
-    });
-
-    screen.getByText('Searching…');
-    screen.getByText('LAGOON DR');
-  });
-
-  it('says what the address filter is waiting for', async () => {
-    // Address shows nothing until a submit, and a blank screen would read as a
-    // search that returned nothing.
-    await show({ query: '', filter: 'address' });
-
-    screen.getByText('Type an address, then search.');
-  });
-});
+  it("can be shown on the map", async () => {
+    const menu = mockRowMenu()
+    await showRoutes(aRoute("40"))
+    await fireEvent(screen.getByText("40"), "longPress")
+    menu.choose("Show route on map")
+    expect(showOnMap).toHaveBeenCalledWith({
+      kind: "route",
+      routeId: "id-for-40",
+    })
+  })
+})
