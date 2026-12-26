@@ -9,26 +9,22 @@ The refactor is merged into `dev`: ESLint and Prettier, Expo SDK 58, bug fixes, 
 new structure and new docs. Truman tested it as an installed app, built at GitHub,
 and it looked good. `main` still has the version before it.
 
-After that build, `dev` got route lists that switch with the schedule. Nobody has
-seen those on a phone.
+A later build has route lists that switch with the schedule. Truman looked at
+routes 307 and 2 in it, and they are right.
 
 `claude/sdk-59` is the refactor with Expo SDK 59, for when Expo Go needs it, which
 is planned for early January 2027. It lacks everything since December 25, 2026, and
 hasn't run on a phone.
 
-**Version 4 of the stop data isn't published yet**, so "Check now" fails. The app
-comes with a copy that is valid through March 6, 2027. The build that Truman tested
-also calls its tables version 4, but can't read the dates of the route lists. So
-install a newer build before publishing.
+Version 4 of the stop data was published from `dev` on December 25, 2026, and is
+valid through March 6, 2027. Any change to its tables now needs version 5.
 
 ### Next
 
-1. Build the app from `dev`, install it, and look at route 307 and route 2.
-2. Run "Publish GTFS data" from `dev`.
-3. Merge `dev` into `main`. **Until then, the weekly schedule only publishes
+1. Merge `dev` into `main`. **Until then, the weekly schedule only publishes
    version 2**, which this app can't read.
-4. Bring `claude/sdk-59` up to date with `dev`.
-5. Design the app around trips. See the
+2. Bring `claude/sdk-59` up to date with `dev`.
+3. Design the app around trips. See the
    [backlog](backlog.md#redesign-the-app-around-trips).
 
 ## Knobs for Truman
