@@ -10,6 +10,12 @@ a guess, so check it first.
   stays in the feed for one more schedule, and then it is gone. The favorite is
   still saved, and shows again if the stop comes back. To show it meanwhile, its
   name would have to be saved too.
+- **A route with branches only shows one of them.** Its stops and its line come
+  from the longest trip of each direction, because the feed only has trips. In the
+  schedule from December 6, 2026, that leaves out stops in 37 of 236 directions,
+  and ten or more in 12: 88A, 83, 40, 54, 14, 47 and 2. The most common trip would
+  cut off the ends of some routes, and all stops in one list would mix the
+  branches. Talk about the design first.
 - **The map crashes sometimes.** [docs/map.md](map.md#the-crash-still-happens-sometimes)
   has everything known about it. Truman decided not to look into it for now.
 - **A number as an address finds something unrelated.** "2469" gives a street
