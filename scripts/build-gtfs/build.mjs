@@ -12,13 +12,11 @@ import path from "node:path"
 import {
   parseCsv,
   deriveStopRoutes,
-  deriveRouteStops,
-  deriveRouteShapes,
+  deriveRouteLists,
   deriveRouteDirections,
   deriveShapes,
   deriveLastService,
   newestScheduleStart,
-  representativeTrips,
 } from "./derive.mjs"
 import { emitDatabase } from "./emit.mjs"
 import { CACHE_FOLDER, FEED_FILE, downloadFeed } from "./feed.mjs"
@@ -78,11 +76,10 @@ async function main() {
   )
 
   const stopRoutes = deriveStopRoutes(feed.stopTimes, feed.trips)
-  const routeStops = deriveRouteStops(feed.stopTimes, feed.trips)
-  // From the same trips as the stops, so that the line goes past them.
-  const routeShapes = deriveRouteShapes(
+  const { routeStops, routeShapes } = deriveRouteLists(
+    feed.stopTimes,
     feed.trips,
-    representativeTrips(feed.stopTimes, feed.trips),
+    feed.calendar,
   )
   const shapes = deriveShapes(feed.shapes, SHAPE_TOLERANCE_METERS)
   const routeDirections = deriveRouteDirections(feed.trips)

@@ -5,36 +5,29 @@ or in git. Replace what is no longer true instead of adding to it.
 
 ## Now
 
-Two branches are ready. Neither is merged into `dev`.
+The refactor is merged into `dev`: ESLint and Prettier, Expo SDK 58, bug fixes, a
+new structure and new docs. Truman tested it as an installed app, built at GitHub,
+and it looked good. `main` still has the version before it.
 
-| Branch            | What it is                                                        |
-| ----------------- | ----------------------------------------------------------------- |
-| `claude/refactor` | ESLint and Prettier, Expo SDK 58, bug fixes, a new structure, and new docs |
-| `claude/sdk-59`   | The same with Expo SDK 59, for when Expo Go needs it              |
+After that build, `dev` got route lists that switch with the schedule. Nobody has
+seen those on a phone.
 
-Truman tested `claude/refactor` on his phone in Expo Go, and everything looked
-good. Expo Go in the App Store runs SDK 58 until SDK 59 is released, which is
-planned for early January 2027. `claude/sdk-59` hasn't run on a phone.
+`claude/sdk-59` is the refactor with Expo SDK 59, for when Expo Go needs it, which
+is planned for early January 2027. It lacks everything since December 25, 2026, and
+hasn't run on a phone.
 
-**The app hasn't been built at GitHub with the new SDK.** Expo Go can't show
-whether that works.
-
-Since that test, favorites are saved by stop code, and a stop that isn't in the
-newest schedule says when its last service is. Nobody has seen either on a phone.
-
-The tables are now version 4. The app comes with a copy that is valid through
-March 6, 2027, but **version 4 isn't published yet**, so "Check now" fails until
-it is. Version 3 was published on December 25, 2026.
+**Version 4 of the stop data isn't published yet**, so "Check now" fails. The app
+comes with a copy that is valid through March 6, 2027. The build that Truman tested
+also calls its tables version 4, but can't read the dates of the route lists. So
+install a newer build before publishing.
 
 ### Next
 
-1. Push `claude/refactor`, and run "Publish GTFS data" from it.
-2. Look at the favorites and at stop 55 on a phone.
-3. Build the app from `claude/refactor`, and install it.
-4. Merge `claude/refactor` into `dev`, and later `dev` into `main`. **Until `main`
-   has it, the weekly schedule only publishes version 2**, which this app can't
-   read, and GitHub can turn the schedule off again.
-5. Bring `claude/sdk-59` up to date with `claude/refactor`.
+1. Build the app from `dev`, install it, and look at route 307 and route 2.
+2. Run "Publish GTFS data" from `dev`.
+3. Merge `dev` into `main`. **Until then, the weekly schedule only publishes
+   version 2**, which this app can't read.
+4. Bring `claude/sdk-59` up to date with `dev`.
 
 ## Knobs for Truman
 

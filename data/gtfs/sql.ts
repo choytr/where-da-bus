@@ -99,16 +99,28 @@ export const SEARCH_ROUTES = `
   LIMIT ?
 `
 
+/** Keeps the rows of the schedule that runs on a day, for each direction. */
+const inScheduleOn = (table: string): string => `
+  valid_from = (
+    SELECT MAX(other.valid_from) FROM ${table} other
+    WHERE other.route_id = ${table}.route_id
+      AND other.direction_id = ${table}.direction_id
+      AND other.valid_from <= ?
+  )`
+
+/** Binds (route_id, day), with the day as YYYYMMDD. */
 export const ROUTE_STOPS = `
-  SELECT rs.direction_id, rs.seq, s.stop_id, s.stop_code, s.stop_name, s.lat, s.lon, s.last_service
-  FROM route_stops rs
-  JOIN stops s ON s.stop_id = rs.stop_id
-  WHERE rs.route_id = ?
-  ORDER BY rs.direction_id, rs.seq
+  SELECT direction_id, seq, s.stop_id, s.stop_code, s.stop_name, s.lat, s.lon, s.last_service
+  FROM route_stops
+  JOIN stops s ON s.stop_id = route_stops.stop_id
+  WHERE route_id = ? AND ${inScheduleOn("route_stops")}
+  ORDER BY direction_id, seq
 `
 
+/** Binds (route_id, day), like `ROUTE_STOPS`. */
 export const ROUTE_SHAPES = `
-  SELECT direction_id, shape_id FROM route_shapes WHERE route_id = ?
+  SELECT direction_id, shape_id FROM route_shapes
+  WHERE route_id = ? AND ${inScheduleOn("route_shapes")}
 `
 
 /** A direction can have several headsigns, so match against the whole set. */

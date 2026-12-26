@@ -1,6 +1,7 @@
 import { useMemo } from "react"
 import { useSQLiteContext, type SQLiteDatabase } from "expo-sqlite"
 import { boundingBox, metersBetween, type Coords } from "@/lib/distance"
+import { hawaiiDay } from "@/lib/hawaiiTime"
 import { decodePolyline } from "./polyline"
 import {
   isDirectionHeadsign,
@@ -154,11 +155,12 @@ export function createGtfsQueries(
       return isRoute(row) ? row : null
     },
 
-    /** Usually two directions, but some routes only have one. */
+    /** As of today. Usually two directions, but some routes only have one. */
     routeDirections: async (routeId: string): Promise<RouteDirection[]> => {
+      const today = hawaiiDay(new Date())
       const [stopRows, shapeRows, headsignRows] = await Promise.all([
-        db.getAllAsync(ROUTE_STOPS, routeId),
-        db.getAllAsync(ROUTE_SHAPES, routeId),
+        db.getAllAsync(ROUTE_STOPS, routeId, today),
+        db.getAllAsync(ROUTE_SHAPES, routeId, today),
         db.getAllAsync(DIRECTION_HEADSIGNS, routeId),
       ])
 

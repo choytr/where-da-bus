@@ -341,3 +341,41 @@ export function deriveRouteStops(stopTimesRows, tripsRows) {
   }
   return out
 }
+
+/** The trips of the older schedules and of the newest one, and when each starts. */
+function tripsBySchedule(tripsRows, calendarRows) {
+  const start = newestScheduleStart(calendarRows)
+  const servicesWhere = isIn =>
+    new Set(calendarRows.filter(isIn).map(row => row.service_id))
+  const older = servicesWhere(row => row.start_date < start)
+  const newest = servicesWhere(row => row.end_date >= start)
+  return [
+    { from: "", trips: tripsRows.filter(trip => older.has(trip.service_id)) },
+    {
+      from: start,
+      trips: tripsRows.filter(trip => newest.has(trip.service_id)),
+    },
+  ]
+}
+
+/**
+ * The stops and the line of each direction, once for each schedule it is in.
+ * `valid_from` is empty on the first, so that every day has one.
+ */
+export function deriveRouteLists(stopTimesRows, tripsRows, calendarRows) {
+  const routeStops = []
+  const routeShapes = []
+  const seen = new Set()
+  for (const { from, trips } of tripsBySchedule(tripsRows, calendarRows)) {
+    // The same trips for both, so that the line goes past the stops.
+    const representatives = representativeTrips(stopTimesRows, trips)
+    const dated = row => {
+      const key = `${row.route_id}${KEY_SEP}${row.direction_id}`
+      return { ...row, valid_from: seen.has(key) ? from : "" }
+    }
+    routeStops.push(...deriveRouteStops(stopTimesRows, trips).map(dated))
+    routeShapes.push(...deriveRouteShapes(trips, representatives).map(dated))
+    for (const key of representatives.keys()) seen.add(key)
+  }
+  return { routeStops, routeShapes }
+}

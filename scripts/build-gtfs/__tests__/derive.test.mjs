@@ -7,6 +7,7 @@ import {
   deriveRouteDirections,
   deriveLastService,
   newestScheduleStart,
+  deriveRouteLists,
 } from "../derive.mjs"
 
 describe("parseCsv", () => {
@@ -379,5 +380,91 @@ describe("the last service at a stop", () => {
   test("finds the start of the newest schedule, also if there is only one", () => {
     assert.equal(newestScheduleStart(calendar), "20261206")
     assert.equal(newestScheduleStart(calendar.slice(0, 1)), "20260823")
+  })
+})
+
+describe("the lists of a route in each schedule", () => {
+  const calendar = [
+    { service_id: "old", start_date: "20260823", end_date: "20261205" },
+    { service_id: "new", start_date: "20261206", end_date: "20270306" },
+  ]
+  /** A trip of route 2 in direction 0, which stops at each of the stops. */
+  const trip = (service_id, stops, changes = {}) => ({
+    trip_id: `${service_id} ${stops}`,
+    route_id: "2",
+    direction_id: "0",
+    shape_id: `line of ${service_id}`,
+    service_id,
+    stops,
+    ...changes,
+  })
+  const lists = (trips, calendarRows = calendar) => {
+    const stopTimes = trips.flatMap(({ trip_id, stops }) =>
+      stops.map((stop_id, index) => ({
+        trip_id,
+        stop_id,
+        stop_sequence: String(index + 1),
+      })),
+    )
+    const { routeStops, routeShapes } = deriveRouteLists(
+      stopTimes,
+      trips,
+      calendarRows,
+    )
+    return {
+      stops: routeStops.map(row => [row.valid_from, row.seq, row.stop_id]),
+      shapes: routeShapes.map(row => [row.valid_from, row.shape_id]),
+    }
+  }
+
+  test("come from the longest trip of each, even if the old one is longer", () => {
+    const trips = [
+      trip("old", ["54", "55", "56"]),
+      trip("new", ["54"]),
+      trip("new", ["54", "56"]),
+    ]
+    assert.deepEqual(lists(trips), {
+      stops: [
+        ["", 0, "54"],
+        ["", 1, "55"],
+        ["", 2, "56"],
+        ["20261206", 0, "54"],
+        ["20261206", 1, "56"],
+      ],
+      shapes: [
+        ["", "line of old"],
+        ["20261206", "line of new"],
+      ],
+    })
+  })
+
+  test("have no start date if the direction is only in one of them", () => {
+    for (const service of ["old", "new"]) {
+      assert.deepEqual(lists([trip(service, ["54"])]), {
+        stops: [["", 0, "54"]],
+        shapes: [["", `line of ${service}`]],
+      })
+    }
+  })
+
+  test("have no start date if the feed has one schedule", () => {
+    const trips = [trip("new", ["54"])]
+    assert.deepEqual(lists(trips, calendar.slice(1)).stops, [["", 0, "54"]])
+  })
+
+  test("share a service that runs in both", () => {
+    const both = {
+      service_id: "both",
+      start_date: "20260823",
+      end_date: "20270306",
+    }
+    const newer = { ...calendar[1], end_date: "20270307" }
+    const trips = [trip("both", ["54", "56"]), trip("new", ["54"])]
+    assert.deepEqual(lists(trips, [both, newer]).stops, [
+      ["", 0, "54"],
+      ["", 1, "56"],
+      ["20261206", 0, "54"],
+      ["20261206", 1, "56"],
+    ])
   })
 })

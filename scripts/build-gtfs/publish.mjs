@@ -86,6 +86,24 @@ export async function downgradeToV1(sourcePath, destPath) {
   db.exec("DROP TABLE route_shapes")
   db.exec("DROP TABLE shapes")
   db.exec("ALTER TABLE stops DROP COLUMN last_service")
+  // This version has room for one list for each direction. It gets the newest.
+  db.exec(`
+    CREATE TABLE newest_stops (
+      route_id     TEXT NOT NULL,
+      direction_id TEXT NOT NULL,
+      seq          INTEGER NOT NULL,
+      stop_id      TEXT NOT NULL,
+      PRIMARY KEY (route_id, direction_id, seq)
+    ) WITHOUT ROWID;
+    INSERT INTO newest_stops
+      SELECT route_id, direction_id, seq, stop_id FROM route_stops rs
+      WHERE valid_from = (
+        SELECT MAX(valid_from) FROM route_stops
+        WHERE route_id = rs.route_id AND direction_id = rs.direction_id
+      );
+    DROP TABLE route_stops;
+    ALTER TABLE newest_stops RENAME TO route_stops;
+  `)
   db.exec("UPDATE meta SET schema_version = 1")
   // Gives back the space of the dropped tables.
   db.exec("VACUUM")

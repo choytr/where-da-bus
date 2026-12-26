@@ -24,10 +24,11 @@ const SCHEMA_SQL = `
   CREATE TABLE route_stops (
     route_id     TEXT NOT NULL,
     direction_id TEXT NOT NULL,
+    valid_from   TEXT NOT NULL,
     seq          INTEGER NOT NULL,
     stop_id      TEXT NOT NULL,
-    PRIMARY KEY (route_id, direction_id, seq)
-  );
+    PRIMARY KEY (route_id, direction_id, valid_from, seq)
+  ) WITHOUT ROWID;
   CREATE TABLE shapes (
     shape_id TEXT PRIMARY KEY,
     polyline TEXT NOT NULL
@@ -35,8 +36,9 @@ const SCHEMA_SQL = `
   CREATE TABLE route_shapes (
     route_id     TEXT NOT NULL,
     direction_id TEXT NOT NULL,
+    valid_from   TEXT NOT NULL,
     shape_id     TEXT NOT NULL,
-    PRIMARY KEY (route_id, direction_id)
+    PRIMARY KEY (route_id, direction_id, valid_from)
   );
   CREATE TABLE route_directions (
     route_id     TEXT NOT NULL,
@@ -164,13 +166,13 @@ export function emitDatabase(
     "INSERT INTO stop_routes (stop_id, route_id) VALUES (?, ?)",
   )
   const insertRouteStop = db.prepare(
-    "INSERT INTO route_stops (route_id, direction_id, seq, stop_id) VALUES (?, ?, ?, ?)",
+    "INSERT INTO route_stops (route_id, direction_id, valid_from, seq, stop_id) VALUES (?, ?, ?, ?, ?)",
   )
   const insertShape = db.prepare(
     "INSERT INTO shapes (shape_id, polyline) VALUES (?, ?)",
   )
   const insertRouteShape = db.prepare(
-    "INSERT INTO route_shapes (route_id, direction_id, shape_id) VALUES (?, ?, ?)",
+    "INSERT INTO route_shapes (route_id, direction_id, valid_from, shape_id) VALUES (?, ?, ?, ?)",
   )
   const insertRouteDirection = db.prepare(
     "INSERT INTO route_directions (route_id, direction_id, headsign) VALUES (?, ?, ?)",
@@ -241,7 +243,13 @@ export function emitDatabase(
       routeStopsOrphaned += 1
       continue
     }
-    insertRouteStop.run(rs.route_id, rs.direction_id, rs.seq, stopId)
+    insertRouteStop.run(
+      rs.route_id,
+      rs.direction_id,
+      rs.valid_from ?? "",
+      rs.seq,
+      stopId,
+    )
     routeStopsInserted += 1
   }
 
@@ -258,7 +266,12 @@ export function emitDatabase(
       routeShapesOrphaned += 1
       continue
     }
-    insertRouteShape.run(rs.route_id, rs.direction_id, rs.shape_id)
+    insertRouteShape.run(
+      rs.route_id,
+      rs.direction_id,
+      rs.valid_from ?? "",
+      rs.shape_id,
+    )
     routeShapesInserted += 1
   }
 

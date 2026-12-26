@@ -10,11 +10,6 @@ a guess, so check it first.
   stays in the feed for one more schedule, and then it is gone. The favorite is
   still saved, and shows again if the stop comes back. To show it meanwhile, its
   name would have to be saved too.
-- **Some routes show the stops of the schedule before.** The feed can have two
-  schedules, and `representativeTrips` takes the longest trip from either. In the
-  feed that is valid from November 22, 2026, that gives 9 of 236 directions
-  another list than the newest schedule has. Route 307 lacks three stops, and 2,
-  13 and 151 still list stop 55.
 - **The map crashes sometimes.** [docs/map.md](map.md#the-crash-still-happens-sometimes)
   has everything known about it. Truman decided not to look into it for now.
 - **A number as an address finds something unrelated.** "2469" gives a street
