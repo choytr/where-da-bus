@@ -1,5 +1,6 @@
 import { test, describe, before } from "node:test"
 import assert from "node:assert/strict"
+import { emitDatabase } from "../../../scripts/build-gtfs/emit.mjs"
 import { DatabaseSync } from "node:sqlite"
 import path from "node:path"
 import { existsSync, readFileSync } from "node:fs"
@@ -16,6 +17,7 @@ import {
   DIRECTION_HEADSIGNS,
   NEARBY_IN_BOX,
   routesForStopsSql,
+  stopsByCodesSql,
   stopsByIdsSql,
 } from "../sql.ts"
 import { COUNTED, FLOOR, FLOOR_COUNTS, meetsFloor } from "../schema.ts"
@@ -49,6 +51,9 @@ function unusedStopCode(db, candidate) {
   while (codes.has(code)) code += "-x"
   return code
 }
+
+/** For tests where it makes no difference which schedule runs. */
+const ANY_DAY = "20270101"
 
 describe("gtfs sql", () => {
   let db
@@ -139,6 +144,23 @@ describe("gtfs sql", () => {
     assert.equal(rows.length, 1)
   })
 
+  test("looks up several stops by code, also after their id has changed", () => {
+    const renamed = db
+      .prepare("SELECT * FROM stops WHERE stop_id <> stop_code LIMIT 1")
+      .get()
+    const other = db
+      .prepare("SELECT * FROM stops WHERE stop_id = stop_code LIMIT 1")
+      .get()
+    const ghost = unusedStopCode(db, "ghost")
+    const rows = db
+      .prepare(stopsByCodesSql(3))
+      .all(renamed.stop_code, other.stop_code, ghost)
+    assert.deepEqual(
+      rows.map(row => row.stop_id).sort(),
+      [renamed.stop_id, other.stop_id].sort(),
+    )
+  })
+
   test("bounding box selects stops near a point", () => {
     const stop = db.prepare("SELECT stop_id, lat, lon FROM stops LIMIT 1").get()
     const rows = db
@@ -211,7 +233,7 @@ describe("gtfs sql", () => {
   })
 
   test("a route direction resolves to a polyline that decodes to points on Oahu", () => {
-    const direction = db.prepare(ROUTE_SHAPES).get("1")
+    const direction = db.prepare(ROUTE_SHAPES).get("1", ANY_DAY)
     assert.ok(direction, "expected route 1 to carry a shape")
 
     const row = db.prepare(SHAPE_BY_ID).get(direction.shape_id)
@@ -547,7 +569,7 @@ describe("route detail", () => {
   })
 
   test("ROUTE_STOPS returns stops joined to their names", () => {
-    const rows = db.prepare(ROUTE_STOPS).all(someRouteId())
+    const rows = db.prepare(ROUTE_STOPS).all(someRouteId(), ANY_DAY)
     assert.ok(rows.length > 0, "a real route should serve at least one stop")
     for (const row of rows) {
       assert.equal(typeof row.stop_name, "string")
@@ -559,7 +581,7 @@ describe("route detail", () => {
   })
 
   test("ROUTE_STOPS orders by seq within each direction", () => {
-    const rows = db.prepare(ROUTE_STOPS).all(someRouteId())
+    const rows = db.prepare(ROUTE_STOPS).all(someRouteId(), ANY_DAY)
     const seen = new Map()
     for (const row of rows) {
       const previous = seen.get(row.direction_id)
@@ -576,7 +598,7 @@ describe("route detail", () => {
 
   test("ROUTE_STOPS groups all of a direction together", () => {
     // The app groups the rows in one pass, so directions can't be mixed.
-    const rows = db.prepare(ROUTE_STOPS).all(someRouteId())
+    const rows = db.prepare(ROUTE_STOPS).all(someRouteId(), ANY_DAY)
     const starts = []
     for (const [i, row] of rows.entries()) {
       if (i === 0 || rows[i - 1].direction_id !== row.direction_id)
@@ -590,7 +612,7 @@ describe("route detail", () => {
   })
 
   test("ROUTE_STOPS returns nothing for a route that is not there", () => {
-    assert.deepEqual(db.prepare(ROUTE_STOPS).all("no-such-route"), [])
+    assert.deepEqual(db.prepare(ROUTE_STOPS).all("no-such-route", ANY_DAY), [])
   })
 
   /**
@@ -600,8 +622,8 @@ describe("route detail", () => {
   test("every directional pattern in the built asset covers every stop the route serves", () => {
     const patterns = db
       .prepare(
-        "SELECT route_id, direction_id, COUNT(*) AS n, MIN(seq) AS lo, MAX(seq) AS hi " +
-          "FROM route_stops GROUP BY route_id, direction_id",
+        "SELECT route_id, direction_id, valid_from, COUNT(*) AS n, MIN(seq) AS lo, MAX(seq) AS hi " +
+          "FROM route_stops GROUP BY route_id, direction_id, valid_from",
       )
       .all()
 
@@ -622,6 +644,66 @@ describe("route detail", () => {
       [],
       "a gap in seq means a stop was dropped after numbering",
     )
+  })
+
+  test("a route has the list of the schedule that runs that day", () => {
+    const memory = new DatabaseSync(":memory:")
+    const list = (direction_id, valid_from, ...stopIds) =>
+      stopIds.map((stop_id, seq) => ({
+        route_id: "2",
+        direction_id,
+        valid_from,
+        seq,
+        stop_id,
+      }))
+    emitDatabase(memory, {
+      stops: ["54", "55", "56"].map(id => ({
+        stop_id: id,
+        stop_code: id,
+        stop_name: `STOP ${id}`,
+        stop_lat: "21.3",
+        stop_lon: "-157.8",
+      })),
+      routes: [{ route_id: "2" }],
+      stopRoutes: [],
+      routeStops: [
+        ...list("0", "", "54", "55", "56"),
+        ...list("0", "20261206", "54", "56"),
+        ...list("1", "", "56", "54"),
+      ],
+      shapes: [
+        { shape_id: "old", polyline: "" },
+        { shape_id: "new", polyline: "" },
+      ],
+      routeShapes: [
+        { route_id: "2", direction_id: "0", shape_id: "old" },
+        {
+          route_id: "2",
+          direction_id: "0",
+          valid_from: "20261206",
+          shape_id: "new",
+        },
+      ],
+    })
+    const on = day => ({
+      stops: memory
+        .prepare(ROUTE_STOPS)
+        .all("2", day)
+        .map(row => `${row.direction_id}:${row.stop_id}`),
+      shapes: memory
+        .prepare(ROUTE_SHAPES)
+        .all("2", day)
+        .map(row => row.shape_id),
+    })
+    assert.deepEqual(on("20261205"), {
+      stops: ["0:54", "0:55", "0:56", "1:56", "1:54"],
+      shapes: ["old"],
+    })
+    assert.deepEqual(on("20261206"), {
+      stops: ["0:54", "0:56", "1:56", "1:54"],
+      shapes: ["new"],
+    })
+    memory.close()
   })
 
   /** The live data doesn't say which way a bus goes, only its headsign. */

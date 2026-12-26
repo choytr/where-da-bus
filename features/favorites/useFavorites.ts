@@ -2,12 +2,12 @@ import { useSyncExternalStore } from "react"
 import { loadFavorites, saveFavorite } from "@/data/storage/favorites"
 
 export type Favorites = {
-  /** Oldest first. After a failure, the last list that was known. */
-  readonly ids: readonly string[]
+  /** Stop codes, oldest first. After a failure, the last list that was known. */
+  readonly codes: readonly string[]
   readonly status: "loading" | "ready" | "failed"
 }
 
-const LOADING: Favorites = { ids: [], status: "loading" }
+const LOADING: Favorites = { codes: [], status: "loading" }
 
 // One copy for the whole app, so a star changes on every tab at once.
 let favorites = LOADING
@@ -24,16 +24,16 @@ function subscribe(listener: () => void): () => void {
 
 async function update(change: Promise<string[]>): Promise<void> {
   const next = await change.then(
-    (ids): Favorites => ({ ids, status: "ready" }),
-    (): Favorites => ({ ids: favorites.ids, status: "failed" }),
+    (codes): Favorites => ({ codes, status: "ready" }),
+    (): Favorites => ({ codes: favorites.codes, status: "failed" }),
   )
   if (listeners.size === 0) return
   favorites = next
   for (const listener of listeners) listener()
 }
 
-export function toggleFavorite(stopId: string): void {
-  void update(saveFavorite(stopId, !favorites.ids.includes(stopId)))
+export function toggleFavorite(stopCode: string): void {
+  void update(saveFavorite(stopCode, !favorites.codes.includes(stopCode)))
 }
 
 export function useFavorites(): Favorites {

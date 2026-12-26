@@ -1,5 +1,6 @@
 import { renderHook } from "@testing-library/react-native"
 import { NEARBY_RADIUS_METERS, useGtfsQueries } from "@/data/gtfs/queries"
+import { ROUTE_SHAPES, ROUTE_STOPS } from "@/data/gtfs/sql"
 import { boundingBox } from "@/lib/distance"
 import type { Stop } from "@/data/gtfs/types"
 
@@ -20,6 +21,7 @@ function stop(overrides: Partial<Stop> = {}): Stop {
     stop_name: "Ala Moana Center",
     lat: 21.29,
     lon: -157.84,
+    last_service: "",
     ...overrides,
   }
 }
@@ -257,6 +259,13 @@ describe("useGtfsQueries.stopsByIds", () => {
   })
 })
 
+it("doesn't ask the database for no stop codes", async () => {
+  const db = makeDb()
+  const { result } = await renderHook(() => useGtfsQueries())
+  expect(await result.current.stopsByCodes([])).toEqual([])
+  expect(db.getAllAsync).not.toHaveBeenCalled()
+})
+
 describe("useGtfsQueries.routesForStops", () => {
   it("groups one result set back onto the stops that were asked for", async () => {
     const db = makeDb()
@@ -382,6 +391,25 @@ describe("useGtfsQueries.routeDirections", () => {
     { ...stop({ stop_id: "2" }), direction_id: "0", seq: 1 },
     { ...stop({ stop_id: "3" }), direction_id: "1", seq: 0 },
   ]
+
+  it("asks for the schedule that runs today in Hawaii", async () => {
+    // Already the next day in UTC.
+    const now = new Date("2026-12-06T08:00:00.000Z")
+    jest.useFakeTimers({
+      now,
+      doNotFake: ["setImmediate", "queueMicrotask", "nextTick"],
+    })
+    try {
+      const db = makeDb()
+      db.getAllAsync.mockResolvedValue([])
+      const { result } = await renderHook(() => useGtfsQueries())
+      await result.current.routeDirections("1")
+      expect(db.getAllAsync).toHaveBeenCalledWith(ROUTE_STOPS, "1", "20261205")
+      expect(db.getAllAsync).toHaveBeenCalledWith(ROUTE_SHAPES, "1", "20261205")
+    } finally {
+      jest.useRealTimers()
+    }
+  })
 
   it("carries the shape each direction is drawn with", async () => {
     const db = makeDb()

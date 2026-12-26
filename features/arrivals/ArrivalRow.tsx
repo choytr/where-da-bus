@@ -7,6 +7,17 @@ import { useRowMenu } from "@/lib/useRowMenu"
 import { countdown, isOutOfDate, type BoardClock } from "./format"
 import { canShowBus } from "./useReportingVehicles"
 
+function statusText(
+  { estimate, vehicle }: Arrival,
+  outOfDate: boolean,
+  busMissing: boolean,
+): string {
+  if (busMissing && vehicle !== null) return `Bus ${vehicle} stopped reporting`
+  if (outOfDate) return "No recent update"
+  if (estimate === "scheduled") return "Scheduled · no GPS"
+  return vehicle === null ? "Live" : `Live · Bus ${vehicle}`
+}
+
 export type ArrivalRowProps = {
   arrival: Arrival
   clock: BoardClock
@@ -137,17 +148,6 @@ export function ArrivalRow({
       </View>
     </Pressable>
   )
-}
-
-function statusText(
-  { estimate, vehicle }: Arrival,
-  outOfDate: boolean,
-  busMissing: boolean,
-): string {
-  if (busMissing && vehicle !== null) return `Bus ${vehicle} stopped reporting`
-  if (outOfDate) return "No recent update"
-  if (estimate === "scheduled") return "Scheduled · no GPS"
-  return vehicle === null ? "Live" : `Live · Bus ${vehicle}`
 }
 
 const styles = StyleSheet.create({

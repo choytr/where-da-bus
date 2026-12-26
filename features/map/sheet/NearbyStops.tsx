@@ -1,6 +1,7 @@
 import { StyleSheet, Text } from "react-native"
 import { BottomSheetFlatList } from "@gorhom/bottom-sheet"
 import { ATTRIBUTION_GAP } from "@/components/Attribution"
+import { stopCode } from "@/data/gtfs/names"
 import type { RouteSummary, StopWithDistance } from "@/data/gtfs/types"
 import { useRoutesByStop } from "@/data/gtfs/useRoutesByStop"
 import { toggleFavorite, useFavorites } from "@/features/favorites/useFavorites"
@@ -30,7 +31,7 @@ export function NearbyStops({
 }) {
   const { palette } = useTheme()
   const { routesByStop } = useRoutesByStop(stops)
-  const { ids: starredIds } = useFavorites()
+  const { codes: starredCodes } = useFavorites()
   return (
     <>
       <Band>
@@ -53,7 +54,7 @@ export function NearbyStops({
             stop={item}
             routes={routesByStop.get(item.stop_id) ?? []}
             meters={item.meters}
-            starred={starredIds.includes(item.stop_id)}
+            starred={starredCodes.includes(stopCode(item))}
             onToggleStar={toggleFavorite}
             onPress={() => onSelect(item)}
             onPressRoute={onPressRoute}

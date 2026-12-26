@@ -57,6 +57,8 @@ Prettier and ESLint take care of most of it. Apart from that:
   finds them.
 - **Names over comments.** If code needs explaining, first try to split it up
   or to rename something.
+- **Only styles come after a component.** Its helpers go above it, or into
+  another file. ESLint checks that.
 - **Use `schedule` and `repeat`** from `lib/schedule.ts`, not `setTimeout`.
 
 ### Comments

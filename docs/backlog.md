@@ -4,8 +4,43 @@ What doesn't work yet, or could be better, and was left for later on purpose.
 Delete an entry when it is done. Whatever an entry says about the *cause* may be
 a guess, so check it first.
 
+## Redesign the app around trips
+
+Truman wants this, and it changes the whole app, so start with the design.
+
+In the old DaBus2 app, an arrival of route 6 didn't lead to "route 6" on the map.
+It showed the trip that this one bus makes to get to the stop. A route isn't one
+thing: its buses take different ways during the day, under different signs.
+
+Now, a tap on an arrival selects its route. The line is already the one of that
+bus, but the stops are those of the longest trip in that direction, and the other
+buses of the route are there too. So the line and the stops can disagree.
+
+What the data allows, from the feed that is valid from November 22, 2026:
+
+- Each arrival has the id of its line, and there are only 554 lines. 467 of them
+  always have the same stops, and the others have up to five different lists.
+- A list of stops for every line would be about 32,000 rows, instead of the
+  18,450 in `route_stops` now.
+- One list for each sign isn't enough: it still leaves out stops in 22 of 236
+  directions, because branches can have the same sign.
+
+To decide: what a route's own page shows, and what the map shows when a rider
+picks a route instead of an arrival. That includes the
+[routes with branches](#bugs).
+
 ## Bugs
 
+- **A favorite disappears when its stop leaves the feed.** A stop without service
+  stays in the feed for one more schedule, and then it is gone. The favorite is
+  still saved, and shows again if the stop comes back. To show it meanwhile, its
+  name would have to be saved too.
+- **A route with branches only shows one of them.** Its stops and its line come
+  from the longest trip of each direction, because the feed only has trips. In the
+  schedule from December 6, 2026, that leaves out stops in 37 of 236 directions,
+  and ten or more in 12: 88A, 83, 40, 54, 14, 47 and 2. The most common trip would
+  cut off the ends of some routes, and all stops in one list would mix the
+  branches. Talk about the design first.
 - **The map crashes sometimes.** [docs/map.md](map.md#the-crash-still-happens-sometimes)
   has everything known about it. Truman decided not to look into it for now.
 - **A number as an address finds something unrelated.** "2469" gives a street
@@ -21,6 +56,13 @@ a guess, so check it first.
   for the color of the ring, but in words it may be too much. "Roughly on time"?
 - **Suggestions while typing an address** need a native package that isn't in
   Expo Go. iOS alone only finds complete addresses, one at a time.
+- **The app doesn't show TheBus's alerts.** Their website has
+  [closed stops and detours](https://www.thebus.org/Updates/ServiceDisruption.asp),
+  with stop numbers and dates, and
+  [notices of changes](https://www.thebus.org/RiderAlerts_Listing.asp), which often
+  say what to use instead. A link would be the simplest. To show them at a stop,
+  the app would have to read web pages written for people, and it isn't clear
+  that the [terms](legal.md) allow using their text. Old notices get deleted.
 - **The map could follow a selected bus.** Not now, because it would work against
   the camera that shows the whole route.
 - **There is no "Try again" when the app can't open its data.** It says to restart

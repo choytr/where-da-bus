@@ -13,6 +13,30 @@ const HINTS: Record<SearchFilter, string> = {
   routes: "Search for a route by number or name.",
 }
 
+function StopResult({
+  stop,
+  onPress,
+}: {
+  stop: Stop
+  onPress: (stop: Stop) => void
+}) {
+  const { palette } = useTheme()
+  const code = stopCode(stop)
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${stop.stop_name}, stop ${code}`}
+      onPress={() => onPress(stop)}
+      style={[styles.stop, { borderBottomColor: palette.border }]}
+    >
+      <Text style={[styles.name, { color: palette.text }]}>
+        {stop.stop_name}
+      </Text>
+      <Text style={[styles.code, { color: palette.muted }]}>Stop {code}</Text>
+    </Pressable>
+  )
+}
+
 export type ResultListProps = SearchStatusProps & {
   onSelectStop: (stop: Stop) => void
   onSelectRoute: (route: RouteSummary) => void
@@ -55,30 +79,6 @@ export function ResultList({
         }
       />
     </View>
-  )
-}
-
-function StopResult({
-  stop,
-  onPress,
-}: {
-  stop: Stop
-  onPress: (stop: Stop) => void
-}) {
-  const { palette } = useTheme()
-  const code = stopCode(stop)
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={`${stop.stop_name}, stop ${code}`}
-      onPress={() => onPress(stop)}
-      style={[styles.stop, { borderBottomColor: palette.border }]}
-    >
-      <Text style={[styles.name, { color: palette.text }]}>
-        {stop.stop_name}
-      </Text>
-      <Text style={[styles.code, { color: palette.muted }]}>Stop {code}</Text>
-    </Pressable>
   )
 }
 

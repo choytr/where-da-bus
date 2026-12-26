@@ -1,4 +1,5 @@
 import { useMemo } from "react"
+import { stopCode } from "@/data/gtfs/names"
 import { useGtfsQueries } from "@/data/gtfs/queries"
 import type { Stop } from "@/data/gtfs/types"
 import { useQuery } from "@/lib/useQuery"
@@ -12,18 +13,18 @@ export function useStarredStops(): {
   /** "unreadable" is the saved list, "failed" is the stop database. */
   status: "loading" | "ready" | "unreadable" | "failed"
 } {
-  const { ids, status } = useFavorites()
-  const { stopsByIds } = useGtfsQueries()
+  const { codes, status } = useFavorites()
+  const { stopsByCodes } = useGtfsQueries()
   const { latest = NO_STOPS, ...query } = useQuery(
-    ids.length === 0 ? null : ids.join(),
-    () => stopsByIds(ids),
+    codes.length === 0 ? null : codes.join(),
+    () => stopsByCodes(codes),
   )
 
   // Using the latest answer removes a stop as soon as its star is gone.
   const stops = useMemo(() => {
-    const byId = new Map(latest.map(stop => [stop.stop_id, stop]))
-    return ids.flatMap(id => byId.get(id) ?? [])
-  }, [ids, latest])
+    const byCode = new Map(latest.map(stop => [stopCode(stop), stop]))
+    return codes.flatMap(code => byCode.get(code) ?? [])
+  }, [codes, latest])
 
   if (status === "failed") return { stops, status: "unreadable" }
   if (query.status === "failed") return { stops, status: "failed" }

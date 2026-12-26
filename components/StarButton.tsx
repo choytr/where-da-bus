@@ -1,11 +1,12 @@
 import { Pressable, Text, type TextStyle } from "react-native"
+import { stopCode } from "@/data/gtfs/names"
 import type { Stop } from "@/data/gtfs/types"
 import { useTheme } from "@/lib/theme"
 
 export type StarButtonProps = {
   stop: Stop
   starred: boolean
-  onToggle: (stopId: string) => void
+  onToggle: (stopCode: string) => void
   size?: number
   style?: TextStyle
 }
@@ -26,7 +27,7 @@ export function StarButton({
           ? `Remove ${stop.stop_name} from favorites`
           : `Add ${stop.stop_name} to favorites`
       }
-      onPress={() => onToggle(stop.stop_id)}
+      onPress={() => onToggle(stopCode(stop))}
       hitSlop={12}
       style={style}
     >

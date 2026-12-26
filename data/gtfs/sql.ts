@@ -1,6 +1,6 @@
 // The tests also run these queries in Node, so this file can only import types.
 
-const STOP_COLUMNS = "stop_id, stop_code, stop_name, lat, lon"
+const STOP_COLUMNS = "stop_id, stop_code, stop_name, lat, lon, last_service"
 const ROUTE_COLUMNS = "route_id, short_name, long_name"
 
 const placeholders = (count: number): string =>
@@ -14,7 +14,7 @@ const byRouteNumber = (column: string): string => `
 
 /** Binds (match, limit). Build the match with `toFtsQuery`. */
 export const SEARCH_BY_NAME = `
-  SELECT s.stop_id, s.stop_code, s.stop_name, s.lat, s.lon
+  SELECT s.stop_id, s.stop_code, s.stop_name, s.lat, s.lon, s.last_service
   FROM stops_fts f
   JOIN stops s ON s.rowid = f.rowid
   WHERE stops_fts MATCH ?
@@ -39,6 +39,12 @@ export const SEARCH_BY_CODE = `
 
 export const stopsByIdsSql = (count: number): string =>
   `SELECT ${STOP_COLUMNS} FROM stops WHERE stop_id IN (${placeholders(count)})`
+
+/** By the same code as `stopCode` in names.ts. */
+export const stopsByCodesSql = (count: number): string => `
+  SELECT ${STOP_COLUMNS} FROM stops
+  WHERE COALESCE(NULLIF(stop_code, ''), stop_id) IN (${placeholders(count)})
+`
 
 /** Binds (minLat, maxLat, minLon, maxLon), from `boundingBox`. */
 export const NEARBY_IN_BOX = `
@@ -93,16 +99,28 @@ export const SEARCH_ROUTES = `
   LIMIT ?
 `
 
+/** Keeps the rows of the schedule that runs on a day, for each direction. */
+const inScheduleOn = (table: string): string => `
+  valid_from = (
+    SELECT MAX(other.valid_from) FROM ${table} other
+    WHERE other.route_id = ${table}.route_id
+      AND other.direction_id = ${table}.direction_id
+      AND other.valid_from <= ?
+  )`
+
+/** Binds (route_id, day), with the day as YYYYMMDD. */
 export const ROUTE_STOPS = `
-  SELECT rs.direction_id, rs.seq, s.stop_id, s.stop_code, s.stop_name, s.lat, s.lon
-  FROM route_stops rs
-  JOIN stops s ON s.stop_id = rs.stop_id
-  WHERE rs.route_id = ?
-  ORDER BY rs.direction_id, rs.seq
+  SELECT direction_id, seq, s.stop_id, s.stop_code, s.stop_name, s.lat, s.lon, s.last_service
+  FROM route_stops
+  JOIN stops s ON s.stop_id = route_stops.stop_id
+  WHERE route_id = ? AND ${inScheduleOn("route_stops")}
+  ORDER BY direction_id, seq
 `
 
+/** Binds (route_id, day), like `ROUTE_STOPS`. */
 export const ROUTE_SHAPES = `
-  SELECT direction_id, shape_id FROM route_shapes WHERE route_id = ?
+  SELECT direction_id, shape_id FROM route_shapes
+  WHERE route_id = ? AND ${inScheduleOn("route_shapes")}
 `
 
 /** A direction can have several headsigns, so match against the whole set. */

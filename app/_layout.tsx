@@ -2,14 +2,6 @@ import { Stack } from "expo-router"
 import { AppShell } from "@/AppShell"
 import { useTheme } from "@/lib/theme"
 
-export default function RootLayout() {
-  return (
-    <AppShell>
-      <ThemedStack />
-    </AppShell>
-  )
-}
-
 /** Two screens open over the tabs: the arrivals at a stop, and a route. */
 function ThemedStack() {
   const { palette } = useTheme()
@@ -27,5 +19,13 @@ function ThemedStack() {
     >
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
     </Stack>
+  )
+}
+
+export default function RootLayout() {
+  return (
+    <AppShell>
+      <ThemedStack />
+    </AppShell>
   )
 }

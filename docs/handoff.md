@@ -5,45 +5,27 @@ or in git. Replace what is no longer true instead of adding to it.
 
 ## Now
 
-Two branches wait for a review and a test on a phone. Neither is merged into
-`dev`.
+The refactor is merged into `dev`: ESLint and Prettier, Expo SDK 58, bug fixes, a
+new structure and new docs. Truman tested it as an installed app, built at GitHub,
+and it looked good. `main` still has the version before it.
 
-| Branch            | What it is                                                        |
-| ----------------- | ----------------------------------------------------------------- |
-| `claude/refactor` | ESLint and Prettier, Expo SDK 58, bug fixes, a new structure, and new docs |
-| `claude/sdk-59`   | The same with Expo SDK 59, for when Expo Go needs it              |
+A later build has route lists that switch with the schedule. Truman looked at
+routes 307 and 2 in it, and they are right.
 
-Expo Go in the App Store runs SDK 58 until SDK 59 is released, which is planned
-for early January 2027. So test `claude/refactor` first.
+`claude/sdk-59` is the refactor with Expo SDK 59, for when Expo Go needs it, which
+is planned for early January 2027. It lacks everything since December 25, 2026, and
+hasn't run on a phone.
 
-**All checks pass, but none of this has run on a phone.** Nor has the app been
-built at GitHub with the new SDK.
+Version 4 of the stop data was published from `dev` on December 25, 2026, and is
+valid through March 6, 2027. Any change to its tables now needs version 5.
 
-### What to look at on the phone
+### Next
 
-1. **The map**: open it, move it, tap stops, search (also for "hoopili"). Do names
-   appear when you zoom in, and disappear when you zoom out?
-2. **The sheet** at all three heights. Does the list scroll to its end? Is the
-   attribution above the tab bar?
-3. **A route**: open one, turn it around quickly a few times, then close it. Are
-   the arrows pointing along the line, and also when the map is rotated?
-4. **A bus**: tap one, then the next stop in its popup.
-5. **From an arrival to the map**: hold a finger on an arrival.
-6. **Dark mode**, the settings, and changing the key.
-7. **VoiceOver**, if you like: on a stop or an arrival, swiping up or down should
-   offer what holding a finger on it does.
-8. **The compass**. Its place depends on two measured numbers, `COMPASS_OFFSET`
-   in `positions.ts`. A new SDK can move it.
-
-### Then
-
-1. **Turn the "Publish GTFS data" workflow on again**, under Actions at GitHub. It
-   turned itself off in October, and the stop data ended on December 5, 2026.
-2. **Then run it once from `claude/refactor`**: "Run workflow", and choose that
-   branch. The app reads version 3 of the tables, but `main` still publishes
-   version 2, so the schedule alone doesn't help this app yet.
-3. Merge `claude/refactor` into `dev`, and later `dev` into `main`. From then on,
-   the schedule publishes version 3.
+1. Merge `dev` into `main`. **Until then, the weekly schedule only publishes
+   version 2**, which this app can't read.
+2. Bring `claude/sdk-59` up to date with `dev`.
+3. Design the app around trips. See the
+   [backlog](backlog.md#redesign-the-app-around-trips).
 
 ## Knobs for Truman
 

@@ -66,7 +66,7 @@ alike. A refused API key is a third case, because only a new key fixes it.
 
 ## Stop data
 
-`scripts/build-gtfs` turns 88 MB of feed into a database of about 1.2 MB. The
+`scripts/build-gtfs` turns 88 MB of feed into a database of about 1.5 MB. The
 app comes with one, in `assets/db`, and downloads newer ones by itself:
 
 ```mermaid
@@ -93,6 +93,10 @@ keeps the database it has.
 
 Screens read the database with `useQuery`, which has the same three parts as
 `useLiveData`: the latest result, loading, and failed.
+
+**A feed can have two schedules**, one after the other. A route then has a list of
+stops and a line for each, with the day it starts in `valid_from`, and the app
+takes the ones for today.
 
 **Route ids are not route numbers.** Route 14 has the id `13`, and the id `40`
 is route C. Live data has numbers, the database has both. `findRoute` and

@@ -3,7 +3,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage"
 import { act, cleanup, fireEvent, screen } from "@testing-library/react-native"
 import { useOpenDatabase } from "@/data/gtfs/GtfsProvider"
 import { saveLastChecked } from "@/data/gtfs/update/installed"
-import { updateStopData } from "@/data/gtfs/update/update"
+import { chooseDatabase, updateStopData } from "@/data/gtfs/update/update"
 import { TheBusProvider } from "@/data/thebus"
 import { SettingsScreen } from "@/features/settings/SettingsScreen"
 import { ATTRIBUTION, DISCLAIMER } from "@/lib/legal"
@@ -15,7 +15,10 @@ import { renderScreen } from "@/testing/screen"
 
 jest.mock("@/data/gtfs/queries")
 jest.mock("@/data/gtfs/GtfsProvider", () => ({ useOpenDatabase: jest.fn() }))
-jest.mock("@/data/gtfs/update/update", () => ({ updateStopData: jest.fn() }))
+jest.mock("@/data/gtfs/update/update", () => ({
+  chooseDatabase: jest.fn(),
+  updateStopData: jest.fn(),
+}))
 
 const NEW_KEY = "9b2d4f60-1c3a-4e57-8d09-2a6f4b8c1e35"
 
@@ -32,6 +35,7 @@ const show = () =>
 beforeEach(async () => {
   keys = memoryKeyStorage()
   jest.mocked(useOpenDatabase).mockReturnValue(null)
+  jest.mocked(chooseDatabase).mockReset().mockResolvedValue(null)
   update.mockReset().mockResolvedValue("up-to-date")
   await AsyncStorage.clear()
 })
@@ -80,14 +84,54 @@ describe("the stop data", () => {
     screen.getByText(/published 10 August 2026. Last checked 2 hours ago/)
   })
 
-  it.each([
-    ["up-to-date", /the latest published/],
-    ["installed", /the next time you open the app/],
-  ] as const)("says that a check ended %s", async (result, text) => {
-    update.mockResolvedValue(result)
+  it("says that there is nothing newer", async () => {
     await show()
     await fireEvent.press(screen.getByText("Check now"))
-    screen.getByText(text)
+    screen.getByText(/the latest published/)
+  })
+
+  describe("with a newer copy", () => {
+    const august = {
+      file: "gtfs-v3-20260810T120000Z.db",
+      builtAt: "2026-08-10T12:00:00Z",
+    }
+    const december = {
+      file: "gtfs-v3-20261225T120000Z.db",
+      builtAt: "2026-12-25T12:00:00Z",
+    }
+    const waiting = /published 25 December 2026, is downloaded.*open it again/
+
+    it("says to reopen the app once a check has installed it", async () => {
+      jest.mocked(useOpenDatabase).mockReturnValue(august)
+      jest.mocked(chooseDatabase).mockResolvedValue(august)
+      update.mockImplementation(async () => {
+        jest.mocked(chooseDatabase).mockResolvedValue(december)
+        return "installed"
+      })
+      await show()
+      expect(screen.queryByText(waiting)).toBeNull()
+
+      await fireEvent.press(screen.getByText("Check now"))
+      screen.getByText(waiting)
+    })
+
+    it("keeps saying so, also if it was installed in the background", async () => {
+      jest.mocked(useOpenDatabase).mockReturnValue(august)
+      jest.mocked(chooseDatabase).mockResolvedValue(december)
+      await show()
+      screen.getByText(waiting)
+
+      await fireEvent.press(screen.getByText("Check now"))
+      screen.getByText(waiting)
+      expect(screen.queryByText(/the latest published/)).toBeNull()
+    })
+
+    it("no longer says so after opening it", async () => {
+      jest.mocked(useOpenDatabase).mockReturnValue(december)
+      jest.mocked(chooseDatabase).mockResolvedValue(december)
+      await show()
+      expect(screen.queryByText(waiting)).toBeNull()
+    })
   })
 
   it("says that a check failed, and that nothing changed", async () => {

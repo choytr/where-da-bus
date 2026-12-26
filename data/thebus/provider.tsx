@@ -30,6 +30,14 @@ export type TheBus = {
 
 const TheBusContext = createContext<TheBus | null>(null)
 
+export function useTheBus(): TheBus {
+  const theBus = useContext(TheBusContext)
+  if (theBus === null) {
+    throw new Error("useTheBus must be used inside a TheBusProvider")
+  }
+  return theBus
+}
+
 /** Holds the rider's API key and the client that uses it. */
 export function TheBusProvider({
   children,
@@ -78,12 +86,4 @@ export function TheBusProvider({
   )
 
   return <TheBusContext value={value}>{children}</TheBusContext>
-}
-
-export function useTheBus(): TheBus {
-  const theBus = useContext(TheBusContext)
-  if (theBus === null) {
-    throw new Error("useTheBus must be used inside a TheBusProvider")
-  }
-  return theBus
 }

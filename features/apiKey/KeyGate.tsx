@@ -7,14 +7,6 @@ import { DISCLAIMER } from "@/lib/legal"
 import { useTheme } from "@/lib/theme"
 import { KeyInput, RegistrationLink, RevealButton } from "./KeyInput"
 
-/** Asks for an API key before showing the app, because nothing works without. */
-export function KeyGate({ children }: { children: ReactNode }) {
-  const { key, loading } = useTheBus()
-  // Not even a spinner: it would flash on every launch.
-  if (loading) return null
-  return key === null ? <Onboarding /> : children
-}
-
 function Onboarding() {
   const { palette } = useTheme()
   const { setKey } = useTheBus()
@@ -110,6 +102,14 @@ function Onboarding() {
       </ScrollView>
     </SafeAreaView>
   )
+}
+
+/** Asks for an API key before showing the app, because nothing works without. */
+export function KeyGate({ children }: { children: ReactNode }) {
+  const { key, loading } = useTheBus()
+  // Not even a spinner: it would flash on every launch.
+  if (loading) return null
+  return key === null ? <Onboarding /> : children
 }
 
 const styles = StyleSheet.create({

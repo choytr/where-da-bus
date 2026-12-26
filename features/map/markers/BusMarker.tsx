@@ -8,6 +8,7 @@ import { adherenceOf, type Adherence } from "./adherence"
 import { busDetail } from "./busDetail"
 import {
   BUS_LABEL,
+  CENTER,
   LABEL_OFFSET,
   MARKER,
   POPUP,
@@ -25,6 +26,17 @@ const DOT_SIZE = { normal: 22, highlighted: 28 }
 const OPEN_BOX: Size = {
   width: POPUP.width,
   height: 2 * (LABEL_OFFSET + POPUP.height),
+}
+
+function ringFor(adherence: Adherence, palette: Palette) {
+  switch (adherence) {
+    case "late":
+      return { borderColor: palette.late, borderWidth: 3 }
+    case "early":
+      return { borderColor: palette.early, borderWidth: 3 }
+    default:
+      return { borderColor: palette.background, borderWidth: 2 }
+  }
 }
 
 export type BusMarkerProps = {
@@ -141,19 +153,6 @@ export const BusMarker = memo(function BusMarker({
     </Marker>
   )
 })
-
-const CENTER = { x: 0.5, y: 0.5 }
-
-function ringFor(adherence: Adherence, palette: Palette) {
-  switch (adherence) {
-    case "late":
-      return { borderColor: palette.late, borderWidth: 3 }
-    case "early":
-      return { borderColor: palette.early, borderWidth: 3 }
-    default:
-      return { borderColor: palette.background, borderWidth: 2 }
-  }
-}
 
 const styles = StyleSheet.create({
   box: { alignItems: "center", justifyContent: "center" },

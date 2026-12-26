@@ -6,7 +6,7 @@
  * published filename, so an app never downloads a database it cannot open.
  * Bump it, and rebuild `assets/db/gtfs.db`, whenever the tables change.
  */
-export const SCHEMA_VERSION = 3
+export const SCHEMA_VERSION = 4
 
 export const SCHEMA_VERSION_SQL = `
   SELECT schema_version FROM meta LIMIT 1

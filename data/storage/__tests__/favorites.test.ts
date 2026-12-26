@@ -30,6 +30,13 @@ it("reads anything that isn't a list of ids as empty", async () => {
   }
 })
 
+it("turns the ids that earlier versions saved into codes", async () => {
+  const saved = JSON.stringify(["596", "55_merge", "55"])
+  await AsyncStorage.setItem("favorites.v1", saved)
+  expect(await loadFavorites()).toEqual(["596", "55"])
+  expect(await saveFavorite("55", false)).toEqual(["596"])
+})
+
 it("keeps both of two changes made at the same time", async () => {
   await saveFavorite("1", true)
   await Promise.all([saveFavorite("2", true), saveFavorite("1", false)])

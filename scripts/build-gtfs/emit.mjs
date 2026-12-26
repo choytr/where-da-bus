@@ -8,7 +8,8 @@ const SCHEMA_SQL = `
     stop_code TEXT,
     stop_name TEXT NOT NULL,
     lat       REAL NOT NULL,
-    lon       REAL NOT NULL
+    lon       REAL NOT NULL,
+    last_service TEXT NOT NULL
   );
   CREATE TABLE routes (
     route_id   TEXT PRIMARY KEY,
@@ -23,10 +24,11 @@ const SCHEMA_SQL = `
   CREATE TABLE route_stops (
     route_id     TEXT NOT NULL,
     direction_id TEXT NOT NULL,
+    valid_from   TEXT NOT NULL,
     seq          INTEGER NOT NULL,
     stop_id      TEXT NOT NULL,
-    PRIMARY KEY (route_id, direction_id, seq)
-  );
+    PRIMARY KEY (route_id, direction_id, valid_from, seq)
+  ) WITHOUT ROWID;
   CREATE TABLE shapes (
     shape_id TEXT PRIMARY KEY,
     polyline TEXT NOT NULL
@@ -34,8 +36,9 @@ const SCHEMA_SQL = `
   CREATE TABLE route_shapes (
     route_id     TEXT NOT NULL,
     direction_id TEXT NOT NULL,
+    valid_from   TEXT NOT NULL,
     shape_id     TEXT NOT NULL,
-    PRIMARY KEY (route_id, direction_id)
+    PRIMARY KEY (route_id, direction_id, valid_from)
   );
   CREATE TABLE route_directions (
     route_id     TEXT NOT NULL,
@@ -133,6 +136,8 @@ export function emitDatabase(
     shapes = [],
     routeShapes = [],
     routeDirections = [],
+    lastService = new Map(),
+    newestStart = "",
     feedStartDate,
     feedEndDate,
   },
@@ -143,8 +148,16 @@ export function emitDatabase(
 
   const survivingStop = stopId => remap.get(stopId) ?? stopId
 
+  // A copy that was dropped can have the later service.
+  const lastDayAt = new Map()
+  for (const [id, day] of lastService) {
+    const stopId = survivingStop(id)
+    if (day > (lastDayAt.get(stopId) ?? "")) lastDayAt.set(stopId, day)
+  }
+  const isEnding = day => day !== undefined && day < newestStart
+
   const insertStop = db.prepare(
-    "INSERT INTO stops (stop_id, stop_code, stop_name, lat, lon) VALUES (?, ?, ?, ?, ?)",
+    "INSERT INTO stops (stop_id, stop_code, stop_name, lat, lon, last_service) VALUES (?, ?, ?, ?, ?, ?)",
   )
   const insertRoute = db.prepare(
     "INSERT INTO routes (route_id, short_name, long_name) VALUES (?, ?, ?)",
@@ -153,13 +166,13 @@ export function emitDatabase(
     "INSERT INTO stop_routes (stop_id, route_id) VALUES (?, ?)",
   )
   const insertRouteStop = db.prepare(
-    "INSERT INTO route_stops (route_id, direction_id, seq, stop_id) VALUES (?, ?, ?, ?)",
+    "INSERT INTO route_stops (route_id, direction_id, valid_from, seq, stop_id) VALUES (?, ?, ?, ?, ?)",
   )
   const insertShape = db.prepare(
     "INSERT INTO shapes (shape_id, polyline) VALUES (?, ?)",
   )
   const insertRouteShape = db.prepare(
-    "INSERT INTO route_shapes (route_id, direction_id, shape_id) VALUES (?, ?, ?)",
+    "INSERT INTO route_shapes (route_id, direction_id, valid_from, shape_id) VALUES (?, ?, ?, ?)",
   )
   const insertRouteDirection = db.prepare(
     "INSERT INTO route_directions (route_id, direction_id, headsign) VALUES (?, ?, ?)",
@@ -170,6 +183,7 @@ export function emitDatabase(
 
   db.exec("BEGIN")
 
+  let stopsEnding = 0
   const knownStops = new Set()
   const isDropped = new Set(droppedStops)
   // Goes through all the rows, so that an error names the right line.
@@ -179,7 +193,17 @@ export function emitDatabase(
     const stopName = requireField(s, "stop_name", index, "stops.txt")
     const lat = requireNumberField(s, "stop_lat", index, "stops.txt")
     const lon = requireNumberField(s, "stop_lon", index, "stops.txt")
-    insertStop.run(stopId, s.stop_code ?? "", stopName, lat, lon)
+    const lastDay = lastDayAt.get(stopId)
+    const ending = isEnding(lastDay)
+    if (ending) stopsEnding += 1
+    insertStop.run(
+      stopId,
+      s.stop_code ?? "",
+      stopName,
+      lat,
+      lon,
+      ending ? lastDay : "",
+    )
     knownStops.add(stopId)
   })
 
@@ -219,7 +243,13 @@ export function emitDatabase(
       routeStopsOrphaned += 1
       continue
     }
-    insertRouteStop.run(rs.route_id, rs.direction_id, rs.seq, stopId)
+    insertRouteStop.run(
+      rs.route_id,
+      rs.direction_id,
+      rs.valid_from ?? "",
+      rs.seq,
+      stopId,
+    )
     routeStopsInserted += 1
   }
 
@@ -236,7 +266,12 @@ export function emitDatabase(
       routeShapesOrphaned += 1
       continue
     }
-    insertRouteShape.run(rs.route_id, rs.direction_id, rs.shape_id)
+    insertRouteShape.run(
+      rs.route_id,
+      rs.direction_id,
+      rs.valid_from ?? "",
+      rs.shape_id,
+    )
     routeShapesInserted += 1
   }
 
@@ -270,6 +305,7 @@ export function emitDatabase(
     shapes: knownShapes.size,
     routeShapes: routeShapesInserted,
     routeDirections: routeDirectionsInserted,
+    stopsEnding,
     duplicateStopsDropped: droppedStops.length,
     stopRoutesOrphaned,
     routeStopsOrphaned,

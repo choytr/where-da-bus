@@ -66,6 +66,16 @@ it("says so if the stop isn't in the bundled data", async () => {
   screen.getByText(NOTICES.unknownStop)
 })
 
+it("says why nothing is due at a stop that lost its service", async () => {
+  queries.searchByCode.mockResolvedValue(
+    aStop("596", { last_service: "20200101" }),
+  )
+  await showBoard()
+  screen.getByText("No service since 1 January 2020.")
+  screen.getByText(NOTICES.empty)
+  expect(screen.queryByText(NOTICES.emptyHint)).toBeNull()
+})
+
 it("lists arrivals by direction, starting with the soonest", async () => {
   await showBoard(
     anArrival({ tripId: "a", direction: "Westbound" }),

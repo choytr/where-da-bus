@@ -20,7 +20,7 @@ import { useLocation } from "@/lib/useLocation"
 import { useQuery } from "@/lib/useQuery"
 import { ArrivalRow } from "./ArrivalRow"
 import { ArrivalsHeader } from "./ArrivalsHeader"
-import { NOTICES, describeFailure } from "./notices"
+import { NOTICES, describeFailure, serviceNotice } from "./notices"
 import { useArrivalBoard } from "./useArrivalBoard"
 import { useReportingVehicles } from "./useReportingVehicles"
 
@@ -57,6 +57,7 @@ export function ArrivalsScreen({
     )
   }
 
+  const service = serviceNotice(stop, view.phoneNow)
   const unknownStop = stopQuery.status === "ready" ? NOTICES.unknownStop : " "
   return (
     <View style={[styles.fill, { backgroundColor: palette.background }]}>
@@ -84,6 +85,7 @@ export function ArrivalsScreen({
                   ? null
                   : metersBetween(coords, stop)
               }
+              serviceNotice={service}
               routes={routesByStop.get(stop?.stop_id ?? "") ?? []}
               onPressRoute={openRoute}
               view={view}
@@ -106,9 +108,11 @@ export function ArrivalsScreen({
             <Text style={[styles.emptyText, { color: palette.text }]}>
               {NOTICES.empty}
             </Text>
-            <Text style={[styles.emptyHint, { color: palette.muted }]}>
-              {NOTICES.emptyHint}
-            </Text>
+            {service === null ? (
+              <Text style={[styles.emptyHint, { color: palette.muted }]}>
+                {NOTICES.emptyHint}
+              </Text>
+            ) : null}
           </View>
         }
       />

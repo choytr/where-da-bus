@@ -6,35 +6,6 @@ import { THEME_PREFERENCES, useTheme, type ThemePreference } from "@/lib/theme"
 import { ApiKeySection } from "./ApiKeySection"
 import { StopDataSection } from "./StopDataSection"
 
-export function SettingsScreen() {
-  const { palette } = useTheme()
-  return (
-    <SafeAreaView
-      style={[styles.fill, { backgroundColor: palette.background }]}
-      edges={["top"]}
-    >
-      <ScrollView
-        contentContainerStyle={styles.content}
-        // Or the first tap only closes the keyboard.
-        keyboardShouldPersistTaps="handled"
-      >
-        <Text style={[styles.title, { color: palette.text }]}>Settings</Text>
-        <AppearanceSection />
-        <ApiKeySection />
-        <StopDataSection />
-        <Group title="ABOUT">
-          <Text style={[styles.about, { color: palette.text }]}>
-            {DISCLAIMER}
-          </Text>
-          <Text style={[styles.attribution, { color: palette.muted }]}>
-            {ATTRIBUTION}
-          </Text>
-        </Group>
-      </ScrollView>
-    </SafeAreaView>
-  )
-}
-
 const APPEARANCES: Record<ThemePreference, string> = {
   light: "Light",
   dark: "Dark",
@@ -67,6 +38,35 @@ function AppearanceSection() {
       </Group>
       <Footnote>Automatic follows your phone’s appearance.</Footnote>
     </>
+  )
+}
+
+export function SettingsScreen() {
+  const { palette } = useTheme()
+  return (
+    <SafeAreaView
+      style={[styles.fill, { backgroundColor: palette.background }]}
+      edges={["top"]}
+    >
+      <ScrollView
+        contentContainerStyle={styles.content}
+        // Or the first tap only closes the keyboard.
+        keyboardShouldPersistTaps="handled"
+      >
+        <Text style={[styles.title, { color: palette.text }]}>Settings</Text>
+        <AppearanceSection />
+        <ApiKeySection />
+        <StopDataSection />
+        <Group title="ABOUT">
+          <Text style={[styles.about, { color: palette.text }]}>
+            {DISCLAIMER}
+          </Text>
+          <Text style={[styles.attribution, { color: palette.muted }]}>
+            {ATTRIBUTION}
+          </Text>
+        </Group>
+      </ScrollView>
+    </SafeAreaView>
   )
 }
 

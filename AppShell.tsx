@@ -15,41 +15,6 @@ import { KeyGate } from "@/features/apiKey/KeyGate"
 import { DISCLAIMER } from "@/lib/legal"
 import { ThemeProvider, useTheme } from "@/lib/theme"
 
-/**
- * Everything the screens need around them. It takes the navigator as children,
- * so tests can render it without one.
- *
- * Each error boundary decides which problem gets reported, so only a database
- * that won't open may say to reinstall the app.
- */
-export function AppShell({ children }: { children: ReactNode }) {
-  return (
-    <GestureHandlerRootView style={styles.root}>
-      {/* Without this, every safe area inset is silently zero on a phone. */}
-      <SafeAreaProvider initialMetrics={initialWindowMetrics}>
-        <ThemeProvider storage={themeStorage}>
-          <TheBusProvider storage={apiKeyStorage}>
-            <ErrorBoundary fallback={<Unexpected />}>
-              <KeyGate>
-                <Suspense fallback={<OpeningStopData />}>
-                  <ErrorBoundary fallback={<StopDataUnavailable />}>
-                    <GtfsProvider loading={<OpeningStopData />}>
-                      <ErrorBoundary fallback={<Unexpected />}>
-                        {children}
-                      </ErrorBoundary>
-                    </GtfsProvider>
-                  </ErrorBoundary>
-                </Suspense>
-              </KeyGate>
-              <ThemedStatusBar />
-            </ErrorBoundary>
-          </TheBusProvider>
-        </ThemeProvider>
-      </SafeAreaProvider>
-    </GestureHandlerRootView>
-  )
-}
-
 /** `style="auto"` follows the phone, but the app has its own dark setting. */
 function ThemedStatusBar() {
   const { scheme } = useTheme()
@@ -95,6 +60,41 @@ function Problem({ title, children }: { title: string; children: ReactNode }) {
       <Text style={[styles.body, { color: palette.muted }]}>{children}</Text>
       <Text style={[styles.legal, { color: palette.muted }]}>{DISCLAIMER}</Text>
     </View>
+  )
+}
+
+/**
+ * Everything the screens need around them. It takes the navigator as children,
+ * so tests can render it without one.
+ *
+ * Each error boundary decides which problem gets reported, so only a database
+ * that won't open may say to reinstall the app.
+ */
+export function AppShell({ children }: { children: ReactNode }) {
+  return (
+    <GestureHandlerRootView style={styles.root}>
+      {/* Without this, every safe area inset is silently zero on a phone. */}
+      <SafeAreaProvider initialMetrics={initialWindowMetrics}>
+        <ThemeProvider storage={themeStorage}>
+          <TheBusProvider storage={apiKeyStorage}>
+            <ErrorBoundary fallback={<Unexpected />}>
+              <KeyGate>
+                <Suspense fallback={<OpeningStopData />}>
+                  <ErrorBoundary fallback={<StopDataUnavailable />}>
+                    <GtfsProvider loading={<OpeningStopData />}>
+                      <ErrorBoundary fallback={<Unexpected />}>
+                        {children}
+                      </ErrorBoundary>
+                    </GtfsProvider>
+                  </ErrorBoundary>
+                </Suspense>
+              </KeyGate>
+              <ThemedStatusBar />
+            </ErrorBoundary>
+          </TheBusProvider>
+        </ThemeProvider>
+      </SafeAreaProvider>
+    </GestureHandlerRootView>
   )
 }
 

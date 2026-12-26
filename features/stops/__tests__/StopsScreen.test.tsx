@@ -20,10 +20,10 @@ const kapalulu = aStop("6", {
 const show = () => renderScreen(<StopsScreen />)
 
 async function showWithStarred(...stops: Stop[]) {
-  const ids = stops.map(stop => stop.stop_id)
-  await AsyncStorage.setItem("favorites.v1", JSON.stringify(ids))
-  queries.stopsByIds.mockImplementation(async wanted =>
-    [iolana, kapalulu].filter(stop => wanted.includes(stop.stop_id)),
+  const codes = stops.map(stop => stop.stop_code)
+  await AsyncStorage.setItem("favorites.v1", JSON.stringify(codes))
+  queries.stopsByCodes.mockImplementation(async wanted =>
+    [iolana, kapalulu].filter(stop => wanted.includes(stop.stop_code)),
   )
   await show()
 }
@@ -80,7 +80,7 @@ describe("with nothing typed", () => {
   })
 
   it("doesn't call it empty while the stops are loading", async () => {
-    queries.stopsByIds.mockReturnValue(new Promise(() => {}))
+    queries.stopsByCodes.mockReturnValue(new Promise(() => {}))
     await AsyncStorage.setItem("favorites.v1", '["5"]')
     await show()
     expect(screen.queryByText(NOTICES.noFavorites)).toBeNull()
@@ -102,7 +102,7 @@ describe("with nothing typed", () => {
   })
 
   it("says so if the stops can't be read", async () => {
-    queries.stopsByIds.mockRejectedValue(new Error("database is locked"))
+    queries.stopsByCodes.mockRejectedValue(new Error("database is locked"))
     await AsyncStorage.setItem("favorites.v1", '["5"]')
     await show()
     screen.getByText(NOTICES.databaseFailed)
@@ -111,7 +111,7 @@ describe("with nothing typed", () => {
 
   it("removes a stop as soon as its star is gone", async () => {
     await showWithStarred(iolana, kapalulu)
-    queries.stopsByIds.mockReturnValue(new Promise(() => {}))
+    queries.stopsByCodes.mockReturnValue(new Promise(() => {}))
     await fireEvent.press(
       screen.getByLabelText(`Remove ${iolana.stop_name} from favorites`),
     )

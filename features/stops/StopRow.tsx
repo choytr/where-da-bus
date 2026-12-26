@@ -13,7 +13,7 @@ export type StopRowProps = {
   routes: readonly RouteSummary[]
   meters?: number
   starred: boolean
-  onToggleStar: (stopId: string) => void
+  onToggleStar: (stopCode: string) => void
   onPress: () => void
   onPressRoute: (route: RouteSummary) => void
   /** False on the map itself. */
@@ -41,7 +41,7 @@ export function StopRow({
     ...(canShowOnMap ? [showStop] : []),
     {
       label: starred ? "Remove from favorites" : "Add to favorites",
-      run: () => onToggleStar(stop.stop_id),
+      run: () => onToggleStar(code),
     },
   ])
 

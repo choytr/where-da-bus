@@ -2,7 +2,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native"
 import { BottomSheetFlatList } from "@gorhom/bottom-sheet"
 import { ATTRIBUTION_GAP } from "@/components/Attribution"
 import { OrderedStopRow } from "@/components/OrderedStopRow"
-import { directionTitle, routeTitle } from "@/data/gtfs/names"
+import { directionTitle, routeTitle, stopCode } from "@/data/gtfs/names"
 import type { Stop } from "@/data/gtfs/types"
 import { toggleFavorite, useFavorites } from "@/features/favorites/useFavorites"
 import { openStop } from "@/features/navigation"
@@ -16,68 +16,6 @@ const NOTICES = {
   ready: "No stops are recorded for this direction.",
   failed: "Something went wrong reading the route list on this device.",
 } as const
-
-/** The stops of the route on the map, in order, and how its buses are doing. */
-export function RouteStops({
-  layer,
-  onSelect,
-  onFlip,
-  onLeave,
-}: {
-  layer: RouteLayer
-  onSelect: (stop: Stop) => void
-  onFlip: () => void
-  onLeave: () => void
-}) {
-  const { palette } = useTheme()
-  const { ids: starredIds } = useFavorites()
-
-  const menuFor = (stop: Stop) => [
-    { label: "Open arrivals", run: () => openStop(stop) },
-    {
-      label: starredIds.includes(stop.stop_id)
-        ? "Remove from favorites"
-        : "Add to favorites",
-      run: () => toggleFavorite(stop.stop_id),
-    },
-  ]
-
-  return (
-    <>
-      <RouteBand layer={layer} onFlip={onFlip} onLeave={onLeave} />
-      <BottomSheetFlatList
-        testID="route-stops"
-        style={styles.list}
-        contentContainerStyle={styles.content}
-        data={layer.stops}
-        // A loop serves the same stop twice.
-        keyExtractor={(stop, index) => `${stop.stop_id}-${index}`}
-        renderItem={({ item, index }) => (
-          <OrderedStopRow
-            stop={item}
-            position={index + 1}
-            accessibilityLabel={`Stop ${index + 1}, ${item.stop_name}`}
-            onPress={() => onSelect(item)}
-            menu={menuFor(item)}
-          />
-        )}
-        ListEmptyComponent={
-          <Text
-            style={[
-              styles.notice,
-              {
-                color:
-                  layer.status === "failed" ? palette.warning : palette.muted,
-              },
-            ]}
-          >
-            {NOTICES[layer.status]}
-          </Text>
-        }
-      />
-    </>
-  )
-}
 
 function RouteBand({
   layer: { status, route, direction, canFlip, busStatus },
@@ -164,6 +102,68 @@ function RoundButton({
     >
       <Text style={[styles.glyph, { color: palette.text }]}>{glyph}</Text>
     </Pressable>
+  )
+}
+
+/** The stops of the route on the map, in order, and how its buses are doing. */
+export function RouteStops({
+  layer,
+  onSelect,
+  onFlip,
+  onLeave,
+}: {
+  layer: RouteLayer
+  onSelect: (stop: Stop) => void
+  onFlip: () => void
+  onLeave: () => void
+}) {
+  const { palette } = useTheme()
+  const { codes: starredCodes } = useFavorites()
+
+  const menuFor = (stop: Stop) => [
+    { label: "Open arrivals", run: () => openStop(stop) },
+    {
+      label: starredCodes.includes(stopCode(stop))
+        ? "Remove from favorites"
+        : "Add to favorites",
+      run: () => toggleFavorite(stopCode(stop)),
+    },
+  ]
+
+  return (
+    <>
+      <RouteBand layer={layer} onFlip={onFlip} onLeave={onLeave} />
+      <BottomSheetFlatList
+        testID="route-stops"
+        style={styles.list}
+        contentContainerStyle={styles.content}
+        data={layer.stops}
+        // A loop serves the same stop twice.
+        keyExtractor={(stop, index) => `${stop.stop_id}-${index}`}
+        renderItem={({ item, index }) => (
+          <OrderedStopRow
+            stop={item}
+            position={index + 1}
+            accessibilityLabel={`Stop ${index + 1}, ${item.stop_name}`}
+            onPress={() => onSelect(item)}
+            menu={menuFor(item)}
+          />
+        )}
+        ListEmptyComponent={
+          <Text
+            style={[
+              styles.notice,
+              {
+                color:
+                  layer.status === "failed" ? palette.warning : palette.muted,
+              },
+            ]}
+          >
+            {NOTICES[layer.status]}
+          </Text>
+        }
+      />
+    </>
   )
 }
 

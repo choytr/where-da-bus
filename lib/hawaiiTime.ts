@@ -36,6 +36,12 @@ export function hawaiiTimestamp(timestamp: string): Date | null {
   return hawaiiDateTime(timestamp.slice(0, space), timestamp.slice(space + 1))
 }
 
+/** The day in Hawaii, like "20260802". */
+export function hawaiiDay(instant: Date): string {
+  const local = new Date(instant.getTime() - BEHIND_UTC_MS)
+  return local.toISOString().slice(0, 10).replaceAll("-", "")
+}
+
 /** The time in Hawaii, like "1:05 PM". */
 export function hawaiiClock(instant: Date): string {
   const local = new Date(instant.getTime() - BEHIND_UTC_MS)

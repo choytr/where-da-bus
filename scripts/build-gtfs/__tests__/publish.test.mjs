@@ -61,6 +61,12 @@ const routeDirections = Array.from({ length: 301 }, (_, i) => ({
   headsign: `HEADSIGN ${i}`,
 }))
 
+/** What route 0 changes to, which is one stop less than it has now. */
+const LATER_STOPS = routeStops
+  .filter(row => row.route_id === "0")
+  .slice(1)
+  .map((row, seq) => ({ ...row, seq, valid_from: "20261206" }))
+
 let work
 let sourcePath
 
@@ -73,7 +79,7 @@ before(async () => {
     stops,
     routes,
     stopRoutes,
-    routeStops,
+    routeStops: [...routeStops, ...LATER_STOPS],
     shapes,
     routeShapes,
     routeDirections,
@@ -104,7 +110,7 @@ describe("downgradeToV1", () => {
     source.close()
   })
 
-  test("has none of the tables the later schemas added", async () => {
+  test("has none of what the later schemas added", async () => {
     const dest = path.join(work, "legacy-tables.db")
     await downgradeToV1(sourcePath, dest)
 
@@ -113,8 +119,10 @@ describe("downgradeToV1", () => {
       .prepare("SELECT name FROM sqlite_master WHERE type = 'table'")
       .all()
       .map(row => row.name)
+    const [stop] = db.prepare("SELECT * FROM stops LIMIT 1").all()
     db.close()
 
+    assert.equal("last_service" in stop, false)
     assert.equal(names.includes("shapes"), false)
     assert.equal(names.includes("route_shapes"), false)
     assert.equal(names.includes("route_directions"), false)
@@ -149,8 +157,30 @@ describe("downgradeToV1", () => {
     assert.equal(counts.stops, 3801)
     assert.equal(counts.routes, 101)
     assert.equal(counts.stopRoutes > 0, true)
-    assert.equal(counts.routeStops, 5001)
+    assert.equal(counts.routeStops, 5000)
     assert.equal(counts.fts, 3801)
+  })
+
+  test("has one list for each direction, from the newest schedule", async () => {
+    const dest = path.join(work, "legacy-lists.db")
+    await downgradeToV1(sourcePath, dest)
+
+    const db = new DatabaseSync(dest, { readOnly: true })
+    const rows = db
+      .prepare("SELECT * FROM route_stops WHERE route_id = '0' ORDER BY seq")
+      .all()
+    db.close()
+
+    assert.deepEqual(
+      rows.map(row => row.stop_id),
+      LATER_STOPS.map(row => row.stop_id),
+    )
+    assert.deepEqual(Object.keys(rows[0]), [
+      "route_id",
+      "direction_id",
+      "seq",
+      "stop_id",
+    ])
   })
 
   test("is smaller than the build it came from", async () => {

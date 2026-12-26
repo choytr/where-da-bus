@@ -15,7 +15,7 @@ import {
 
 function serving(body: unknown, status = 200): FetchManifest {
   return async url => {
-    expect(url).toBe(MANIFEST_URL)
+    expect(url.split("?")[0]).toBe(MANIFEST_URL)
     return { ok: status === 200, status, json: async () => body }
   }
 }
@@ -35,6 +35,17 @@ describe("findNewer", () => {
     for (const builtAt of [published.builtAt, "2100-01-01T00:00:00Z"]) {
       expect(await findNewer(builtAt, serving(published))).toBeNull()
     }
+  })
+
+  it("never asks for the same address twice, which iOS answers itself", async () => {
+    const urls: string[] = []
+    const fetchManifest: FetchManifest = url => {
+      urls.push(url)
+      return serving(published)(url)
+    }
+    await findNewer(published.builtAt, fetchManifest)
+    await findNewer(published.builtAt, fetchManifest)
+    expect(new Set(urls).size).toBe(2)
   })
 
   it("ignores another schema version", async () => {

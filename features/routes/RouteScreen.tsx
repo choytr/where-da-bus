@@ -19,6 +19,41 @@ export const NOTICES = {
   noStops: "No stops are recorded for this route.",
 } as const
 
+function Header({ route }: { route: RouteSummary | null }) {
+  const { palette } = useTheme()
+  if (route === null) {
+    return (
+      <View style={styles.header}>
+        <Text style={[styles.name, { color: palette.text }]}>
+          {NOTICES.unknownRoute}
+        </Text>
+      </View>
+    )
+  }
+  return (
+    <View style={styles.header}>
+      <Text style={[styles.name, { color: palette.text }]}>
+        {routeTitle(route)}
+      </Text>
+      {route.short_name === "" ? null : (
+        <Text style={[styles.longName, { color: palette.muted }]}>
+          {route.long_name}
+        </Text>
+      )}
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => showOnMap({ kind: "route", routeId: route.route_id })}
+        style={[styles.showOnMap, { borderColor: palette.border }]}
+      >
+        <View style={[styles.line, { backgroundColor: palette.route }]} />
+        <Text style={[styles.showOnMapText, { color: palette.text }]}>
+          Show route on map
+        </Text>
+      </Pressable>
+    </View>
+  )
+}
+
 /** A route's stops in both directions, from the bundled data. */
 export function RouteScreen({ routeId }: { routeId: string }) {
   const { palette } = useTheme()
@@ -80,41 +115,6 @@ export function RouteScreen({ routeId }: { routeId: string }) {
       <View style={{ paddingBottom: insets.bottom }}>
         <Attribution />
       </View>
-    </View>
-  )
-}
-
-function Header({ route }: { route: RouteSummary | null }) {
-  const { palette } = useTheme()
-  if (route === null) {
-    return (
-      <View style={styles.header}>
-        <Text style={[styles.name, { color: palette.text }]}>
-          {NOTICES.unknownRoute}
-        </Text>
-      </View>
-    )
-  }
-  return (
-    <View style={styles.header}>
-      <Text style={[styles.name, { color: palette.text }]}>
-        {routeTitle(route)}
-      </Text>
-      {route.short_name === "" ? null : (
-        <Text style={[styles.longName, { color: palette.muted }]}>
-          {route.long_name}
-        </Text>
-      )}
-      <Pressable
-        accessibilityRole="button"
-        onPress={() => showOnMap({ kind: "route", routeId: route.route_id })}
-        style={[styles.showOnMap, { borderColor: palette.border }]}
-      >
-        <View style={[styles.line, { backgroundColor: palette.route }]} />
-        <Text style={[styles.showOnMapText, { color: palette.text }]}>
-          Show route on map
-        </Text>
-      </Pressable>
     </View>
   )
 }

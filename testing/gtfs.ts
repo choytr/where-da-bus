@@ -14,6 +14,7 @@ export function aStop(id = "596", changes: Partial<Stop> = {}): Stop {
     stop_name: `STOP ${id}`,
     lat: 21.31,
     lon: -157.86,
+    last_service: "",
     ...changes,
   }
 }
@@ -76,6 +77,7 @@ export const queries: FakeQueries = {
   searchByCode: jest.fn(),
   searchRoutes: jest.fn(),
   stopsByIds: jest.fn(),
+  stopsByCodes: jest.fn(),
   routesForStops: jest.fn(),
   routeById: jest.fn(),
   routeByShortName: jest.fn(),
@@ -90,6 +92,7 @@ beforeEach(() => {
   queries.searchByCode.mockReset().mockResolvedValue(null)
   queries.searchRoutes.mockReset().mockResolvedValue([])
   queries.stopsByIds.mockReset().mockResolvedValue([])
+  queries.stopsByCodes.mockReset().mockResolvedValue([])
   queries.routesForStops.mockReset().mockResolvedValue(new Map())
   queries.routeById
     .mockReset()

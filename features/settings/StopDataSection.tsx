@@ -10,7 +10,7 @@ import { feedValidity, formatFeedDate, timeAgo } from "@/data/gtfs/feedValidity"
 import { useOpenDatabase } from "@/data/gtfs/GtfsProvider"
 import { useGtfsQueries } from "@/data/gtfs/queries"
 import { loadLastChecked } from "@/data/gtfs/update/installed"
-import { updateStopData } from "@/data/gtfs/update/update"
+import { chooseDatabase, updateStopData } from "@/data/gtfs/update/update"
 import { useTheme } from "@/lib/theme"
 import { useNow } from "@/lib/useNow"
 import { useQuery } from "@/lib/useQuery"
@@ -21,10 +21,30 @@ const RESULTS: Record<Check, string | null> = {
   idle: null,
   checking: null,
   "up-to-date": "Your stop data is the latest published.",
-  installed:
-    "New stop data downloaded. It will be used the next time you open the app.",
+  // The line about the waiting copy says it.
+  installed: null,
   failed:
     "Could not reach the stop-data service. The data on this device is unchanged.",
+}
+
+function describeFeed(feedEnd: string | null, now: Date): string {
+  const validity = feedValidity(feedEnd, now)
+  if (validity.state === "unknown") {
+    return "This copy does not state how long it was published for."
+  }
+  const published = `Published for service through ${formatFeedDate(validity.endsOn)}.`
+  return validity.state === "expired"
+    ? `${published} A few stop names and locations may have changed since.`
+    : published
+}
+
+/** What the last check found, and the copy that the next launch will open. */
+async function loadUpdateState() {
+  const [lastChecked, next] = await Promise.all([
+    loadLastChecked(),
+    chooseDatabase().catch(() => null),
+  ])
+  return { lastChecked, next }
 }
 
 /** How old the stop data in use is, and a way to look for a newer copy. */
@@ -36,10 +56,8 @@ export function StopDataSection() {
   const openDatabase = useOpenDatabase()
   const now = useNow(60_000)
   // Asks again each time, because the app also checks in the background.
-  const { latest: lastChecked = null, reload } = useQuery(
-    `${now.getTime()}`,
-    loadLastChecked,
-  )
+  const { latest, reload } = useQuery(`${now.getTime()}`, loadUpdateState)
+  const { lastChecked = null, next = null } = latest ?? {}
   const [check, setCheck] = useState<Check>("idle")
 
   const checkNow = async () => {
@@ -56,7 +74,8 @@ export function StopDataSection() {
     lastChecked === null
       ? "Not checked for updates yet."
       : `Last checked ${timeAgo(lastChecked, now)}.`
-  const result = RESULTS[check]
+  const waiting = next !== null && next.file !== openDatabase?.file
+  const result = waiting && check === "up-to-date" ? null : RESULTS[check]
 
   return (
     <>
@@ -76,6 +95,11 @@ export function StopDataSection() {
           onPress={() => void checkNow()}
         />
       </Group>
+      {waiting ? (
+        <Footnote>
+          {`Newer stop data, published ${formatFeedDate(new Date(next.builtAt))}, is downloaded. To use it, close the app completely and open it again.`}
+        </Footnote>
+      ) : null}
       {result === null ? null : (
         <Footnote warning={check === "failed"}>{result}</Footnote>
       )}
@@ -85,17 +109,6 @@ export function StopDataSection() {
       </Footnote>
     </>
   )
-}
-
-function describeFeed(feedEnd: string | null, now: Date): string {
-  const validity = feedValidity(feedEnd, now)
-  if (validity.state === "unknown") {
-    return "This copy does not state how long it was published for."
-  }
-  const published = `Published for service through ${formatFeedDate(validity.endsOn)}.`
-  return validity.state === "expired"
-    ? `${published} A few stop names and locations may have changed since.`
-    : published
 }
 
 const styles = StyleSheet.create({

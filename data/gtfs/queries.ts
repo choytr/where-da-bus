@@ -1,6 +1,7 @@
 import { useMemo } from "react"
 import { useSQLiteContext, type SQLiteDatabase } from "expo-sqlite"
 import { boundingBox, metersBetween, type Coords } from "@/lib/distance"
+import { hawaiiDay } from "@/lib/hawaiiTime"
 import { decodePolyline } from "./polyline"
 import {
   isDirectionHeadsign,
@@ -27,6 +28,7 @@ import {
   SHAPE_BY_ID,
   STOPS_WITH_APOSTROPHE,
   routesForStopsSql,
+  stopsByCodesSql,
   stopsByIdsSql,
 } from "./sql"
 import type {
@@ -115,6 +117,13 @@ export function createGtfsQueries(
       return rows.filter(isStop)
     },
 
+    /** The same for stop codes, which stay the same after an update. */
+    stopsByCodes: async (codes: readonly string[]): Promise<Stop[]> => {
+      if (codes.length === 0) return []
+      const rows = await db.getAllAsync(stopsByCodesSql(codes.length), ...codes)
+      return rows.filter(isStop)
+    },
+
     /** The routes at each stop, by stop id. */
     routesForStops: async (
       stopIds: readonly string[],
@@ -146,11 +155,12 @@ export function createGtfsQueries(
       return isRoute(row) ? row : null
     },
 
-    /** Usually two directions, but some routes only have one. */
+    /** As of today. Usually two directions, but some routes only have one. */
     routeDirections: async (routeId: string): Promise<RouteDirection[]> => {
+      const today = hawaiiDay(new Date())
       const [stopRows, shapeRows, headsignRows] = await Promise.all([
-        db.getAllAsync(ROUTE_STOPS, routeId),
-        db.getAllAsync(ROUTE_SHAPES, routeId),
+        db.getAllAsync(ROUTE_STOPS, routeId, today),
+        db.getAllAsync(ROUTE_SHAPES, routeId, today),
         db.getAllAsync(DIRECTION_HEADSIGNS, routeId),
       ])
 

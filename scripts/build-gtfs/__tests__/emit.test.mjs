@@ -119,6 +119,7 @@ describe("emitDatabase", () => {
       shapes: 0,
       routeShapes: 0,
       routeDirections: 0,
+      stopsEnding: 0,
       duplicateStopsDropped: 0,
       stopRoutesOrphaned: 0,
       routeStopsOrphaned: 0,
@@ -679,6 +680,31 @@ describe("emitDatabase remaps a dropped stop’s relationships", () => {
       ],
     )
     assert.equal(counts.routeStops, 2)
+    db.close()
+  })
+
+  test("only keeps the last service of a stop that neither copy has later", () => {
+    const { db, counts } = emit({
+      stopRoutes: [],
+      routeStops: [],
+      lastService: new Map([
+        ["5_merge", "20261205"],
+        ["5", "20270306"],
+        ["6", "20261205"],
+      ]),
+      newestStart: "20261206",
+    })
+    assert.deepEqual(
+      db
+        .prepare("SELECT stop_id, last_service FROM stops ORDER BY stop_id")
+        .all()
+        .map(row => [row.stop_id, row.last_service]),
+      [
+        ["5", ""],
+        ["6", "20261205"],
+      ],
+    )
+    assert.equal(counts.stopsEnding, 1)
     db.close()
   })
 
