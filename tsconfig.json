@@ -8,22 +8,13 @@
     "noUncheckedIndexedAccess": true,
     "noFallthroughCasesInSwitch": true,
     "noUncheckedSideEffectImports": true,
-    // "node" is required so `import { DatabaseSync } from 'node:sqlite'` resolves in the
-    // GTFS build script and its SQL tests (Tasks 3 and 4) — those files share this program.
-    // Cost: @types/node's ambient setTimeout/setInterval overloads (returning NodeJS.Timeout)
-    // win over React Native's (returning number). Type RN timer handles as `number`, never
-    // `NodeJS.Timeout` — see CLAUDE.md.
-    "types": ["jest", "node"]
+    "noImplicitOverride": true,
+    "verbatimModuleSyntax": true,
+    // Node runs some of the files in data/gtfs, and it can only remove types.
+    "erasableSyntaxOnly": true,
+    "types": ["jest", "node"],
+    "paths": { "@/*": ["./*"] }
   },
-  // Subagent worktrees are full checkouts of this repo living under .claude/,
-  // and expo/tsconfig.base excludes only node_modules and the native folders.
-  // Without this, `npm run typecheck` compiles a WIP branch's App.tsx into the
-  // same program as the real one and reports its errors as the root's.
-  //
-  // `**/__tests__/**/*` used to be here too, and it was hiding real breakage:
-  // a fixture typed `const ROUTE_VIEW: RouteView` missing a required field
-  // passed `tsc` and then failed at runtime from inside the component. Adding
-  // one field to `RouteView` on 2026-08-09 broke seven StopSheet tests that way
-  // under a completely clean typecheck. The tests are in the program now.
+  // Claude keeps copies of the project in .claude.
   "exclude": ["node_modules", ".claude"]
 }

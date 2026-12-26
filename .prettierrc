@@ -1,0 +1,6 @@
+{
+  "semi": false,
+  "objectWrap": "collapse",
+  "arrowParens": "avoid",
+  "endOfLine": "lf"
+}

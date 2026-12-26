@@ -1,99 +1,81 @@
-import { render as rtlRender, fireEvent, screen } from '@testing-library/react-native';
-import type { ReactElement } from 'react';
-import { StopRow } from '../StopRow';
-import { TestTheme } from '../../../lib/testing/theme';
+import { fireEvent, screen } from "@testing-library/react-native"
+import { StopRow, type StopRowProps } from "@/features/stops/StopRow"
+import { showOnMap } from "@/lib/showOnMap"
+import { SKYLINE, aRoute, aStop } from "@/testing/gtfs"
+import { mockRowMenu } from "@/testing/rowMenu"
+import { renderScreen } from "@/testing/screen"
 
-/** StopRow reads its colours from the theme, which throws without a provider. */
-const render = (ui: ReactElement) => rtlRender(<TestTheme>{ui}</TestTheme>);
+jest.mock("@/lib/showOnMap", () => ({ showOnMap: jest.fn() }))
 
-const stop = {
-  stop_id: '5',
-  stop_code: '5',
-  stop_name: 'LAGOON DR + IOLANA PL',
-  lat: 21.321687,
-  lon: -157.907687,
-};
+const stop = aStop("5", { stop_code: "901", stop_name: "LAGOON DR" })
+const onPress = jest.fn()
+const onPressRoute = jest.fn()
+const onToggleStar = jest.fn()
 
-const routes = [
-  { route_id: '19', short_name: '19', long_name: 'Airport' },
-  { route_id: '20', short_name: '20', long_name: 'Airport-Pearlridge' },
-];
+const show = (props: Partial<StopRowProps> = {}) =>
+  renderScreen(
+    <StopRow
+      stop={stop}
+      routes={[]}
+      starred={false}
+      onToggleStar={onToggleStar}
+      onPress={onPress}
+      onPressRoute={onPressRoute}
+      {...props}
+    />,
+  )
 
-// The installed @testing-library/react-native@14.0.1 has `render` and
-// `fireEvent.press` both return Promises (see dist/render.d.ts,
-// dist/fire-event.d.ts) even though `renderHook` is the only one commonly
-// called out as async — every call here is awaited to match that reality.
-describe('StopRow', () => {
-  it('shows the stop name and code', async () => {
-    await render(<StopRow stop={stop} routes={routes} meters={null} isFavorite={false} onToggleFavorite={jest.fn()} />);
-    screen.getByText('LAGOON DR + IOLANA PL');
-    screen.getByText('Stop 5');
-  });
+const row = () =>
+  screen.getByRole("button", { name: "Arrivals at LAGOON DR, stop 901" })
 
-  it('lists every route serving the stop', async () => {
-    await render(<StopRow stop={stop} routes={routes} meters={null} isFavorite={false} onToggleFavorite={jest.fn()} />);
-    screen.getByText('19');
-    screen.getByText('20');
-  });
+beforeEach(() => jest.clearAllMocks())
 
-  it('shows metres when close by', async () => {
-    await render(<StopRow stop={stop} routes={routes} meters={368} isFavorite={false} onToggleFavorite={jest.fn()} />);
-    screen.getByText('368 m');
-  });
+it("opens the stop, by touch and with VoiceOver", async () => {
+  await show()
+  await fireEvent.press(screen.getByText("Stop 901"))
+  await fireEvent(row(), "accessibilityTap")
+  expect(onPress).toHaveBeenCalledTimes(2)
+})
 
-  it('switches to kilometres past 1000 m', async () => {
-    await render(<StopRow stop={stop} routes={routes} meters={2400} isFavorite={false} onToggleFavorite={jest.fn()} />);
-    screen.getByText('2.4 km');
-  });
+it("shows the distance only if it is known", async () => {
+  await show({ meters: 1240 })
+  screen.getByText("1.2 km")
+  await show()
+  expect(screen.queryByText(/ km$| m$/)).toBeNull()
+})
 
-  it('omits distance when location is unavailable', async () => {
-    await render(<StopRow stop={stop} routes={routes} meters={null} isFavorite={false} onToggleFavorite={jest.fn()} />);
-    expect(screen.queryByText(/m$/)).toBeNull();
-  });
+it("opens a route from its chip, apart from the row", async () => {
+  await show({ routes: [aRoute("32"), SKYLINE] })
+  screen.getByRole("button", { name: "SKYLINE" })
+  await fireEvent.press(screen.getByRole("button", { name: "Route 32" }))
+  expect(onPressRoute).toHaveBeenCalledWith(aRoute("32"))
+  expect(onPress).not.toHaveBeenCalled()
+})
 
-  it('calls back with the stop id when the favorite control is pressed', async () => {
-    const onToggle = jest.fn();
-    await render(<StopRow stop={stop} routes={routes} meters={null} isFavorite={false} onToggleFavorite={onToggle} />);
-    await fireEvent.press(screen.getByLabelText('Add LAGOON DR + IOLANA PL to favorites'));
-    expect(onToggle).toHaveBeenCalledWith('5');
-  });
+it("stars and unstars the stop", async () => {
+  await show()
+  await fireEvent.press(screen.getByLabelText("Add LAGOON DR to favorites"))
+  expect(onToggleStar).toHaveBeenCalledWith("901")
 
-  it('describes the control differently once favorited', async () => {
-    await render(<StopRow stop={stop} routes={routes} meters={null} isFavorite onToggleFavorite={jest.fn()} />);
-    screen.getByLabelText('Remove LAGOON DR + IOLANA PL from favorites');
-  });
+  await show({ starred: true })
+  screen.getByLabelText("Remove LAGOON DR from favorites")
+})
 
-  it('renders with no routes serving the stop', async () => {
-    await render(<StopRow stop={stop} routes={[]} meters={null} isFavorite={false} onToggleFavorite={jest.fn()} />);
-    screen.getByText('LAGOON DR + IOLANA PL');
-    expect(screen.queryByText('19')).toBeNull();
-  });
+describe("the menu", () => {
+  it("shows the stop on the map, or stars it", async () => {
+    const menu = mockRowMenu()
+    await show()
+    await fireEvent(row(), "longPress")
+    menu.choose("Show stop on map")
+    expect(showOnMap).toHaveBeenCalledWith({ kind: "stop", stopId: "5" })
+    menu.choose("Add to favorites")
+    expect(onToggleStar).toHaveBeenCalledWith("901")
+  })
 
-  it('renders an unusually long stop name in full', async () => {
-    const longName =
-      'KAMEHAMEHA HIGHWAY + WAIAHOLE VALLEY ROAD PARK AND RIDE PEDESTRIAN CROSSING';
-    await render(
-      <StopRow
-        stop={{ ...stop, stop_name: longName }}
-        routes={routes}
-        meters={null}
-        isFavorite={false}
-        onToggleFavorite={jest.fn()}
-      />,
-    );
-    screen.getByText(longName);
-  });
-
-  it('falls back to the stop id when stop_code is blank', async () => {
-    await render(
-      <StopRow
-        stop={{ ...stop, stop_code: '' }}
-        routes={routes}
-        meters={null}
-        isFavorite={false}
-        onToggleFavorite={jest.fn()}
-      />,
-    );
-    screen.getByText('Stop 5');
-  });
-});
+  it("doesn't offer the map on the map", async () => {
+    const menu = mockRowMenu()
+    await show({ starred: true, canShowOnMap: false })
+    await fireEvent(row(), "longPress")
+    expect(menu.labels()).toEqual(["Remove from favorites", "Cancel"])
+  })
+})
