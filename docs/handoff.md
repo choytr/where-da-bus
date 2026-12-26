@@ -28,6 +28,8 @@ install a newer build before publishing.
 3. Merge `dev` into `main`. **Until then, the weekly schedule only publishes
    version 2**, which this app can't read.
 4. Bring `claude/sdk-59` up to date with `dev`.
+5. Design the app around trips. See the
+   [backlog](backlog.md#redesign-the-app-around-trips).
 
 ## Knobs for Truman
 

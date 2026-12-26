@@ -4,6 +4,31 @@ What doesn't work yet, or could be better, and was left for later on purpose.
 Delete an entry when it is done. Whatever an entry says about the *cause* may be
 a guess, so check it first.
 
+## Redesign the app around trips
+
+Truman wants this, and it changes the whole app, so start with the design.
+
+In the old DaBus2 app, an arrival of route 6 didn't lead to "route 6" on the map.
+It showed the trip that this one bus makes to get to the stop. A route isn't one
+thing: its buses take different ways during the day, under different signs.
+
+Now, a tap on an arrival selects its route. The line is already the one of that
+bus, but the stops are those of the longest trip in that direction, and the other
+buses of the route are there too. So the line and the stops can disagree.
+
+What the data allows, from the feed that is valid from November 22, 2026:
+
+- Each arrival has the id of its line, and there are only 554 lines. 467 of them
+  always have the same stops, and the others have up to five different lists.
+- A list of stops for every line would be about 32,000 rows, instead of the
+  18,450 in `route_stops` now.
+- One list for each sign isn't enough: it still leaves out stops in 22 of 236
+  directions, because branches can have the same sign.
+
+To decide: what a route's own page shows, and what the map shows when a rider
+picks a route instead of an arrival. That includes the
+[routes with branches](#bugs).
+
 ## Bugs
 
 - **A favorite disappears when its stop leaves the feed.** A stop without service
