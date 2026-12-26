@@ -5,25 +5,28 @@ or in git. Replace what is no longer true instead of adding to it.
 
 ## Now
 
-The refactor is merged into `dev`: ESLint and Prettier, Expo SDK 58, bug fixes, a
-new structure and new docs. Truman tested it as an installed app, built at GitHub,
-and it looked good. `main` still has the version before it.
+`main` and `dev` have the refactor: ESLint and Prettier, Expo SDK 58, bug fixes, a
+new structure and new docs. They also have favorites by stop code, and route lists
+that switch with the schedule. Truman tested that as an installed app.
 
-A later build has route lists that switch with the schedule. Truman looked at
-routes 307 and 2 in it, and they are right.
+`claude/sdk-59` is `dev` with Expo SDK 59, which is a beta until early January
+2027. The tests pass and the app bundles, and none of the breaking changes in the
+[release notes](https://expo.dev/changelog/sdk-59-beta) are about something it
+uses. It hasn't been built at GitHub, and hasn't run on a phone.
 
-`claude/sdk-59` is the refactor with Expo SDK 59, for when Expo Go needs it, which
-is planned for early January 2027. It lacks everything since December 25, 2026, and
-hasn't run on a phone.
+**Don't merge it before Expo Go in the App Store has SDK 59**, or the app no longer
+runs in Expo Go. After that, it has to be merged for the same reason. The installed
+app doesn't depend on Expo Go.
 
 Version 4 of the stop data was published from `dev` on December 25, 2026, and is
 valid through March 6, 2027. Any change to its tables now needs version 5.
 
 ### Next
 
-1. Merge `dev` into `main`. **Until then, the weekly schedule only publishes
-   version 2**, which this app can't read.
-2. Bring `claude/sdk-59` up to date with `dev`.
+1. Build `claude/sdk-59` at GitHub, and look at the map, the sheet, the keyboard
+   and the location in it.
+2. When Expo Go has SDK 59, run `npx expo install expo@latest --fix` on that
+   branch, and merge it into `dev`.
 3. Design the app around trips. See the
    [backlog](backlog.md#redesign-the-app-around-trips).
 
